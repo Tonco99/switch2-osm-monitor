@@ -46,6 +46,13 @@ EXCLUDE_TITLE_WORDS = [
     "volante per",
     "amiibo",
     "codice download",
+    "gioco venduto",
+    "versione su scheda",
+    "mic bundle",
+    "let's sing",
+    "version ksa",
+    "version jp",
+    "hong kong",
 ]
 
 OSM_SIGNATURES = [
@@ -74,10 +81,15 @@ BEE_SIGNATURES = [
 AMAZON_SELLER_KEYWORDS = [
     "venduto e spedito da amazon",
     "spedito e venduto da amazon",
+    "venditore amazon",
     "expédié et vendu par amazon",
     "verkauf und versand durch amazon",
     "vendido y enviado por amazon",
     "amazon eu",
+    "amazon.it",
+    "amazon.fr",
+    "amazon.de",
+    "amazon.es",
 ]
 
 os.makedirs("charts", exist_ok=True)
@@ -102,7 +114,10 @@ def is_valid_console_title(title: str) -> bool:
     t = title.lower()
     if "switch 2" not in t:
         return False
-    if any(bad in t for bad in EXCLUDE_TITLE_WORDS):
+    # Escludi titoli che sono solo giochi (es. "Gioco - Switch 2" senza "console" né "+")
+    if any(bad in t for bad in EXCLUDE_TITLE_WORDS) and "console" not in t and " + " not in t:
+        return False
+    if any(region in t for region in ["version ksa", "version jp", "hong kong"]):
         return False
     return True
 
@@ -127,9 +142,20 @@ def compute_bundle_deduction(title: str, rules: list[dict]) -> tuple[float, list
         if any(k in t for k in rule.get("keywords", [])):
             total_extra += float(rule.get("value", 0.0))
             matched_labels.append(rule.get("label", "Extra"))
+    if not matched_labels and (" + " in title or "bundle" in t or "pack" in t):
+        return 50.0, ["Bundle Extra (~50 €)"]
     if not matched_labels:
         return 0.0, ["Solo Console"]
     return total_extra, matched_labels
+
+
+def detect_osm_from_text(text: str) -> str:
+    low = text.lower()
+    if any(sig in low for sig in OSM_SIGNATURES):
+        return "OSM"
+    if any(sig in low for sig in BEE_SIGNATURES):
+        return "BEE"
+    return "UNKNOWN"
 
 
 def search_store_seeds(domain: str) -> dict[str, str]:
@@ -151,8 +177,8 @@ def search_store_seeds(domain: str) -> dict[str, str]:
                     continue
                 price_el = card.select_one(".a-price:not(.a-text-price) .a-offscreen")
                 p_val = parse_console_price(price_el.get_text()) if price_el else None
-                if p_val is not None or any(w in title.lower() for w in ["console", "bundle", "batteria"]):
-                    seeds[asin] = title[:130]
+                if p_val is not None or any(w in title.lower() for w in ["console", "bundle", "pack", "batteria", "batterie"]):
+                    seeds[asin] = title[:140]
         except Exception:
             pass
         time.sleep(0.5)
@@ -211,27 +237,55 @@ def download_and_scan_keepa(asin: str, store_code: str, keepa_id: int) -> tuple[
     return None, False
 
 
+def extract_vat_included_price(soup: BeautifulSoup) -> float | None:
+    box = soup.select_one("#corePriceDisplay_desktop_feature_div, #corePrice_feature_div") or soup
+    for sel in [
+        ".priceToPay .a-offscreen",
+        ".apexPriceToPay .a-offscreen",
+        ".reinventPricePriceToPayMargin .a-offscreen",
+    ]:
+        for tag in box.select(sel):
+            if tag.find_parent(class_="basisPrice"):
+                continue
+            val = parse_console_price(tag.get_text())
+            if val is not None:
+                return val
+
+    candidates = []
+    for tag in box.select(".a-price:not(.a-text-price) .a-offscreen"):
+        parent_price = tag.find_parent(class_="a-price")
+        if parent_price and parent_price.get("data-a-color") == "secondary":
+            continue
+        if tag.find_parent(class_="basisPrice"):
+            continue
+        val = parse_console_price(tag.get_text())
+        if val is not None:
+            candidates.append(val)
+    return max(candidates) if candidates else None
+
+
 def inspect_product_page(asin: str, domain: str, seed_title: str, rules: list[dict]) -> dict:
     url = f"https://www.{domain}/dp/{asin}"
+    initial_title = seed_title or f"Nintendo Switch 2 ({asin})"
     res = {
         "url": url,
-        "title": seed_title or f"Nintendo Switch 2 ({asin})",
+        "title": initial_title,
         "price": None,
         "sold_by_amazon": False,
         "seller_text": "Non rilevato",
-        "osm_status": "UNKNOWN",
+        "osm_status": detect_osm_from_text(initial_title),
         "extra_value": 0.0,
         "bundle_items": ["Solo Console"],
         "sibling_asins": [],
-        "is_console": True,
+        "is_console": is_valid_console_title(initial_title),
     }
+    res["extra_value"], res["bundle_items"] = compute_bundle_deduction(res["title"], rules)
 
     try:
         r = requests.get(url, headers=HEADERS, timeout=15)
         html = r.text
         if "Type the characters you see" in html or "api-services-support@amazon.com" in html:
             res["seller_text"] = "Anti-bot Amazon (vedi Keepa)"
-            res["extra_value"], res["bundle_items"] = compute_bundle_deduction(res["title"], rules)
             return res
 
         res["sibling_asins"] = extract_twister_variants(html)
@@ -248,26 +302,35 @@ def inspect_product_page(asin: str, domain: str, seed_title: str, rules: list[di
             return res
 
         res["extra_value"], res["bundle_items"] = compute_bundle_deduction(res["title"], rules)
+        res["price"] = extract_vat_included_price(soup)
 
-        price_box = soup.select_one("#corePrice_feature_div, #corePriceDisplay_desktop_feature_div") or soup
-        for tag in price_box.select(".a-price:not(.a-text-price) .a-offscreen"):
-            val = parse_console_price(tag.get_text())
-            if val is not None:
-                res["price"] = val
-                break
+        seller_selectors = [
+            "#merchantInfoFeature_feature_div",
+            "#fulfillerInfoFeature_feature_div",
+            "#tabular-buybox",
+            "#tabular-buybox-container",
+            "#merchant-info",
+            "#sellerProfileTriggerId",
+            "[offer-display-feature-name='desktop-merchant-info']",
+            ".offer-display-feature-text",
+        ]
+        seller_chunks = []
+        for sel in seller_selectors:
+            for el in soup.select(sel):
+                txt = el.get_text(" ", strip=True)
+                if txt and txt not in seller_chunks:
+                    seller_chunks.append(txt)
 
-        merchant = soup.select_one("#merchant-info, #tabular-buybox, #sellerProfileTriggerId")
-        if merchant:
-            m_txt = merchant.get_text(" ", strip=True)
-            res["seller_text"] = m_txt[:85]
-            if any(k in m_txt.lower() for k in AMAZON_SELLER_KEYWORDS):
+        combined_seller = " | ".join(seller_chunks)
+        if combined_seller:
+            res["seller_text"] = combined_seller[:85]
+            low_s = combined_seller.lower()
+            if any(k in low_s for k in AMAZON_SELLER_KEYWORDS):
                 res["sold_by_amazon"] = True
+                res["seller_text"] = "Venduto e spedito da Amazon"
 
-        full_low = soup.get_text(" ", strip=True).lower()
-        if any(sig in full_low for sig in OSM_SIGNATURES):
-            res["osm_status"] = "OSM"
-        elif any(sig in full_low for sig in BEE_SIGNATURES):
-            res["osm_status"] = "BEE"
+        if res["osm_status"] == "UNKNOWN":
+            res["osm_status"] = detect_osm_from_text(soup.get_text(" ", strip=True))
 
     except Exception as exc:
         res["seller_text"] = f"Errore rete: {exc}"
@@ -280,7 +343,6 @@ def send_email_alert(deals: list[dict], target_price: float, updated_at: str):
     gmail_pass = os.environ.get("GMAIL_APP_PASSWORD", "").strip()
     alert_to = os.environ.get("ALERT_EMAIL", gmail_user).strip()
     if not gmail_user or not gmail_pass or not alert_to:
-        print("Secrets Gmail non configurati: salto invio email.")
         return
 
     best = min(deals, key=lambda x: x["net_console_price"] or x["price"])
@@ -354,6 +416,7 @@ def main():
     min_drop = float(cfg.get("min_alert_drop_eur", 2.0))
     max_per_store = int(cfg.get("max_products_per_store", 15))
     stores = cfg.get("stores", {})
+    fallback_asins = cfg.get("fallback_asins", ["B0HCPTNRZJ", "B0HKWTR3W4"])
     rules = cfg.get("bundle_deduction_rules", [])
 
     catalog = load_json("catalog.json", {})
@@ -368,9 +431,13 @@ def main():
         keepa_id = s_info["keepa_id"]
         catalog.setdefault(code, {})
 
+        # Garantisci sempre la presenza degli ASIN base anche se la ricerca HTML viene bloccata (DE/ES)
+        for fb_asin in fallback_asins:
+            catalog[code].setdefault(fb_asin, f"Nintendo Switch 2 ({fb_asin})")
+
         seeds = search_store_seeds(domain)
         for asin, title in seeds.items():
-            catalog[code].setdefault(asin, title)
+            catalog[code][asin] = title
 
         queue = deque(list(catalog[code].keys()))
         visited = set()

@@ -9,10 +9,14 @@
     "DE": { "domain": "amazon.de", "keepa_id": 3 },
     "ES": { "domain": "amazon.es", "keepa_id": 9 }
   },
+  "fallback_asins": [
+    "B0HCPTNRZJ",
+    "B0HKWTR3W4"
+  ],
   "bundle_deduction_rules": [
-    { "keywords": ["mario kart", "bundle gioco", "avec jeu", "inkl. spiel", "con juego"], "value": 50.0, "label": "Gioco incluso (~50 €)" },
     { "keywords": ["pro controller", "manette pro"], "value": 60.0, "label": "Pro Controller (~60 €)" },
     { "keywords": ["custodia", "carrying case", "etui", "tasche", "funda", "pellicola", "screen protector"], "value": 25.0, "label": "Custodia & Pellicola (~25 €)" },
-    { "keywords": ["microsd", "express 256", "express 512"], "value": 35.0, "label": "Scheda microSD Express (~35 €)" }
+    { "keywords": ["microsd", "express 256", "express 512"], "value": 35.0, "label": "Scheda microSD Express (~35 €)" },
+    { "keywords": ["mario kart", "ea sports", "fc 27", "pokémon", "pokemon", "pokopia", "légendes", "tomodachi", "zelda", "metroid", "switch sports", "bundle", "avec jeu", "inkl. spiel", "con juego"], "value": 50.0, "label": "Bundle con Gioco (~50 €)" }
   ]
 }
