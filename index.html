@@ -3,106 +3,520 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Switch 2 EU (OSM) — Auto-Discovery Bundle & Prezzi</title>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://graph.keepa.com; connect-src 'self'; base-uri 'none'; form-action 'none';" />
+  <title>Switch 2 EU (OSM) — Monitor Prezzi & Disponibilità</title>
   <style>
-    :root { --bg:#0b1120; --card:#1e293b; --card2:#0f172a; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --green:#10b981; --amber:#f59e0b; --red:#ef4444; --blue:#38bdf8; }
-    * { box-sizing:border-box; }
-    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:20px; }
-    .wrap { max-width:1140px; margin:0 auto; }
-    .header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px; }
-    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-bottom:18px; }
-    .kpi { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; }
-    .kpi-label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
-    .kpi-val { font-size:22px; font-weight:800; margin-top:4px; }
-    .banner { padding:18px; border-radius:12px; border:1px solid var(--border); background:var(--card); margin-bottom:18px; }
-    .banner.ok { background:#064e3b; border-color:var(--green); }
-    .banner.wait { background:#451a03; border-color:var(--amber); }
-    .filter-panel { background:var(--card2); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:18px; display:flex; flex-direction:column; gap:12px; }
-    .filter-row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
-    .filter-group { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-    .group-label { font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-right:4px; }
-    button, input { background:var(--card); color:var(--text); border:1px solid var(--border); padding:7px 12px; border-radius:8px; font-size:13px; }
-    button { cursor:pointer; font-weight:600; transition:all .15s; }
-    button:hover { border-color:var(--blue); }
-    button.active { background:#0284c7; border-color:var(--blue); color:#fff; }
-    button.active-green { background:#059669; border-color:var(--green); color:#fff; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:16px; }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; }
-    .card.valid { border-color:var(--green); box-shadow:0 0 0 1px rgba(16,185,129,.3); }
-    .card.bee { border-color:var(--red); opacity:.76; }
-    .badges { display:flex; gap:6px; flex-wrap:wrap; font-size:12px; }
-    .badge { padding:3px 8px; border-radius:6px; font-weight:600; }
-    .b-ok { background:#065f46; color:#a7f3d0; }
-    .b-warn { background:#78350f; color:#fde68a; }
-    .b-err { background:#7f1d1d; color:#fecaca; }
-    .b-bundle { background:#4c1d95; color:#e9d5ff; }
-    .b-store { background:var(--card2); color:var(--blue); }
-    .price { font-size:22px; font-weight:800; color:#34d399; }
-    img.chart { width:100%; border-radius:8px; border:1px solid var(--border); background:#fff; }
-    .links { display:flex; gap:14px; font-size:13px; margin-top:auto; padding-top:6px; border-top:1px solid var(--border); }
-    a { color:var(--blue); text-decoration:none; font-weight:600; }
+    :root {
+      --bg: #f4f6fb;
+      --bg-accent: radial-gradient(circle at 12% 0%, rgba(14, 165, 233, 0.10), transparent 42%), radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.09), transparent 38%);
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-pill: #eef2f7;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --green: #059669;
+      --green-bg: #ecfdf5;
+      --green-text: #065f46;
+      --green-border: #6ee7b7;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-text: #92400e;
+      --amber-border: #fcd34d;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-text: #991b1b;
+      --purple-bg: #f3e8ff;
+      --purple-text: #6b21a8;
+      --blue: #0284c7;
+      --blue-bg: #e0f2fe;
+      --blue-text: #075985;
+      --shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --shadow-hover: 0 12px 28px -6px rgba(15, 23, 42, 0.12);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #090e1a;
+        --bg-accent: radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.12), transparent 44%), radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.10), transparent 40%);
+        --surface: #131c2e;
+        --surface-2: #0f1626;
+        --surface-pill: #1b263b;
+        --border: #243147;
+        --border-strong: #334463;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --green: #10b981;
+        --green-bg: rgba(6, 78, 59, 0.55);
+        --green-text: #6ee7b7;
+        --green-border: #059669;
+        --amber: #f59e0b;
+        --amber-bg: rgba(120, 53, 15, 0.45);
+        --amber-text: #fcd34d;
+        --amber-border: #b45309;
+        --red: #ef4444;
+        --red-bg: rgba(127, 29, 29, 0.45);
+        --red-text: #fca5a5;
+        --purple-bg: rgba(88, 28, 135, 0.48);
+        --purple-text: #e9d5ff;
+        --blue: #38bdf8;
+        --blue-bg: rgba(12, 74, 110, 0.55);
+        --blue-text: #7dd3fc;
+        --shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.35);
+        --shadow-hover: 0 14px 30px -6px rgba(0, 0, 0, 0.55);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #090e1a;
+      --bg-accent: radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.12), transparent 44%), radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.10), transparent 40%);
+      --surface: #131c2e;
+      --surface-2: #0f1626;
+      --surface-pill: #1b263b;
+      --border: #243147;
+      --border-strong: #334463;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --green-bg: rgba(6, 78, 59, 0.55);
+      --green-text: #6ee7b7;
+      --green-border: #059669;
+      --amber: #f59e0b;
+      --amber-bg: rgba(120, 53, 15, 0.45);
+      --amber-text: #fcd34d;
+      --amber-border: #b45309;
+      --red: #ef4444;
+      --red-bg: rgba(127, 29, 29, 0.45);
+      --red-text: #fca5a5;
+      --purple-bg: rgba(88, 28, 135, 0.48);
+      --purple-text: #e9d5ff;
+      --blue: #38bdf8;
+      --blue-bg: rgba(12, 74, 110, 0.55);
+      --blue-text: #7dd3fc;
+      --shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.35);
+      --shadow-hover: 0 14px 30px -6px rgba(0, 0, 0, 0.55);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-accent);
+      background-attachment: fixed;
+      color: var(--text);
+      padding: 24px 18px 48px;
+      line-height: 1.45;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .wrap { max-width: 1180px; margin: 0 auto; }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .title-area h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .ship-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--blue-bg);
+      color: var(--blue-text);
+    }
+    .meta-line {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .target-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .target-box input {
+      width: 78px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 5px 8px;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 800;
+      text-align: right;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 800;
+      margin-top: 6px;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .banner {
+      padding: 18px 20px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .banner.ok {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green-text);
+    }
+    .banner.wait {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber-text);
+    }
+    .banner-cta {
+      background: var(--blue);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);
+    }
+    .banner-cta:hover { opacity: 0.92; text-decoration: none; }
+
+    .filter-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .filter-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .group-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 2px;
+    }
+
+    button {
+      background: var(--surface-pill);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--blue); }
+    button.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+    button.active-green {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+    }
+
+    .search-input {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      flex: 1;
+      min-width: 210px;
+    }
+    .search-input:focus {
+      outline: 2px solid var(--blue);
+      outline-offset: -1px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+    }
+    .card.valid {
+      border: 2px solid var(--green);
+    }
+    .card.bee {
+      border-color: var(--red);
+      opacity: 0.72;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text);
+    }
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .price {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--green);
+    }
+    .price.na {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .b-ok { background: var(--green-bg); color: var(--green-text); }
+    .b-warn { background: var(--amber-bg); color: var(--amber-text); }
+    .b-err { background: var(--red-bg); color: var(--red-text); }
+    .b-bundle { background: var(--purple-bg); color: var(--purple-text); }
+    .b-store { background: var(--blue-bg); color: var(--blue-text); }
+
+    img.chart {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      display: block;
+    }
+
+    .links {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .links a {
+      color: var(--blue);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .links a:hover { text-decoration: underline; }
+    .links a.keepa-link { color: var(--amber); }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 42px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: 14px;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="header">
-      <div>
-        <h2 style="margin:0;">Switch 2 EU (OSM) — Auto-Discovery Bundle & Prezzi</h2>
-        <div id="meta" style="color:var(--muted);font-size:13px;margin-top:4px;">Caricamento catalogo auto-scoperto...</div>
+      <div class="title-area">
+        <h1>
+          Switch 2 EU (OSM) Monitor
+          <span class="ship-pill" id="shipBadge">📍 Spedizione: Torino (10121), IT</span>
+        </h1>
+        <div id="meta" class="meta-line">Caricamento catalogo EU...</div>
       </div>
-      <div>
-        <label style="font-size:13px;color:var(--muted);">Target (€):
-          <input type="number" id="targetInput" value="470" style="width:85px;font-weight:700;" />
-        </label>
+
+      <div class="header-controls">
+        <div class="target-box">
+          <span>Target (€):</span>
+          <input type="number" id="targetInput" min="300" max="1000" step="1" value="470" aria-label="Prezzo target in euro" />
+        </div>
+        <button id="themeBtn" type="button" title="Cambia tema (Auto / Chiaro / Scuro)">🌓 Tema: Auto</button>
       </div>
     </div>
 
     <div class="kpis">
-      <div class="kpi"><div class="kpi-label">Miglior Offerta OSM</div><div class="kpi-val" id="kpiBest">—</div></div>
-      <div class="kpi"><div class="kpi-label">Annunci Mostrati</div><div class="kpi-val" id="kpiShown">—</div></div>
-      <div class="kpi"><div class="kpi-label">Bundle Rilevati</div><div class="kpi-val" id="kpiBundles">—</div></div>
-      <div class="kpi"><div class="kpi-label">Email Alert Inviate</div><div class="kpi-val" id="kpiAlerts">—</div></div>
+      <div class="kpi">
+        <div class="kpi-label">Miglior Offerta OSM</div>
+        <div class="kpi-val" id="kpiBest">—</div>
+        <div class="kpi-sub" id="kpiBestSub">Venduto da Amazon • IVA IT incl.</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Annunci Visibili</div>
+        <div class="kpi-val" id="kpiShown">—</div>
+        <div class="kpi-sub">Catalogo verificato</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Bundle Rilevati</div>
+        <div class="kpi-val" id="kpiBundles">—</div>
+        <div class="kpi-sub">Console + gioco/accessori</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Alert Email Inviati</div>
+        <div class="kpi-val" id="kpiAlerts">—</div>
+        <div class="kpi-sub">Notifiche sotto soglia</div>
+      </div>
     </div>
 
-    <div id="banner" class="banner">Analisi annunci scoperti in corso...</div>
+    <div id="banner" class="banner">Analisi offerte Amazon EU in corso...</div>
 
     <div class="filter-panel">
       <div class="filter-row">
         <div class="filter-group" id="storeBtns">
-          <span class="group-label">1. Store:</span>
-          <button class="active" data-val="ALL">Tutti EU</button>
-          <button data-val="IT">IT</button>
-          <button data-val="FR">FR</button>
-          <button data-val="DE">DE</button>
-          <button data-val="ES">ES</button>
+          <span class="group-label">Store:</span>
+          <button type="button" class="active" data-val="ALL">Tutti EU</button>
+          <button type="button" data-val="IT">IT</button>
+          <button type="button" data-val="FR">FR</button>
+          <button type="button" data-val="DE">DE</button>
+          <button type="button" data-val="ES">ES</button>
         </div>
 
         <div class="filter-group" id="formatBtns">
-          <span class="group-label">2. Formato:</span>
-          <button class="active" data-val="ALL">Tutti</button>
-          <button data-val="SOLO_CONSOLE">Solo Console</button>
-          <button data-val="BUNDLE">Solo Bundle</button>
+          <span class="group-label">Formato:</span>
+          <button type="button" class="active" data-val="ALL">Tutti</button>
+          <button type="button" data-val="SOLO_CONSOLE">Solo Console</button>
+          <button type="button" data-val="BUNDLE">Solo Bundle</button>
         </div>
       </div>
 
       <div class="filter-row">
         <div class="filter-group" id="sellerBtns">
-          <span class="group-label">3. Venditore:</span>
-          <button class="active" data-val="ALL">Tutti</button>
-          <button data-val="AMAZON">Solo Venduto & Spedito Amazon</button>
+          <span class="group-label">Venditore:</span>
+          <button type="button" class="active" data-val="ALL">Tutti</button>
+          <button type="button" data-val="AMAZON">Solo Venduto & Spedito Amazon</button>
         </div>
 
         <div class="filter-group" id="osmBtns">
-          <span class="group-label">4. Revisione:</span>
-          <button class="active" data-val="ALL">Tutte</button>
-          <button data-val="OSM">Solo Batteria Rimovibile (OSM)</button>
+          <span class="group-label">Revisione:</span>
+          <button type="button" class="active" data-val="ALL">Tutte</button>
+          <button type="button" data-val="OSM">Solo Batteria Rimovibile (OSM)</button>
         </div>
 
         <div class="filter-group">
-          <button id="targetToggle" data-active="0">Solo Sotto Target</button>
+          <button type="button" id="targetToggle">Solo ≤ Target</button>
         </div>
 
-        <input type="text" id="searchBox" placeholder="Cerca gioco, bundle o ASIN..." style="flex:1;min-width:180px;" />
+        <input type="search" id="searchBox" class="search-input" placeholder="Cerca gioco, bundle o ASIN..." aria-label="Cerca nel catalogo" />
       </div>
     </div>
 
@@ -118,6 +532,58 @@
       osm: 'ALL',
       onlyTarget: false
     };
+
+    const THEME_MODES = ['auto', 'light', 'dark'];
+    const THEME_LABELS = {
+      auto: '🌓 Tema: Auto',
+      light: '☀️ Tema: Chiaro',
+      dark: '🌙 Tema: Scuro'
+    };
+
+    function applyTheme(mode) {
+      const safeMode = THEME_MODES.includes(mode) ? mode : 'auto';
+      if (safeMode === 'auto') {
+        document.documentElement.removeAttribute('data-theme');
+      } else {
+        document.documentElement.setAttribute('data-theme', safeMode);
+      }
+      document.getElementById('themeBtn').textContent = THEME_LABELS[safeMode];
+      try { localStorage.setItem('switch2_theme', safeMode); } catch (_) {}
+    }
+
+    let currentTheme = 'auto';
+    try { currentTheme = localStorage.getItem('switch2_theme') || 'auto'; } catch (_) {}
+    applyTheme(currentTheme);
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const next = THEME_MODES[(THEME_MODES.indexOf(currentTheme) + 1) % THEME_MODES.length];
+      currentTheme = next;
+      applyTheme(currentTheme);
+    });
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeExternalUrl(rawUrl) {
+      try {
+        const u = new URL(String(rawUrl));
+        if (u.protocol === 'https:' && (u.hostname.endsWith('.amazon.it') || u.hostname.endsWith('.amazon.fr') || u.hostname.endsWith('.amazon.de') || u.hostname.endsWith('.amazon.es') || u.hostname === 'keepa.com')) {
+          return u.href;
+        }
+      } catch (_) {}
+      return '#';
+    }
+
+    function safeChartPath(rawPath) {
+      const s = String(rawPath ?? '');
+      return /^charts\/(IT|FR|DE|ES)_B0[A-Z0-9]{8}\.png$/.test(s) ? s : '';
+    }
 
     function bindGroup(containerId, filterKey) {
       document.getElementById(containerId).addEventListener('click', e => {
@@ -143,52 +609,84 @@
 
     function render() {
       if (!payload) return;
-      const target = parseFloat(document.getElementById('targetInput').value) || payload.target_price || 470;
+      const rawTarget = parseFloat(document.getElementById('targetInput').value);
+      const target = (!Number.isNaN(rawTarget) && rawTarget >= 300 && rawTarget <= 1000)
+        ? rawTarget
+        : (payload.target_price || 470);
       const q = document.getElementById('searchBox').value.trim().toLowerCase();
 
-      document.getElementById('meta').textContent = `Ultimo check: ${payload.updated_at} • Prezzi normalizzati IVA EU inclusa`;
-      document.getElementById('kpiBundles').textContent = payload.items.filter(x => x.extra_value > 0).length;
+      if (payload.shipping_destination) {
+        document.getElementById('shipBadge').textContent = `📍 Spedizione: ${payload.shipping_destination}`;
+      }
+      document.getElementById('meta').textContent = `Ultimo aggiornamento: ${payload.updated_at} • Prezzi IVA italiana (22%) inclusa`;
+      document.getElementById('kpiBundles').textContent = payload.items.filter(x => x.is_bundle).length;
       document.getElementById('kpiAlerts').textContent = payload.alerts_sent_count ?? 0;
 
-      const eligible = payload.items.filter(x => x.is_osm && x.sold_by_amazon && x.price !== null);
-      eligible.sort((a, b) => (a.net_console_price ?? a.price) - (b.net_console_price ?? b.price));
+      const eligible = payload.items.filter(x => x.is_osm && x.sold_by_amazon && typeof x.price === 'number');
+      eligible.sort((a, b) => a.price - b.price);
       const best = eligible[0] || null;
-      document.getElementById('kpiBest').textContent = best ? `${best.price.toFixed(2)} € (${best.store})` : 'In attesa';
+
+      document.getElementById('kpiBest').textContent = best ? `${best.price.toFixed(2)} €` : 'In attesa';
+      document.getElementById('kpiBestSub').textContent = best ? `Amazon ${best.store} • ${best.asin}` : 'Nessuna offerta attiva';
 
       const banner = document.getElementById('banner');
       if (best) {
         const diff = best.price - target;
         const pct = ((diff / target) * 100).toFixed(1);
-        if (diff <= 0 || (best.net_console_price !== null && best.net_console_price <= 455)) {
+        const bestUrl = safeExternalUrl(best.url);
+        if (diff <= 0) {
           banner.className = 'banner ok';
-          banner.innerHTML = `<strong style="font-size:18px;">✅ OFFERTA CONFORME: ${best.price.toFixed(2)} € (${diff >= 0 ? '+' : ''}${diff.toFixed(2)} € / ${pct}%)</strong>
-            <div style="margin-top:4px;">${best.title} su <strong>Amazon ${best.store}</strong> — <a href="${best.url}" target="_blank">Apri subito su Amazon ↗</a></div>`;
+          banner.innerHTML = `
+            <div>
+              <strong style="font-size:17px;">✅ OFFERTA SOTTO TARGET: ${best.price.toFixed(2)} € (${diff.toFixed(2)} € / ${pct}%)</strong>
+              <div style="margin-top:4px;font-size:14px;">${esc(best.title)} su <strong>Amazon ${esc(best.store)}</strong></div>
+            </div>
+            <a class="banner-cta" href="${esc(bestUrl)}" target="_blank" rel="noopener noreferrer">Apri su Amazon ${esc(best.store)} ↗</a>`;
         } else {
           banner.className = 'banner wait';
-          banner.innerHTML = `<strong style="font-size:18px;">⏳ Miglior offerta conforme: ${best.price.toFixed(2)} € (+${diff.toFixed(2)} € / +${pct}% sul target)</strong>
-            <div style="margin-top:4px;">${best.title} su Amazon ${best.store}</div>`;
+          banner.innerHTML = `
+            <div>
+              <strong style="font-size:17px;">⏳ Miglior prezzo attuale: ${best.price.toFixed(2)} € (+${diff.toFixed(2)} € / +${pct}% sul target)</strong>
+              <div style="margin-top:4px;font-size:14px;">${esc(best.title)} su <strong>Amazon ${esc(best.store)}</strong></div>
+            </div>
+            <a class="banner-cta" href="${esc(bestUrl)}" target="_blank" rel="noopener noreferrer">Vedi inserzione ↗</a>`;
         }
       } else {
         banner.className = 'banner';
-        banner.innerHTML = `<strong>📡 Scoperte ${payload.items.length} inserzioni Switch 2 su Amazon EU</strong>
-          <div style="color:var(--muted);margin-top:4px;">Usa i filtri qui sotto per combinare Store, Formato, Venditore e Revisione hardware.</div>`;
+        banner.innerHTML = `
+          <div>
+            <strong>📡 Monitorate ${payload.items.length} inserzioni Switch 2 su Amazon EU</strong>
+            <div style="color:var(--muted);margin-top:4px;font-size:13.5px;">Combina i filtri per Store, Formato, Venditore e Revisione hardware.</div>
+          </div>`;
       }
 
       const filtered = payload.items.filter(item => {
         if (filters.store !== 'ALL' && item.store !== filters.store) return false;
-        if (filters.format === 'SOLO_CONSOLE' && item.extra_value > 0) return false;
-        if (filters.format === 'BUNDLE' && item.extra_value <= 0) return false;
+        if (filters.format === 'SOLO_CONSOLE' && item.is_bundle) return false;
+        if (filters.format === 'BUNDLE' && !item.is_bundle) return false;
         if (filters.seller === 'AMAZON' && !item.sold_by_amazon) return false;
         if (filters.osm === 'OSM' && !item.is_osm) return false;
-        if (filters.onlyTarget && !(item.price !== null && (item.price <= target || (item.net_console_price !== null && item.net_console_price <= 455)))) return false;
-        if (q && !item.title.toLowerCase().includes(q) && !item.asin.toLowerCase().includes(q)) return false;
+        if (filters.onlyTarget && !(typeof item.price === 'number' && item.price <= target)) return false;
+        if (q && !String(item.title).toLowerCase().includes(q) && !String(item.asin).toLowerCase().includes(q)) return false;
         return true;
+      });
+
+      filtered.sort((a, b) => {
+        const pa = typeof a.price === 'number' ? a.price : 99999;
+        const pb = typeof b.price === 'number' ? b.price : 99999;
+        return pa - pb;
       });
 
       document.getElementById('kpiShown').textContent = `${filtered.length} / ${payload.items.length}`;
 
+      if (!filtered.length) {
+        document.getElementById('grid').innerHTML = `<div class="empty-state">Nessuna inserzione corrisponde ai filtri selezionati. Prova ad allargare i criteri di ricerca.</div>`;
+        return;
+      }
+
       document.getElementById('grid').innerHTML = filtered.map(item => {
-        const isOk = item.is_osm && item.sold_by_amazon && item.price !== null && (item.price <= target || (item.net_console_price !== null && item.net_console_price <= 455));
+        const hasPrice = typeof item.price === 'number';
+        const isOk = item.is_osm && item.sold_by_amazon && hasPrice && item.price <= target;
         const cls = isOk ? 'card valid' : (item.osm_status === 'BEE' ? 'card bee' : 'card');
 
         let osmBadge = '<span class="badge b-warn">⚠️ Revisione da verificare</span>';
@@ -197,43 +695,46 @@
 
         const amzBadge = item.sold_by_amazon
           ? '<span class="badge b-ok">✅ Venduto & Spedito Amazon</span>'
-          : `<span class="badge b-warn">⚠️ ${item.seller_text}</span>`;
+          : `<span class="badge b-warn">⚠️ ${esc(item.seller_text)}</span>`;
 
-        const bundleBadge = item.extra_value > 0
-          ? `<span class="badge b-bundle">🎁 ${item.bundle_items.join(' + ')}</span>`
+        const bundleLabels = Array.isArray(item.bundle_items) ? item.bundle_items.join(' + ') : 'Bundle';
+        const bundleBadge = item.is_bundle
+          ? `<span class="badge b-bundle">🎁 ${esc(bundleLabels)}</span>`
           : '<span class="badge b-store">🎮 Solo Console</span>';
 
-        let priceHtml = 'Vedi grafico Keepa';
+        let priceHtml = '<div class="price na">Prezzo non disponibile (vedi Keepa)</div>';
         let targetBadge = '';
-        if (item.price !== null) {
+        if (hasPrice) {
           const d = item.price - target;
           targetBadge = d <= 0
             ? `<span class="badge b-ok">✅ Sotto Target (${d.toFixed(2)} €)</span>`
             : `<span class="badge b-warn">⚠️ +${d.toFixed(2)} € sul Target</span>`;
-          priceHtml = `${item.price.toFixed(2)} €` + (item.extra_value > 0
-            ? ` <span style="font-size:13px;color:var(--muted);font-weight:400;">(Netto console: ~${item.net_console_price.toFixed(2)} €)</span>`
-            : '');
+          priceHtml = `<div class="price">${item.price.toFixed(2)} €</div>`;
         }
 
-        const chartHtml = item.chart_path
-          ? `<img class="chart" src="${item.chart_path}?v=${encodeURIComponent(payload.updated_at)}" alt="Keepa ${item.asin}" />`
+        const cleanChart = safeChartPath(item.chart_path);
+        const chartHtml = cleanChart
+          ? `<img class="chart" loading="lazy" src="${esc(cleanChart)}?v=${encodeURIComponent(payload.updated_at)}" alt="Storico prezzi Keepa ${esc(item.asin)}" />`
           : '';
 
+        const itemUrl = safeExternalUrl(item.url);
+        const keepaUrl = safeExternalUrl(item.keepa_url);
+
         return `
-          <div class="${cls}">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-              <span class="badge b-store">Amazon ${item.store} • ${item.asin}</span>
+          <article class="${cls}">
+            <div class="card-top">
+              <span class="badge b-store">Amazon ${esc(item.store)} • ${esc(item.asin)}</span>
               ${bundleBadge}
             </div>
-            <strong>${item.title}</strong>
-            <div class="price">${priceHtml}</div>
+            <div class="card-title">${esc(item.title)}</div>
+            <div class="price-row">${priceHtml}</div>
             <div class="badges">${osmBadge}${amzBadge}${targetBadge}</div>
             ${chartHtml}
             <div class="links">
-              <a href="${item.url}" target="_blank">Apri Amazon ${item.store} ↗</a>
-              <a href="${item.keepa_url}" target="_blank" style="color:#fbbf24;">Keepa Interattivo ↗</a>
+              <a href="${esc(itemUrl)}" target="_blank" rel="noopener noreferrer">Apri Amazon ${esc(item.store)} ↗</a>
+              <a class="keepa-link" href="${esc(keepaUrl)}" target="_blank" rel="noopener noreferrer">Keepa ↗</a>
             </div>
-          </div>`;
+          </article>`;
       }).join('');
     }
 
@@ -242,8 +743,16 @@
 
     fetch('data.json?t=' + Date.now())
       .then(r => r.json())
-      .then(d => { payload = d; document.getElementById('targetInput').value = d.target_price; render(); })
-      .catch(() => { document.getElementById('banner').textContent = 'Avvia il workflow su GitHub Actions per avviare la prima scoperta automatica.'; });
+      .then(d => {
+        payload = d;
+        if (typeof d.target_price === 'number') {
+          document.getElementById('targetInput').value = d.target_price;
+        }
+        render();
+      })
+      .catch(() => {
+        document.getElementById('banner').textContent = 'Avvia il workflow su GitHub Actions per popolare i dati.';
+      });
   </script>
 </body>
 </html>

@@ -3,11 +3,13 @@ from datetime import datetime, timezone
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+import html as html_lib
 import json
 import os
 import random
 import re
 import smtplib
+import ssl
 import time
 from urllib.parse import quote_plus
 from bs4 import BeautifulSoup
@@ -15,10 +17,13 @@ from PIL import Image
 import requests
 
 USER_AGENTS = [
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7_2) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15",
-    "Mozilla/5.0 (X11; Linux x86_64; rv:134.0) Gecko/20100101 Firefox/134.0",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7_4) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15",
+    "Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0",
 ]
+
+ASIN_RE = re.compile(r"^B0[A-Z0-9]{8}$")
+VALID_STORES = {"IT", "FR", "DE", "ES"}
 
 EXCLUDE_TITLE_WORDS = [
     "solo custodia",
@@ -123,6 +128,17 @@ US_GEO_MARKERS = [
     "lieferung nach vereinigte staaten",
     "enviar a estados unidos",
     "dispatching to united states",
+    "cannot be dispatched to your selected delivery location",
+]
+
+ITALY_GEO_MARKERS = [
+    "torino",
+    "10121",
+    "consegna a italia",
+    "deliver to italy",
+    "livrer en italie",
+    "lieferung nach italien",
+    "enviar a italia",
 ]
 
 os.makedirs("charts", exist_ok=True)
@@ -136,6 +152,68 @@ def make_headers(domain: str) -> dict:
         "Referer": f"https://www.{domain}/",
         "Upgrade-Insecure-Requests": "1",
     }
+
+
+def create_italian_shipping_session(store_code: str, domain: str, postal_code: str = "10121") -> tuple[requests.Session, bool]:
+    """
+    Configura una sessione HTTP con destinazione di consegna in Italia (Torino 10121)
+    anche quando il runner gira su IP statunitensi di GitHub Actions.
+    """
+    sess = requests.Session()
+    sess.headers.update(make_headers(domain))
+    sess.cookies.set("i18n-prefs", "EUR", domain=f".{domain}")
+
+    confirmed_italy = False
+    try:
+        home = sess.get(f"https://www.{domain}/", timeout=15)
+        if home.status_code != 200 or "Type the characters you see" in home.text:
+            return sess, False
+
+        csrf_match = re.search(r'anti-csrftoken-a2z["\']?\s*(?:value=|content=|:)\s*["\']([^"\']+)["\']', home.text)
+        ajax_headers = {
+            "Accept": "application/json, text/javascript, */*; q=0.01",
+            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+            "X-Requested-With": "XMLHttpRequest",
+            "Origin": f"https://www.{domain}",
+            "Referer": f"https://www.{domain}/",
+        }
+        if csrf_match:
+            ajax_headers["anti-csrftoken-a2z"] = csrf_match.group(1)
+
+        if store_code == "IT":
+            payload = {
+                "locationType": "LOCATION_INPUT",
+                "zipCode": postal_code,
+                "storeContext": "generic",
+                "deviceType": "web",
+                "pageType": "Gateway",
+                "actionSource": "glow",
+            }
+        else:
+            payload = {
+                "locationType": "COUNTRY",
+                "district": "IT",
+                "countryCode": "IT",
+                "storeContext": "generic",
+                "deviceType": "web",
+                "pageType": "Gateway",
+                "actionSource": "glow",
+            }
+
+        resp = sess.post(
+            f"https://www.{domain}/portal-migration/hz/glow/address-change?actionSource=glow",
+            data=payload,
+            headers=ajax_headers,
+            timeout=12,
+        )
+        if resp.status_code == 200:
+            low_resp = resp.text.lower()
+            if "10121" in low_resp or "torino" in low_resp or '"isvalidaddress":true' in low_resp or '"countrycode":"it"' in low_resp:
+                confirmed_italy = True
+    except Exception:
+        pass
+
+    return sess, confirmed_italy
 
 
 def load_json(path: str, default):
@@ -178,35 +256,50 @@ def parse_console_price(text: str) -> float | None:
     return None
 
 
-def normalize_eu_vat_price(raw_price: float | None, vat_rate: float, html_or_context: str = "") -> float | None:
-    """Converte i prezzi esportazione USA (IVA esclusa) nel prezzo reale UE IVA inclusa."""
+def normalize_eu_vat_price(
+    raw_price: float | None,
+    local_vat_rate: float,
+    italy_vat_rate: float,
+    html_or_context: str = "",
+) -> float | None:
+    """
+    Assicura che il prezzo finale includa sempre l'IVA (22% Italia se spedito a Torino,
+    oppure ripristino IVA UE se l'IP USA ha generato un prezzo export netto IVA).
+    """
     if raw_price is None:
         return None
     low = html_or_context.lower()
     is_us_geo = any(m in low for m in US_GEO_MARKERS)
+    is_it_geo = any(m in low for m in ITALY_GEO_MARKERS)
 
-    with_vat = round(raw_price * (1.0 + vat_rate), 2)
-    cents = round(with_vat - int(with_vat), 2)
-    hits_retail_ending = any(abs(cents - target_c) <= 0.02 for target_c in (0.00, 0.90, 0.95, 0.99))
+    if is_it_geo and not is_us_geo and raw_price >= 445.0:
+        return raw_price
 
-    if raw_price < 445.0 or (is_us_geo and hits_retail_ending):
-        return with_vat
+    with_local_vat = round(raw_price * (1.0 + local_vat_rate), 2)
+    cents_local = round(with_local_vat - int(with_local_vat), 2)
+    hits_local_retail = any(abs(cents_local - c) <= 0.02 for c in (0.00, 0.90, 0.95, 0.99))
+
+    if raw_price < 445.0 or (is_us_geo and hits_local_retail):
+        if abs(local_vat_rate - italy_vat_rate) > 0.001:
+            return round(raw_price * (1.0 + italy_vat_rate), 2)
+        return with_local_vat
+
     return raw_price
 
 
-def compute_bundle_deduction(title: str, rules: list[dict]) -> tuple[float, list[str]]:
+def classify_bundle(title: str, rules: list[dict]) -> tuple[bool, list[str]]:
     t = title.lower()
-    total_extra = 0.0
     matched_labels = []
     for rule in rules:
         if any(k in t for k in rule.get("keywords", [])):
-            total_extra += float(rule.get("value", 0.0))
-            matched_labels.append(rule.get("label", "Extra"))
+            lbl = rule.get("label", "Bundle")
+            if lbl not in matched_labels:
+                matched_labels.append(lbl)
     if not matched_labels and (" + " in title or "bundle" in t or "pack" in t):
-        return 50.0, ["Bundle Extra (~50 €)"]
+        return True, ["Bundle"]
     if not matched_labels:
-        return 0.0, ["Solo Console"]
-    return total_extra, matched_labels
+        return False, ["Solo Console"]
+    return True, matched_labels
 
 
 def detect_osm_status(asin: str, text: str, known_osm: dict, known_bee: list) -> str:
@@ -222,17 +315,23 @@ def detect_osm_status(asin: str, text: str, known_osm: dict, known_bee: list) ->
     return "UNKNOWN"
 
 
-def search_store_seeds(domain: str, vat_rate: float, known_asins: set) -> dict[str, dict]:
+def search_store_seeds(
+    sess: requests.Session,
+    domain: str,
+    local_vat_rate: float,
+    italy_vat_rate: float,
+    known_asins: set,
+) -> dict[str, dict]:
     seeds = {}
     url = f"https://www.{domain}/s?k={quote_plus('Nintendo Switch 2')}&i=videogames"
     try:
-        r = requests.get(url, headers=make_headers(domain), timeout=15)
+        r = sess.get(url, timeout=15)
         if "Type the characters you see" in r.text:
             return seeds
         soup = BeautifulSoup(r.text, "html.parser")
         for card in soup.select("[data-asin]"):
             asin = card.get("data-asin", "").strip()
-            if not re.fullmatch(r"B0[A-Z0-9]{8}", asin):
+            if not ASIN_RE.fullmatch(asin):
                 continue
             h2 = card.select_one("h2")
             title = h2.get_text(" ", strip=True) if h2 else ""
@@ -240,38 +339,49 @@ def search_store_seeds(domain: str, vat_rate: float, known_asins: set) -> dict[s
                 continue
             price_el = card.select_one(".a-price:not(.a-text-price) .a-offscreen")
             raw_p = parse_console_price(price_el.get_text()) if price_el else None
-            p_val = normalize_eu_vat_price(raw_p, vat_rate, r.text)
+            p_val = normalize_eu_vat_price(raw_p, local_vat_rate, italy_vat_rate, r.text)
             seeds[asin] = {"title": title[:140], "search_price": p_val}
     except Exception:
         pass
     return seeds
 
 
-def extract_twister_variants(html: str) -> list[str]:
+def extract_twister_variants(html: str, soup: BeautifulSoup) -> list[str]:
+    """Estrae SOLO le varianti ufficiali del selettore prodotto (Twister), ignorando caroselli e accessori."""
     variants = set()
     m = re.search(r'"dimensionValuesDisplayData"\s*:\s*(\{.*?\})\s*,', html, re.DOTALL)
     if m:
         try:
             data = json.loads(m.group(1))
             for k in data.keys():
-                if re.fullmatch(r"B0[A-Z0-9]{8}", k):
+                if ASIN_RE.fullmatch(k):
                     variants.add(k)
         except Exception:
             pass
 
-    for match in re.finditer(r'(?:data-defaultasin|data-asin)=["\'](B0[A-Z0-9]{8})["\']', html):
-        variants.add(match.group(1))
+    twister_box = soup.select_one("#twister, #twister_feature_div, #twister-plus-inline-twister")
+    if twister_box:
+        for el in twister_box.select("[data-defaultasin], [data-asin]"):
+            cand = (el.get("data-defaultasin") or el.get("data-asin") or "").strip()
+            if ASIN_RE.fullmatch(cand):
+                variants.add(cand)
 
     return list(variants)
 
 
-def download_and_scan_keepa(asin: str, store_code: str, keepa_id: int) -> tuple[str | None, bool]:
+def download_and_scan_keepa(asin: str, store_code: str, keepa_id: int) -> tuple[str | None, bool, bool]:
+    """Ritorna (chart_path, keepa_amazon_active, has_valid_chart_data)."""
+    if store_code not in VALID_STORES or not ASIN_RE.fullmatch(asin):
+        return None, False, False
+
     url = (
         f"https://graph.keepa.com/pricehistory.png"
-        f"?asin={asin}&domain={keepa_id}&amazon=1&new=1&used=0&range=90"
+        f"?asin={asin}&domain={int(keepa_id)}&amazon=1&new=1&used=0&range=90"
     )
     rel_path = f"charts/{store_code}_{asin}.png"
     has_orange = False
+    has_chart_data = False
+
     try:
         r = requests.get(url, headers={"User-Agent": USER_AGENTS[0]}, timeout=15)
         if r.status_code == 200 and r.headers.get("Content-Type", "").startswith("image/"):
@@ -281,6 +391,8 @@ def download_and_scan_keepa(asin: str, store_code: str, keepa_id: int) -> tuple[
         pass
 
     if os.path.exists(rel_path):
+        file_size = os.path.getsize(rel_path)
+        has_chart_data = file_size > 6000
         try:
             with Image.open(rel_path) as im:
                 rgb = im.convert("RGB")
@@ -295,12 +407,20 @@ def download_and_scan_keepa(asin: str, store_code: str, keepa_id: int) -> tuple[
                 has_orange = orange_px >= 8
         except Exception:
             pass
-        return rel_path, has_orange
-    return None, False
+        return rel_path, has_orange, has_chart_data
+    return None, False, False
 
 
-def extract_vat_included_price(soup: BeautifulSoup, vat_rate: float, html: str) -> float | None:
-    box = soup.select_one("#corePriceDisplay_desktop_feature_div, #corePrice_feature_div") or soup
+def extract_vat_included_price(
+    soup: BeautifulSoup,
+    local_vat_rate: float,
+    italy_vat_rate: float,
+    html: str,
+) -> float | None:
+    box = soup.select_one("#corePriceDisplay_desktop_feature_div, #corePrice_feature_div")
+    if not box:
+        return None
+
     raw_val = None
     for sel in [
         ".priceToPay .a-offscreen",
@@ -308,7 +428,7 @@ def extract_vat_included_price(soup: BeautifulSoup, vat_rate: float, html: str) 
         ".reinventPricePriceToPayMargin .a-offscreen",
     ]:
         for tag in box.select(sel):
-            if tag.find_parent(class_="basisPrice"):
+            if tag.find_parent(class_="basisPrice") or tag.find_parent(class_="a-text-price"):
                 continue
             val = parse_console_price(tag.get_text())
             if val is not None:
@@ -318,7 +438,6 @@ def extract_vat_included_price(soup: BeautifulSoup, vat_rate: float, html: str) 
             break
 
     if raw_val is None:
-        candidates = []
         for tag in box.select(".a-price:not(.a-text-price) .a-offscreen"):
             parent_price = tag.find_parent(class_="a-price")
             if parent_price and parent_price.get("data-a-color") == "secondary":
@@ -327,13 +446,17 @@ def extract_vat_included_price(soup: BeautifulSoup, vat_rate: float, html: str) 
                 continue
             val = parse_console_price(tag.get_text())
             if val is not None:
-                candidates.append(val)
-        raw_val = max(candidates) if candidates else None
+                raw_val = val
+                break
 
-    return normalize_eu_vat_price(raw_val, vat_rate, html)
+    return normalize_eu_vat_price(raw_val, local_vat_rate, italy_vat_rate, html)
 
 
-def detect_amazon_seller(soup: BeautifulSoup, html: str) -> tuple[bool, str]:
+def detect_amazon_seller(soup: BeautifulSoup, html: str) -> tuple[bool, str, bool]:
+    """Ritorna (sold_by_amazon, seller_text, is_geo_blocked)."""
+    low_html = html.lower()
+    is_us_geo = any(m in low_html for m in US_GEO_MARKERS)
+
     seller_selectors = [
         "#merchantInfoFeature_feature_div",
         "#fulfillerInfoFeature_feature_div",
@@ -355,37 +478,49 @@ def detect_amazon_seller(soup: BeautifulSoup, html: str) -> tuple[bool, str]:
     combined = " | ".join(seller_chunks)
     low_s = combined.lower()
     if any(k in low_s for k in AMAZON_SELLER_KEYWORDS):
-        return True, "Venduto e spedito da Amazon"
+        return True, "Venduto e spedito da Amazon", is_us_geo
 
     for pat in AMAZON_RAW_HTML_PATTERNS:
         if re.search(pat, html, re.IGNORECASE):
-            return True, "Venduto e spedito da Amazon"
+            return True, "Venduto e spedito da Amazon", is_us_geo
 
-    m_third = re.search(r'(?:Venduto da|Sold by|Vendu par|Verkauf durch|Vendido por)\s+([A-Za-z0-9À-ÿ ._-]{2,40})', combined)
+    m_third = re.search(
+        r'(?:Venduto da|Sold by|Vendu par|Verkauf durch|Vendido por)\s+([A-Za-z0-9À-ÿ ._-]{2,40})',
+        combined,
+    )
     if m_third:
-        return False, f"Venditore: {m_third.group(1).strip()}"
+        return False, f"Venditore: {m_third.group(1).strip()}", is_us_geo
+
+    if is_us_geo:
+        return False, "Verifica spedizione Torino (10121)", True
 
     if combined:
-        return False, combined[:75]
-    return False, "Non rilevato"
+        return False, combined[:75], False
+    return False, "Non rilevato", False
 
 
-def fetch_html_with_retry(url: str, domain: str) -> str | None:
+def fetch_html_with_retry(sess: requests.Session, url: str) -> str | None:
     for target_url in [url, url.replace("/dp/", "/gp/aw/d/")]:
         try:
-            r = requests.get(target_url, headers=make_headers(domain), timeout=15)
-            if r.status_code == 200 and "Type the characters you see" not in r.text and "api-services-support@amazon.com" not in r.text:
+            r = sess.get(target_url, timeout=15)
+            if (
+                r.status_code == 200
+                and "Type the characters you see" not in r.text
+                and "api-services-support@amazon.com" not in r.text
+            ):
                 return r.text
         except Exception:
             pass
-        time.sleep(1.1)
+        time.sleep(1.0)
     return None
 
 
 def inspect_product_page(
+    sess: requests.Session,
     asin: str,
     domain: str,
-    vat_rate: float,
+    local_vat_rate: float,
+    italy_vat_rate: float,
     seed_title: str,
     search_price: float | None,
     rules: list[dict],
@@ -394,27 +529,32 @@ def inspect_product_page(
 ) -> dict:
     url = f"https://www.{domain}/dp/{asin}"
     known_all = set(known_osm.keys()) | set(known_bee)
-    initial_title = known_osm.get(asin) if seed_title.startswith("Nintendo Switch 2 (B0") and asin in known_osm else seed_title
+    initial_title = (
+        known_osm.get(asin)
+        if seed_title.startswith("Nintendo Switch 2 (B0") and asin in known_osm
+        else seed_title
+    )
+    is_bundle, bundle_items = classify_bundle(initial_title, rules)
     res = {
         "url": url,
         "title": initial_title,
         "price": search_price,
         "sold_by_amazon": False,
-        "seller_text": "Prezzo da ricerca Amazon (vedi Keepa)" if search_price else "Anti-bot Amazon (vedi Keepa)",
+        "seller_text": "Prezzo da ricerca (vedi Keepa)" if search_price else "Anti-bot Amazon (vedi Keepa)",
+        "is_geo_or_bot_blocked": True,
         "osm_status": detect_osm_status(asin, initial_title, known_osm, known_bee),
-        "extra_value": 0.0,
-        "bundle_items": ["Solo Console"],
+        "is_bundle": is_bundle,
+        "bundle_items": bundle_items,
         "sibling_asins": [],
         "is_console": is_valid_console_title(initial_title, asin, known_all),
     }
-    res["extra_value"], res["bundle_items"] = compute_bundle_deduction(res["title"], rules)
 
-    html = fetch_html_with_retry(url, domain)
+    html = fetch_html_with_retry(sess, url)
     if not html:
         return res
 
-    res["sibling_asins"] = extract_twister_variants(html)
     soup = BeautifulSoup(html, "html.parser")
+    res["sibling_asins"] = extract_twister_variants(html, soup)
 
     h1 = soup.select_one("#productTitle, #title")
     if h1:
@@ -426,12 +566,12 @@ def inspect_product_page(
         res["is_console"] = False
         return res
 
-    res["extra_value"], res["bundle_items"] = compute_bundle_deduction(res["title"], rules)
-    live_price = extract_vat_included_price(soup, vat_rate, html)
+    res["is_bundle"], res["bundle_items"] = classify_bundle(res["title"], rules)
+    live_price = extract_vat_included_price(soup, local_vat_rate, italy_vat_rate, html)
     if live_price is not None:
         res["price"] = live_price
 
-    res["sold_by_amazon"], res["seller_text"] = detect_amazon_seller(soup, html)
+    res["sold_by_amazon"], res["seller_text"], res["is_geo_or_bot_blocked"] = detect_amazon_seller(soup, html)
 
     if res["osm_status"] == "UNKNOWN":
         res["osm_status"] = detect_osm_status(asin, soup.get_text(" ", strip=True), known_osm, known_bee)
@@ -446,48 +586,54 @@ def send_email_alert(deals: list[dict], target_price: float, updated_at: str):
     if not gmail_user or not gmail_pass or not alert_to:
         return
 
-    best = min(deals, key=lambda x: x["net_console_price"] or x["price"])
-    subject = (
+    best = min(deals, key=lambda x: x["price"])
+    raw_subject = (
         f"🔥 Switch 2 EU (OSM) Trovata: {best['price']:.2f} € su Amazon {best['store']} "
-        f"(Netto console: {best['net_console_price']:.2f} €)"
+        f"(Spedizione Torino)"
     )
+    subject = re.sub(r"[\r\n]+", " ", raw_subject)
 
     rows = ""
     for d in deals:
         delta = d["price"] - target_price
-        bundle_txt = ", ".join(d["bundle_items"])
+        safe_store = html_lib.escape(str(d["store"]))
+        safe_asin = html_lib.escape(str(d["asin"]))
+        safe_title = html_lib.escape(str(d["title"]))
+        safe_bundle = html_lib.escape(", ".join(d["bundle_items"]))
+        safe_url = html_lib.escape(str(d["url"]), quote=True)
         rows += f"""
         <tr>
-          <td style="padding:10px;border-bottom:1px solid #e2e8f0;"><strong>Amazon {d['store']}</strong><br><small>{d['asin']}</small></td>
-          <td style="padding:10px;border-bottom:1px solid #e2e8f0;">{d['title']}<br><small style="color:#0284c7;">{bundle_txt}</small></td>
+          <td style="padding:10px;border-bottom:1px solid #e2e8f0;"><strong>Amazon {safe_store}</strong><br><small>{safe_asin}</small></td>
+          <td style="padding:10px;border-bottom:1px solid #e2e8f0;">{safe_title}<br><small style="color:#0284c7;">{safe_bundle}</small></td>
           <td style="padding:10px;border-bottom:1px solid #e2e8f0;font-size:15px;font-weight:bold;color:#059669;">
-            {d['price']:.2f} €<br><small style="color:#475569;">Netto: {d['net_console_price']:.2f} € ({delta:+.2f} €)</small>
+            {d['price']:.2f} €<br><small style="color:#475569;">({delta:+.2f} € vs target)</small>
           </td>
           <td style="padding:10px;border-bottom:1px solid #e2e8f0;">
-            <a href="{d['url']}" style="background:#0284c7;color:#fff;padding:7px 11px;border-radius:6px;text-decoration:none;font-weight:bold;display:inline-block;">Compra ↗</a>
+            <a href="{safe_url}" style="background:#0284c7;color:#fff;padding:7px 11px;border-radius:6px;text-decoration:none;font-weight:bold;display:inline-block;">Compra ↗</a>
           </td>
         </tr>
         """
 
+    safe_updated = html_lib.escape(updated_at)
     html_body = f"""
     <div style="font-family:Arial,sans-serif;max-width:740px;margin:0 auto;color:#0f172a;">
       <div style="background:#064e3b;color:#ecfdf5;padding:18px;border-radius:10px 10px 0 0;">
         <h2 style="margin:0;">✅ Offerta Switch 2 EU (OSM) Intercettata!</h2>
-        <p style="margin:6px 0 0 0;font-size:14px;">Batteria Rimovibile OSM • Venduto e Spedito da Amazon • Target: {target_price:.2f} €</p>
+        <p style="margin:6px 0 0 0;font-size:14px;">Batteria Rimovibile OSM • Venduto e Spedito da Amazon • Consegna Torino (10121) • Target: {target_price:.2f} €</p>
       </div>
       <div style="border:1px solid #cbd5e1;border-top:none;padding:16px;border-radius:0 0 10px 10px;">
         <table style="width:100%;border-collapse:collapse;font-size:14px;">
           <thead>
             <tr style="background:#f1f5f9;text-align:left;">
               <th style="padding:8px;">Store</th>
-              <th style="padding:8px;">Pacchetto Scoperto</th>
-              <th style="padding:8px;">Prezzo / Netto</th>
+              <th style="padding:8px;">Articolo</th>
+              <th style="padding:8px;">Prezzo IVA IT Incl.</th>
               <th style="padding:8px;">Azione</th>
             </tr>
           </thead>
           <tbody>{rows}</tbody>
         </table>
-        <p style="font-size:12px;color:#64748b;margin-top:14px;">Scansione automatica del {updated_at}. In allegato trovi il grafico Keepa aggiornato.</p>
+        <p style="font-size:12px;color:#64748b;margin-top:14px;">Scansione automatica del {safe_updated}. In allegato il grafico Keepa.</p>
       </div>
     </div>
     """
@@ -501,11 +647,16 @@ def send_email_alert(deals: list[dict], target_price: float, updated_at: str):
     if best.get("chart_path") and os.path.exists(best["chart_path"]):
         with open(best["chart_path"], "rb") as f:
             img = MIMEImage(f.read())
-            img.add_header("Content-Disposition", "attachment", filename=f"keepa_{best['store']}_{best['asin']}.png")
+            img.add_header(
+                "Content-Disposition",
+                "attachment",
+                filename=f"keepa_{best['store']}_{best['asin']}.png",
+            )
             msg.attach(img)
 
-    with smtplib.SMTP("smtp.gmail.com", 587) as server:
-        server.starttls()
+    tls_ctx = ssl.create_default_context()
+    with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+        server.starttls(context=tls_ctx)
         server.login(gmail_user, gmail_pass)
         server.sendmail(gmail_user, [alert_to], msg.as_string())
 
@@ -513,31 +664,49 @@ def send_email_alert(deals: list[dict], target_price: float, updated_at: str):
 def main():
     cfg = load_json("config.json", {})
     target_price = float(cfg.get("target_price", 470.0))
-    net_sweet_spot = float(cfg.get("net_console_sweet_spot", 455.0))
     min_drop = float(cfg.get("min_alert_drop_eur", 2.0))
     max_per_store = int(cfg.get("max_products_per_store", 12))
+    shipping_cfg = cfg.get("shipping", {})
+    postal_code = str(shipping_cfg.get("postal_code", "10121"))
+    city_label = str(shipping_cfg.get("city", "Torino"))
+    italy_vat_rate = float(shipping_cfg.get("italy_vat_rate", 0.22))
+
     stores = cfg.get("stores", {})
     known_osm = cfg.get("known_osm_asins", {})
     known_bee = cfg.get("known_bee_asins", [])
     known_all = set(known_osm.keys()) | set(known_bee)
-    rules = cfg.get("bundle_deduction_rules", [])
+    rules = cfg.get("bundle_tag_rules", [])
 
     catalog = load_json("catalog.json", {})
     state = load_json("state.json", {"alerted_prices": {}, "alerts_log": []})
 
+    state["alerted_prices"] = {
+        k: v for k, v in state.get("alerted_prices", {}).items() if isinstance(v, (int, float)) and v >= 430.0
+    }
+    state["alerts_log"] = [
+        entry for entry in state.get("alerts_log", []) if isinstance(entry.get("price"), (int, float)) and entry["price"] >= 430.0
+    ]
+
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     items = []
     new_deals_to_email = []
+    geo_confirmed_stores = []
 
     for code, s_info in stores.items():
+        if code not in VALID_STORES:
+            continue
         domain = s_info["domain"]
-        keepa_id = s_info["keepa_id"]
-        vat_rate = float(s_info.get("vat_rate", 0.20))
+        keepa_id = int(s_info["keepa_id"])
+        local_vat_rate = float(s_info.get("local_vat_rate", italy_vat_rate))
         catalog.setdefault(code, {})
+
+        sess, geo_ok = create_italian_shipping_session(code, domain, postal_code)
+        if geo_ok:
+            geo_confirmed_stores.append(code)
 
         clean_cat = {}
         for k, v in catalog[code].items():
-            if is_valid_console_title(v, k, known_all):
+            if ASIN_RE.fullmatch(k) and is_valid_console_title(v, k, known_all):
                 if v.startswith("Nintendo Switch 2 (B0") and k in known_osm:
                     clean_cat[k] = known_osm[k]
                 else:
@@ -547,7 +716,7 @@ def main():
         for fb_asin, fb_label in known_osm.items():
             catalog[code].setdefault(fb_asin, fb_label)
 
-        seeds = search_store_seeds(domain, vat_rate, known_all)
+        seeds = search_store_seeds(sess, domain, local_vat_rate, italy_vat_rate, known_all)
         search_prices = {}
         for asin, sdata in seeds.items():
             catalog[code][asin] = sdata["title"]
@@ -559,13 +728,22 @@ def main():
 
         while queue and len(visited) < max_per_store:
             asin = queue.popleft()
-            if asin in visited:
+            if asin in visited or not ASIN_RE.fullmatch(asin):
                 continue
             visited.add(asin)
 
             seed_title = catalog[code].get(asin, known_osm.get(asin, f"Nintendo Switch 2 ({asin})"))
             info = inspect_product_page(
-                asin, domain, vat_rate, seed_title, search_prices.get(asin), rules, known_osm, known_bee
+                sess,
+                asin,
+                domain,
+                local_vat_rate,
+                italy_vat_rate,
+                seed_title,
+                search_prices.get(asin),
+                rules,
+                known_osm,
+                known_bee,
             )
 
             if not info["is_console"]:
@@ -578,15 +756,18 @@ def main():
                 if sib not in visited and sib not in queue:
                     queue.append(sib)
 
-            chart_path, keepa_in_stock = download_and_scan_keepa(asin, code, keepa_id)
-            price = info["price"]
-            net_price = round(price - info["extra_value"], 2) if price is not None else None
-            is_osm = info["osm_status"] == "OSM"
+            chart_path, keepa_in_stock, has_chart_data = download_and_scan_keepa(asin, code, keepa_id)
 
-            within_target = (price is not None) and (
-                price <= target_price or (net_price is not None and net_price <= net_sweet_spot)
-            )
-            is_fully_valid = is_osm and info["sold_by_amazon"] and within_target
+            sold_by_amz = info["sold_by_amazon"]
+            seller_txt = info["seller_text"]
+            if not sold_by_amz and keepa_in_stock and info["is_geo_or_bot_blocked"]:
+                sold_by_amz = True
+                seller_txt = "Venduto e spedito da Amazon (Keepa)"
+
+            price = info["price"]
+            is_osm = info["osm_status"] == "OSM"
+            within_target = (price is not None) and (price <= target_price)
+            is_fully_valid = is_osm and sold_by_amz and within_target
 
             item = {
                 "store": code,
@@ -594,18 +775,17 @@ def main():
                 "title": info["title"],
                 "osm_status": info["osm_status"],
                 "is_osm": is_osm,
-                "extra_value": info["extra_value"],
+                "is_bundle": info["is_bundle"],
                 "bundle_items": info["bundle_items"],
                 "price": price,
-                "net_console_price": net_price,
-                "sold_by_amazon": info["sold_by_amazon"],
-                "seller_text": info["seller_text"],
+                "sold_by_amazon": sold_by_amz,
+                "seller_text": seller_txt,
                 "keepa_amazon_active": keepa_in_stock,
                 "within_target": within_target,
                 "is_fully_valid": is_fully_valid,
                 "url": info["url"],
                 "keepa_url": f"https://keepa.com/#!product/{keepa_id}-{asin}",
-                "chart_path": chart_path,
+                "chart_path": chart_path if has_chart_data else None,
             }
             items.append(item)
 
@@ -623,16 +803,15 @@ def main():
                             "asin": asin,
                             "title": info["title"],
                             "price": price,
-                            "net_price": net_price,
                         },
                     )
             elif price is not None and not within_target:
                 state["alerted_prices"].pop(state_key, None)
 
-            time.sleep(0.9)
+            time.sleep(0.85)
 
     eligible = [x for x in items if x["is_osm"] and x["sold_by_amazon"] and x["price"] is not None]
-    best_match = min(eligible, key=lambda x: x["net_console_price"] or x["price"]) if eligible else None
+    best_match = min(eligible, key=lambda x: x["price"]) if eligible else None
 
     if new_deals_to_email:
         send_email_alert(new_deals_to_email, target_price, now_str)
@@ -645,8 +824,9 @@ def main():
         "data.json",
         {
             "updated_at": now_str,
+            "shipping_destination": f"{city_label} ({postal_code}), IT",
+            "geo_confirmed_stores": geo_confirmed_stores,
             "target_price": target_price,
-            "net_console_sweet_spot": net_sweet_spot,
             "total_discovered": len(items),
             "best_match": best_match,
             "alerts_sent_count": len(state["alerts_log"]),
