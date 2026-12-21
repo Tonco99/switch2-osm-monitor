@@ -459,7 +459,7 @@
       <div class="kpi">
         <div class="kpi-label">Miglior Offerta OSM</div>
         <div class="kpi-val" id="kpiBest">—</div>
-        <div class="kpi-sub" id="kpiBestSub">Venduto da Amazon • IVA IT incl.</div>
+        <div class="kpi-sub" id="kpiBestSub">Venduto da Amazon • consegna IT confermata</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Annunci Visibili</div>
@@ -618,11 +618,11 @@
       if (payload.shipping_destination) {
         document.getElementById('shipBadge').textContent = `📍 Spedizione: ${payload.shipping_destination}`;
       }
-      document.getElementById('meta').textContent = `Ultimo aggiornamento: ${payload.updated_at} • Prezzi IVA italiana (22%) inclusa`;
+      document.getElementById('meta').textContent = `Ultimo aggiornamento: ${payload.updated_at} • Controlla sempre il totale nel carrello`;
       document.getElementById('kpiBundles').textContent = payload.items.filter(x => x.is_bundle).length;
       document.getElementById('kpiAlerts').textContent = payload.alerts_sent_count ?? 0;
 
-      const eligible = payload.items.filter(x => x.is_osm && x.sold_by_amazon && typeof x.price === 'number');
+      const eligible = payload.items.filter(x => x.is_osm && x.sold_by_amazon && x.price_verified && typeof x.price === 'number');
       eligible.sort((a, b) => a.price - b.price);
       const best = eligible[0] || null;
 
@@ -686,7 +686,7 @@
 
       document.getElementById('grid').innerHTML = filtered.map(item => {
         const hasPrice = typeof item.price === 'number';
-        const isOk = item.is_osm && item.sold_by_amazon && hasPrice && item.price <= target;
+        const isOk = item.is_osm && item.sold_by_amazon && item.price_verified && hasPrice && item.price <= target;
         const cls = isOk ? 'card valid' : (item.osm_status === 'BEE' ? 'card bee' : 'card');
 
         let osmBadge = '<span class="badge b-warn">⚠️ Revisione da verificare</span>';
@@ -728,7 +728,7 @@
             </div>
             <div class="card-title">${esc(item.title)}</div>
             <div class="price-row">${priceHtml}</div>
-            <div class="badges">${osmBadge}${amzBadge}${targetBadge}</div>
+            <div class="badges">${osmBadge}${amzBadge}${targetBadge}${hasPrice && !item.price_verified ? '<span class="badge b-warn">⚠️ Prezzo da verificare</span>' : ''}</div>
             ${chartHtml}
             <div class="links">
               <a href="${esc(itemUrl)}" target="_blank" rel="noopener noreferrer">Apri Amazon ${esc(item.store)} ↗</a>
