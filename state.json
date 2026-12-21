@@ -1,13 +1,21 @@
 {
   "alerted_prices": {
-    "IT_B0HCPTNRZJ": 394.26,
     "IT_B0HNPC5QQ3": 409.83,
     "FR_B0HCPTNRZJ": 374.17,
     "FR_B0HKWTR3W4": 468.9,
     "FR_B0HKWTWSKL": 500.49,
-    "FR_B0HKWS36BD": 493.16
+    "FR_B0HKWS36BD": 493.16,
+    "FR_B0HNPC5QQ3": 479.99
   },
   "alerts_log": [
+    {
+      "date": "2026-12-21 21:08 UTC",
+      "store": "FR",
+      "asin": "B0HNPC5QQ3",
+      "title": "Nintendo Switch 2 Console + le jeu Switch Sports Resort (batterie remplaçable par l'utilisateur)",
+      "price": 479.99,
+      "net_price": 429.99
+    },
     {
       "date": "2026-12-21 20:57 UTC",
       "store": "FR",
