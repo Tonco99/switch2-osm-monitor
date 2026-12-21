@@ -2,16 +2,22 @@
   "target_price": 470.0,
   "net_console_sweet_spot": 455.0,
   "min_alert_drop_eur": 2.0,
-  "max_products_per_store": 15,
+  "max_products_per_store": 12,
   "stores": {
     "IT": { "domain": "amazon.it", "keepa_id": 8 },
     "FR": { "domain": "amazon.fr", "keepa_id": 4 },
     "DE": { "domain": "amazon.de", "keepa_id": 3 },
     "ES": { "domain": "amazon.es", "keepa_id": 9 }
   },
-  "fallback_asins": [
-    "B0HCPTNRZJ",
-    "B0HKWTR3W4"
+  "known_osm_asins": {
+    "B0HCPTNRZJ": "Nintendo Switch 2 — Solo Console (Rev. 2026 EU OSM)",
+    "B0HKWTR3W4": "Nintendo Switch 2 + Custodia e Pellicola protettiva ufficiale Switch 2",
+    "B0HKZGTQTH": "Nintendo Switch 2 + Mario Kart World Switch 2 - Ed. Italiana",
+    "B0HN295JR9": "Nintendo Switch 2 + EA Sports FC 27 Standard Edition",
+    "B0HKZK1HF5": "Nintendo Switch 2 + Pokémon Pokopia Switch 2 - Ed. Italiana"
+  },
+  "known_bee_asins": [
+    "B0F3J7B32S"
   ],
   "bundle_deduction_rules": [
     { "keywords": ["pro controller", "manette pro"], "value": 60.0, "label": "Pro Controller (~60 €)" },

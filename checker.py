@@ -5,6 +5,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 import json
 import os
+import random
 import re
 import smtplib
 import time
@@ -13,20 +14,10 @@ from bs4 import BeautifulSoup
 from PIL import Image
 import requests
 
-HEADERS = {
-    "User-Agent": (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/131.0.0.0 Safari/537.36"
-    ),
-    "Accept-Language": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-}
-
-SEARCH_QUERIES = [
-    "Nintendo Switch 2",
-    "Nintendo Switch 2 console",
-    "Nintendo Switch 2 bundle",
+USER_AGENTS = [
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7_2) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15",
+    "Mozilla/5.0 (X11; Linux x86_64; rv:134.0) Gecko/20100101 Firefox/134.0",
 ]
 
 EXCLUDE_TITLE_WORDS = [
@@ -92,7 +83,24 @@ AMAZON_SELLER_KEYWORDS = [
     "amazon.es",
 ]
 
+AMAZON_RAW_HTML_PATTERNS = [
+    r'"merchantName"\s*:\s*"Amazon[^"]*"',
+    r'"soldBy"\s*:\s*"Amazon[^"]*"',
+    r'"sellerName"\s*:\s*"Amazon[^"]*"',
+    r'id=["\']sellerProfileTriggerId["\'][^>]*>\s*Amazon',
+]
+
 os.makedirs("charts", exist_ok=True)
+
+
+def make_headers(domain: str) -> dict:
+    return {
+        "User-Agent": random.choice(USER_AGENTS),
+        "Accept-Language": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+        "Referer": f"https://www.{domain}/",
+        "Upgrade-Insecure-Requests": "1",
+    }
 
 
 def load_json(path: str, default):
@@ -114,10 +122,9 @@ def is_valid_console_title(title: str) -> bool:
     t = title.lower()
     if "switch 2" not in t:
         return False
-    # Escludi titoli che sono solo giochi (es. "Gioco - Switch 2" senza "console" né "+")
-    if any(bad in t for bad in EXCLUDE_TITLE_WORDS) and "console" not in t and " + " not in t:
+    if any(region in t for region in ["version ksa", "version jp", "hong kong", "let's sing", "mic bundle"]):
         return False
-    if any(region in t for region in ["version ksa", "version jp", "hong kong"]):
+    if any(bad in t for bad in EXCLUDE_TITLE_WORDS) and "console" not in t and " + " not in t:
         return False
     return True
 
@@ -149,7 +156,11 @@ def compute_bundle_deduction(title: str, rules: list[dict]) -> tuple[float, list
     return total_extra, matched_labels
 
 
-def detect_osm_from_text(text: str) -> str:
+def detect_osm_status(asin: str, text: str, known_osm: dict, known_bee: list) -> str:
+    if asin in known_osm:
+        return "OSM"
+    if asin in known_bee:
+        return "BEE"
     low = text.lower()
     if any(sig in low for sig in OSM_SIGNATURES):
         return "OSM"
@@ -158,30 +169,29 @@ def detect_osm_from_text(text: str) -> str:
     return "UNKNOWN"
 
 
-def search_store_seeds(domain: str) -> dict[str, str]:
+def search_store_seeds(domain: str) -> dict[str, dict]:
+    """Esegue 1 ricerca mirata per store salvando titolo e prezzo già visibili nella card risultati."""
     seeds = {}
-    for q in SEARCH_QUERIES:
-        url = f"https://www.{domain}/s?k={quote_plus(q)}&i=videogames"
-        try:
-            r = requests.get(url, headers=HEADERS, timeout=15)
-            if "Type the characters you see" in r.text:
+    url = f"https://www.{domain}/s?k={quote_plus('Nintendo Switch 2')}&i=videogames"
+    try:
+        r = requests.get(url, headers=make_headers(domain), timeout=15)
+        if "Type the characters you see" in r.text:
+            return seeds
+        soup = BeautifulSoup(r.text, "html.parser")
+        for card in soup.select("[data-asin]"):
+            asin = card.get("data-asin", "").strip()
+            if not re.fullmatch(r"B0[A-Z0-9]{8}", asin):
                 continue
-            soup = BeautifulSoup(r.text, "html.parser")
-            for card in soup.select("[data-asin]"):
-                asin = card.get("data-asin", "").strip()
-                if not re.fullmatch(r"B0[A-Z0-9]{8}", asin):
-                    continue
-                h2 = card.select_one("h2")
-                title = h2.get_text(" ", strip=True) if h2 else ""
-                if not is_valid_console_title(title):
-                    continue
-                price_el = card.select_one(".a-price:not(.a-text-price) .a-offscreen")
-                p_val = parse_console_price(price_el.get_text()) if price_el else None
-                if p_val is not None or any(w in title.lower() for w in ["console", "bundle", "pack", "batteria", "batterie"]):
-                    seeds[asin] = title[:140]
-        except Exception:
-            pass
-        time.sleep(0.5)
+            h2 = card.select_one("h2")
+            title = h2.get_text(" ", strip=True) if h2 else ""
+            if not is_valid_console_title(title):
+                continue
+            price_el = card.select_one(".a-price:not(.a-text-price) .a-offscreen")
+            p_val = parse_console_price(price_el.get_text()) if price_el else None
+            if p_val is not None or any(w in title.lower() for w in ["console", "bundle", "pack", "batteria", "batterie"]):
+                seeds[asin] = {"title": title[:140], "search_price": p_val}
+    except Exception:
+        pass
     return seeds
 
 
@@ -206,12 +216,12 @@ def extract_twister_variants(html: str) -> list[str]:
 def download_and_scan_keepa(asin: str, store_code: str, keepa_id: int) -> tuple[str | None, bool]:
     url = (
         f"https://graph.keepa.com/pricehistory.png"
-        f"?asin={asin}&domain={keepa_id}&amazon=1&new=0&used=0&range=90"
+        f"?asin={asin}&domain={keepa_id}&amazon=1&new=1&used=0&range=90"
     )
     rel_path = f"charts/{store_code}_{asin}.png"
     has_orange = False
     try:
-        r = requests.get(url, headers=HEADERS, timeout=15)
+        r = requests.get(url, headers={"User-Agent": USER_AGENTS[0]}, timeout=15)
         if r.status_code == 200 and r.headers.get("Content-Type", "").startswith("image/"):
             with open(rel_path, "wb") as f:
                 f.write(r.content)
@@ -264,16 +274,74 @@ def extract_vat_included_price(soup: BeautifulSoup) -> float | None:
     return max(candidates) if candidates else None
 
 
-def inspect_product_page(asin: str, domain: str, seed_title: str, rules: list[dict]) -> dict:
+def detect_amazon_seller(soup: BeautifulSoup, html: str) -> tuple[bool, str]:
+    seller_selectors = [
+        "#merchantInfoFeature_feature_div",
+        "#fulfillerInfoFeature_feature_div",
+        "#tabular-buybox",
+        "#tabular-buybox-container",
+        "#merchant-info",
+        "#sellerProfileTriggerId",
+        "[offer-display-feature-name='desktop-merchant-info']",
+        ".offer-display-feature-text",
+        "#buybox",
+    ]
+    seller_chunks = []
+    for sel in seller_selectors:
+        for el in soup.select(sel):
+            txt = el.get_text(" ", strip=True)
+            if txt and txt not in seller_chunks:
+                seller_chunks.append(txt)
+
+    combined = " | ".join(seller_chunks)
+    low_s = combined.lower()
+    if any(k in low_s for k in AMAZON_SELLER_KEYWORDS):
+        return True, "Venduto e spedito da Amazon"
+
+    for pat in AMAZON_RAW_HTML_PATTERNS:
+        if re.search(pat, html, re.IGNORECASE):
+            return True, "Venduto e spedito da Amazon"
+
+    m_third = re.search(r'(?:Venduto da|Sold by|Vendu par|Verkauf durch|Vendido por)\s+([A-Za-z0-9À-ÿ ._-]{2,40})', combined)
+    if m_third:
+        return False, f"Venditore: {m_third.group(1).strip()}"
+
+    if combined:
+        return False, combined[:75]
+    return False, "Non rilevato"
+
+
+def fetch_html_with_retry(url: str, domain: str) -> str | None:
+    """Prova prima /dp/ASIN e, se bloccato, riprova sull'endpoint mobile /gp/aw/d/ASIN."""
+    for target_url in [url, url.replace("/dp/", "/gp/aw/d/")]:
+        try:
+            r = requests.get(target_url, headers=make_headers(domain), timeout=15)
+            if r.status_code == 200 and "Type the characters you see" not in r.text and "api-services-support@amazon.com" not in r.text:
+                return r.text
+        except Exception:
+            pass
+        time.sleep(1.1)
+    return None
+
+
+def inspect_product_page(
+    asin: str,
+    domain: str,
+    seed_title: str,
+    search_price: float | None,
+    rules: list[dict],
+    known_osm: dict,
+    known_bee: list,
+) -> dict:
     url = f"https://www.{domain}/dp/{asin}"
-    initial_title = seed_title or f"Nintendo Switch 2 ({asin})"
+    initial_title = known_osm.get(asin) if seed_title.startswith("Nintendo Switch 2 (B0") and asin in known_osm else seed_title
     res = {
         "url": url,
         "title": initial_title,
-        "price": None,
+        "price": search_price,
         "sold_by_amazon": False,
-        "seller_text": "Non rilevato",
-        "osm_status": detect_osm_from_text(initial_title),
+        "seller_text": "Prezzo da ricerca Amazon (vedi Keepa)" if search_price else "Anti-bot Amazon (vedi Keepa)",
+        "osm_status": detect_osm_status(asin, initial_title, known_osm, known_bee),
         "extra_value": 0.0,
         "bundle_items": ["Solo Console"],
         "sibling_asins": [],
@@ -281,59 +349,32 @@ def inspect_product_page(asin: str, domain: str, seed_title: str, rules: list[di
     }
     res["extra_value"], res["bundle_items"] = compute_bundle_deduction(res["title"], rules)
 
-    try:
-        r = requests.get(url, headers=HEADERS, timeout=15)
-        html = r.text
-        if "Type the characters you see" in html or "api-services-support@amazon.com" in html:
-            res["seller_text"] = "Anti-bot Amazon (vedi Keepa)"
-            return res
+    html = fetch_html_with_retry(url, domain)
+    if not html:
+        return res
 
-        res["sibling_asins"] = extract_twister_variants(html)
-        soup = BeautifulSoup(html, "html.parser")
+    res["sibling_asins"] = extract_twister_variants(html)
+    soup = BeautifulSoup(html, "html.parser")
 
-        h1 = soup.select_one("#productTitle")
-        if h1:
-            t = h1.get_text(" ", strip=True)
-            if t:
-                res["title"] = t[:140]
+    h1 = soup.select_one("#productTitle, #title")
+    if h1:
+        t = h1.get_text(" ", strip=True)
+        if t:
+            res["title"] = t[:140]
 
-        if not is_valid_console_title(res["title"]):
-            res["is_console"] = False
-            return res
+    if not is_valid_console_title(res["title"]):
+        res["is_console"] = False
+        return res
 
-        res["extra_value"], res["bundle_items"] = compute_bundle_deduction(res["title"], rules)
-        res["price"] = extract_vat_included_price(soup)
+    res["extra_value"], res["bundle_items"] = compute_bundle_deduction(res["title"], rules)
+    live_price = extract_vat_included_price(soup)
+    if live_price is not None:
+        res["price"] = live_price
 
-        seller_selectors = [
-            "#merchantInfoFeature_feature_div",
-            "#fulfillerInfoFeature_feature_div",
-            "#tabular-buybox",
-            "#tabular-buybox-container",
-            "#merchant-info",
-            "#sellerProfileTriggerId",
-            "[offer-display-feature-name='desktop-merchant-info']",
-            ".offer-display-feature-text",
-        ]
-        seller_chunks = []
-        for sel in seller_selectors:
-            for el in soup.select(sel):
-                txt = el.get_text(" ", strip=True)
-                if txt and txt not in seller_chunks:
-                    seller_chunks.append(txt)
+    res["sold_by_amazon"], res["seller_text"] = detect_amazon_seller(soup, html)
 
-        combined_seller = " | ".join(seller_chunks)
-        if combined_seller:
-            res["seller_text"] = combined_seller[:85]
-            low_s = combined_seller.lower()
-            if any(k in low_s for k in AMAZON_SELLER_KEYWORDS):
-                res["sold_by_amazon"] = True
-                res["seller_text"] = "Venduto e spedito da Amazon"
-
-        if res["osm_status"] == "UNKNOWN":
-            res["osm_status"] = detect_osm_from_text(soup.get_text(" ", strip=True))
-
-    except Exception as exc:
-        res["seller_text"] = f"Errore rete: {exc}"
+    if res["osm_status"] == "UNKNOWN":
+        res["osm_status"] = detect_osm_status(asin, soup.get_text(" ", strip=True), known_osm, known_bee)
 
     return res
 
@@ -414,9 +455,10 @@ def main():
     target_price = float(cfg.get("target_price", 470.0))
     net_sweet_spot = float(cfg.get("net_console_sweet_spot", 455.0))
     min_drop = float(cfg.get("min_alert_drop_eur", 2.0))
-    max_per_store = int(cfg.get("max_products_per_store", 15))
+    max_per_store = int(cfg.get("max_products_per_store", 12))
     stores = cfg.get("stores", {})
-    fallback_asins = cfg.get("fallback_asins", ["B0HCPTNRZJ", "B0HKWTR3W4"])
+    known_osm = cfg.get("known_osm_asins", {})
+    known_bee = cfg.get("known_bee_asins", [])
     rules = cfg.get("bundle_deduction_rules", [])
 
     catalog = load_json("catalog.json", {})
@@ -431,13 +473,25 @@ def main():
         keepa_id = s_info["keepa_id"]
         catalog.setdefault(code, {})
 
-        # Garantisci sempre la presenza degli ASIN base anche se la ricerca HTML viene bloccata (DE/ES)
-        for fb_asin in fallback_asins:
-            catalog[code].setdefault(fb_asin, f"Nintendo Switch 2 ({fb_asin})")
+        # Pulisci voci non console e aggiorna etichette note
+        clean_cat = {}
+        for k, v in catalog[code].items():
+            if is_valid_console_title(v):
+                if v.startswith("Nintendo Switch 2 (B0") and k in known_osm:
+                    clean_cat[k] = known_osm[k]
+                else:
+                    clean_cat[k] = v
+        catalog[code] = clean_cat
+
+        for fb_asin, fb_label in known_osm.items():
+            catalog[code].setdefault(fb_asin, fb_label)
 
         seeds = search_store_seeds(domain)
-        for asin, title in seeds.items():
-            catalog[code][asin] = title
+        search_prices = {}
+        for asin, sdata in seeds.items():
+            catalog[code][asin] = sdata["title"]
+            if sdata.get("search_price") is not None:
+                search_prices[asin] = sdata["search_price"]
 
         queue = deque(list(catalog[code].keys()))
         visited = set()
@@ -448,8 +502,10 @@ def main():
                 continue
             visited.add(asin)
 
-            seed_title = catalog[code].get(asin, f"Nintendo Switch 2 ({asin})")
-            info = inspect_product_page(asin, domain, seed_title, rules)
+            seed_title = catalog[code].get(asin, known_osm.get(asin, f"Nintendo Switch 2 ({asin})"))
+            info = inspect_product_page(
+                asin, domain, seed_title, search_prices.get(asin), rules, known_osm, known_bee
+            )
 
             if not info["is_console"]:
                 catalog[code].pop(asin, None)
@@ -512,7 +568,7 @@ def main():
             elif price is not None and price > target_price + 10:
                 state["alerted_prices"].pop(state_key, None)
 
-            time.sleep(0.5)
+            time.sleep(0.9)
 
     eligible = [x for x in items if x["is_osm"] and x["sold_by_amazon"] and x["price"] is not None]
     best_match = min(eligible, key=lambda x: x["net_console_price"] or x["price"]) if eligible else None
