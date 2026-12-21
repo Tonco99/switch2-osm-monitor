@@ -1,4 +1,60 @@
 {
-  "alerted_prices": {},
-  "alerts_log": []
+  "alerted_prices": {
+    "IT_B0HCPTNRZJ": 394.26,
+    "IT_B0HNPC5QQ3": 409.83,
+    "FR_B0HCPTNRZJ": 374.17,
+    "FR_B0HKWTR3W4": 468.9,
+    "FR_B0HKWTWSKL": 500.49,
+    "FR_B0HKWS36BD": 493.16
+  },
+  "alerts_log": [
+    {
+      "date": "2026-12-21 20:57 UTC",
+      "store": "FR",
+      "asin": "B0HKWS36BD",
+      "title": "Nintendo Switch 2 Console + Tomodachi Life : Une vie de rêve",
+      "price": 493.16,
+      "net_price": 443.16
+    },
+    {
+      "date": "2026-12-21 20:57 UTC",
+      "store": "FR",
+      "asin": "B0HKWTWSKL",
+      "title": "Nintendo Switch 2 Console + Légendes Pokémon : Z-A Switch 2 Edition",
+      "price": 500.49,
+      "net_price": 450.49
+    },
+    {
+      "date": "2026-12-21 20:57 UTC",
+      "store": "FR",
+      "asin": "B0HKWTR3W4",
+      "title": "Nintendo Switch 2 (batterie remplaçable par l'utilisateur) + Pochette de transport et protection d’écran",
+      "price": 468.9,
+      "net_price": 418.9
+    },
+    {
+      "date": "2026-12-21 20:57 UTC",
+      "store": "FR",
+      "asin": "B0HCPTNRZJ",
+      "title": "Nintendo Console Switch 2 (batterie remplaçable par l'utilisateur)",
+      "price": 374.17,
+      "net_price": 374.17
+    },
+    {
+      "date": "2026-12-21 20:57 UTC",
+      "store": "IT",
+      "asin": "B0HNPC5QQ3",
+      "title": "Nintendo Switch 2 Switch Sports Resort",
+      "price": 409.83,
+      "net_price": 359.83
+    },
+    {
+      "date": "2026-12-21 20:57 UTC",
+      "store": "IT",
+      "asin": "B0HCPTNRZJ",
+      "title": "Nintendo Switch 2",
+      "price": 394.26,
+      "net_price": 394.26
+    }
+  ]
 }
