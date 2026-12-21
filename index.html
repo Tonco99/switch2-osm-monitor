@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Switch 2 EU (OSM) — Auto-Discovery Bundle & Prezzi</title>
   <style>
-    :root { --bg:#0b1120; --card:#1e293b; --card2:#0f172a; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --green:#10b981; --amber:#f59e0b; --red:#ef4444; --blue:#38bdf8; --purple:#c084fc; }
+    :root { --bg:#0b1120; --card:#1e293b; --card2:#0f172a; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --green:#10b981; --amber:#f59e0b; --red:#ef4444; --blue:#38bdf8; }
     * { box-sizing:border-box; }
     body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:20px; }
     .wrap { max-width:1140px; margin:0 auto; }
@@ -17,10 +17,15 @@
     .banner { padding:18px; border-radius:12px; border:1px solid var(--border); background:var(--card); margin-bottom:18px; }
     .banner.ok { background:#064e3b; border-color:var(--green); }
     .banner.wait { background:#451a03; border-color:var(--amber); }
-    .controls { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:16px; background:var(--card2); padding:12px; border-radius:12px; border:1px solid var(--border); }
-    button, select, input { background:var(--card); color:var(--text); border:1px solid var(--border); padding:8px 12px; border-radius:8px; font-size:13px; }
-    button { cursor:pointer; font-weight:600; }
-    button.active { background:#0284c7; border-color:var(--blue); }
+    .filter-panel { background:var(--card2); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:18px; display:flex; flex-direction:column; gap:12px; }
+    .filter-row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    .filter-group { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .group-label { font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-right:4px; }
+    button, input { background:var(--card); color:var(--text); border:1px solid var(--border); padding:7px 12px; border-radius:8px; font-size:13px; }
+    button { cursor:pointer; font-weight:600; transition:all .15s; }
+    button:hover { border-color:var(--blue); }
+    button.active { background:#0284c7; border-color:var(--blue); color:#fff; }
+    button.active-green { background:#059669; border-color:var(--green); color:#fff; }
     .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:16px; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; }
     .card.valid { border-color:var(--green); box-shadow:0 0 0 1px rgba(16,185,129,.3); }
@@ -30,7 +35,6 @@
     .b-ok { background:#065f46; color:#a7f3d0; }
     .b-warn { background:#78350f; color:#fde68a; }
     .b-err { background:#7f1d1d; color:#fecaca; }
-    .b-info { background:#1e3a8a; color:#bfdbfe; }
     .b-bundle { background:#4c1d95; color:#e9d5ff; }
     .b-store { background:var(--card2); color:var(--blue); }
     .price { font-size:22px; font-weight:800; color:#34d399; }
@@ -55,33 +59,51 @@
 
     <div class="kpis">
       <div class="kpi"><div class="kpi-label">Miglior Offerta OSM</div><div class="kpi-val" id="kpiBest">—</div></div>
-      <div class="kpi"><div class="kpi-label">Console & Bundle Scoperti</div><div class="kpi-val" id="kpiTotal">—</div></div>
+      <div class="kpi"><div class="kpi-label">Annunci Mostrati</div><div class="kpi-val" id="kpiShown">—</div></div>
       <div class="kpi"><div class="kpi-label">Bundle Rilevati</div><div class="kpi-val" id="kpiBundles">—</div></div>
       <div class="kpi"><div class="kpi-label">Email Alert Inviate</div><div class="kpi-val" id="kpiAlerts">—</div></div>
     </div>
 
     <div id="banner" class="banner">Analisi annunci scoperti in corso...</div>
 
-    <div class="controls">
-      <div id="storeBtns" style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button class="active" data-store="ALL">Tutti EU</button>
-        <button data-store="IT">IT</button>
-        <button data-store="FR">FR</button>
-        <button data-store="DE">DE</button>
-        <button data-store="ES">ES</button>
+    <div class="filter-panel">
+      <div class="filter-row">
+        <div class="filter-group" id="storeBtns">
+          <span class="group-label">1. Store:</span>
+          <button class="active" data-val="ALL">Tutti EU</button>
+          <button data-val="IT">IT</button>
+          <button data-val="FR">FR</button>
+          <button data-val="DE">DE</button>
+          <button data-val="ES">ES</button>
+        </div>
+
+        <div class="filter-group" id="formatBtns">
+          <span class="group-label">2. Formato:</span>
+          <button class="active" data-val="ALL">Tutti</button>
+          <button data-val="SOLO_CONSOLE">Solo Console</button>
+          <button data-val="BUNDLE">Solo Bundle</button>
+        </div>
       </div>
-      <select id="typeFilter">
-        <option value="ALL">Console + Tutti i Bundle</option>
-        <option value="BUNDLES_ONLY">Solo Bundle con Extra</option>
-        <option value="SOLO_CONSOLE">Solo Console Liscia</option>
-      </select>
-      <select id="modeFilter">
-        <option value="ALL">Tutte le revisioni</option>
-        <option value="OSM_ONLY">Solo Batteria Rimovibile (OSM)</option>
-        <option value="AMAZON_ONLY">Solo Venduto & Spedito Amazon</option>
-        <option value="VALID_ONLY">Solo Conformi (OSM + Amazon + Target)</option>
-      </select>
-      <input type="text" id="searchBox" placeholder="Cerca gioco, bundle o ASIN..." style="flex:1;min-width:170px;" />
+
+      <div class="filter-row">
+        <div class="filter-group" id="sellerBtns">
+          <span class="group-label">3. Venditore:</span>
+          <button class="active" data-val="ALL">Tutti</button>
+          <button data-val="AMAZON">Solo Venduto & Spedito Amazon</button>
+        </div>
+
+        <div class="filter-group" id="osmBtns">
+          <span class="group-label">4. Revisione:</span>
+          <button data-val="ALL">Tutte</button>
+          <button class="active" data-val="OSM">Solo Batteria Rimovibile (OSM)</button>
+        </div>
+
+        <div class="filter-group">
+          <button id="targetToggle" data-active="0">Solo Sotto Target</button>
+        </div>
+
+        <input type="text" id="searchBox" placeholder="Cerca gioco, bundle o ASIN..." style="flex:1;min-width:180px;" />
+      </div>
     </div>
 
     <div id="grid" class="grid"></div>
@@ -89,17 +111,42 @@
 
   <script>
     let payload = null;
-    let selectedStore = 'ALL';
+    const filters = {
+      store: 'ALL',
+      format: 'ALL',
+      seller: 'ALL',
+      osm: 'OSM',
+      onlyTarget: false
+    };
+
+    function bindGroup(containerId, filterKey) {
+      document.getElementById(containerId).addEventListener('click', e => {
+        if (e.target.tagName === 'BUTTON' && e.target.dataset.val) {
+          document.querySelectorAll(`#${containerId} button`).forEach(b => b.classList.remove('active'));
+          e.target.classList.add('active');
+          filters[filterKey] = e.target.dataset.val;
+          render();
+        }
+      });
+    }
+
+    bindGroup('storeBtns', 'store');
+    bindGroup('formatBtns', 'format');
+    bindGroup('sellerBtns', 'seller');
+    bindGroup('osmBtns', 'osm');
+
+    document.getElementById('targetToggle').addEventListener('click', e => {
+      filters.onlyTarget = !filters.onlyTarget;
+      e.target.classList.toggle('active-green', filters.onlyTarget);
+      render();
+    });
 
     function render() {
       if (!payload) return;
       const target = parseFloat(document.getElementById('targetInput').value) || payload.target_price || 470;
-      const typeF = document.getElementById('typeFilter').value;
-      const modeF = document.getElementById('modeFilter').value;
       const q = document.getElementById('searchBox').value.trim().toLowerCase();
 
-      document.getElementById('meta').textContent = `Ultimo check: ${payload.updated_at} • Scoperta automatica attiva su Amazon IT/FR/DE/ES`;
-      document.getElementById('kpiTotal').textContent = payload.total_discovered || payload.items.length;
+      document.getElementById('meta').textContent = `Ultimo check: ${payload.updated_at} • Scansione automatica attiva su Amazon IT/FR/DE/ES`;
       document.getElementById('kpiBundles').textContent = payload.items.filter(x => x.extra_value > 0).length;
       document.getElementById('kpiAlerts').textContent = payload.alerts_sent_count ?? 0;
 
@@ -119,24 +166,26 @@
         } else {
           banner.className = 'banner wait';
           banner.innerHTML = `<strong style="font-size:18px;">⏳ Miglior offerta conforme: ${best.price.toFixed(2)} € (+${diff.toFixed(2)} € / +${pct}% sul target)</strong>
-            <div style="margin-top:4px;">${best.title} su Amazon ${best.store} • Riceverai una mail automatica appena scende nel target</div>`;
+            <div style="margin-top:4px;">${best.title} su Amazon ${best.store}</div>`;
         }
       } else {
         banner.className = 'banner';
         banner.innerHTML = `<strong>📡 Scoperte ${payload.items.length} inserzioni Switch 2 su Amazon EU</strong>
-          <div style="color:var(--muted);margin-top:4px;">Controlla i grafici Keepa arancioni (linea Venduto da Amazon) aggiornati qui sotto.</div>`;
+          <div style="color:var(--muted);margin-top:4px;">Usa i filtri qui sotto per combinare Store, Formato, Venditore e Revisione hardware.</div>`;
       }
 
       const filtered = payload.items.filter(item => {
-        if (selectedStore !== 'ALL' && item.store !== selectedStore) return false;
-        if (typeF === 'BUNDLES_ONLY' && item.extra_value <= 0) return false;
-        if (typeF === 'SOLO_CONSOLE' && item.extra_value > 0) return false;
-        if (modeF === 'OSM_ONLY' && !item.is_osm) return false;
-        if (modeF === 'AMAZON_ONLY' && !item.sold_by_amazon) return false;
-        if (modeF === 'VALID_ONLY' && !(item.is_osm && item.sold_by_amazon && item.price !== null && item.price <= target)) return false;
+        if (filters.store !== 'ALL' && item.store !== filters.store) return false;
+        if (filters.format === 'SOLO_CONSOLE' && item.extra_value > 0) return false;
+        if (filters.format === 'BUNDLE' && item.extra_value <= 0) return false;
+        if (filters.seller === 'AMAZON' && !item.sold_by_amazon) return false;
+        if (filters.osm === 'OSM' && !item.is_osm) return false;
+        if (filters.onlyTarget && !(item.price !== null && (item.price <= target || (item.net_console_price !== null && item.net_console_price <= 455)))) return false;
         if (q && !item.title.toLowerCase().includes(q) && !item.asin.toLowerCase().includes(q)) return false;
         return true;
       });
+
+      document.getElementById('kpiShown').textContent = `${filtered.length} / ${payload.items.length}`;
 
       document.getElementById('grid').innerHTML = filtered.map(item => {
         const isOk = item.is_osm && item.sold_by_amazon && item.price !== null && (item.price <= target || (item.net_console_price !== null && item.net_console_price <= 455));
@@ -152,7 +201,7 @@
 
         const bundleBadge = item.extra_value > 0
           ? `<span class="badge b-bundle">🎁 ${item.bundle_items.join(' + ')}</span>`
-          : '';
+          : '<span class="badge b-store">🎮 Solo Console</span>';
 
         let priceHtml = 'Vedi grafico Keepa';
         let targetBadge = '';
@@ -188,16 +237,6 @@
       }).join('');
     }
 
-    document.getElementById('storeBtns').addEventListener('click', e => {
-      if (e.target.dataset.store) {
-        document.querySelectorAll('#storeBtns button').forEach(b => b.classList.remove('active'));
-        e.target.classList.add('active');
-        selectedStore = e.target.dataset.store;
-        render();
-      }
-    });
-    document.getElementById('typeFilter').addEventListener('change', render);
-    document.getElementById('modeFilter').addEventListener('change', render);
     document.getElementById('searchBox').addEventListener('input', render);
     document.getElementById('targetInput').addEventListener('input', render);
 
