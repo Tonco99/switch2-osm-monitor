@@ -1,0 +1,475 @@
+from collections import deque
+from datetime import datetime, timezone
+from email.mime.image import MIMEImage
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+import json
+import os
+import re
+import smtplib
+import time
+from urllib.parse import quote_plus
+from bs4 import BeautifulSoup
+from PIL import Image
+import requests
+
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+}
+
+SEARCH_QUERIES = [
+    "Nintendo Switch 2",
+    "Nintendo Switch 2 console",
+    "Nintendo Switch 2 bundle",
+]
+
+EXCLUDE_TITLE_WORDS = [
+    "solo custodia",
+    "custodia per",
+    "cover per",
+    "pellicola per",
+    "vetro temperato",
+    "screen protector",
+    "carrying case",
+    "travel case",
+    "docking station",
+    "alimentatore",
+    "caricatore",
+    "cavo hdmi",
+    "impugnatura",
+    "volante per",
+    "amiibo",
+    "codice download",
+]
+
+OSM_SIGNATURES = [
+    "batteria sostituibile",
+    "batteria rimovibile",
+    "replaceable battery",
+    "batterie remplaçable",
+    "austauschbarer akku",
+    "batería reemplazable",
+    "0045496337414",
+    "0045496337421",
+    "10019857",
+    "10019866",
+    "modello osm",
+    "model osm",
+    "eur osm",
+]
+
+BEE_SIGNATURES = [
+    "0045496321444",
+    "10015151",
+    "modello bee",
+    "model bee",
+]
+
+AMAZON_SELLER_KEYWORDS = [
+    "venduto e spedito da amazon",
+    "spedito e venduto da amazon",
+    "expédié et vendu par amazon",
+    "verkauf und versand durch amazon",
+    "vendido y enviado por amazon",
+    "amazon eu",
+]
+
+os.makedirs("charts", exist_ok=True)
+
+
+def load_json(path: str, default):
+    if os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return default
+
+
+def save_json(path: str, data):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+
+def is_valid_console_title(title: str) -> bool:
+    t = title.lower()
+    if "switch 2" not in t:
+        return False
+    if any(bad in t for bad in EXCLUDE_TITLE_WORDS):
+        return False
+    return True
+
+
+def parse_console_price(text: str) -> float | None:
+    if not text:
+        return None
+    clean = text.replace("\xa0", " ").strip()
+    m = re.search(r"(\d{3})[.,](\d{2})", clean)
+    if m:
+        val = float(f"{m.group(1)}.{m.group(2)}")
+        if 350.0 <= val <= 850.0:
+            return val
+    return None
+
+
+def compute_bundle_deduction(title: str, rules: list[dict]) -> tuple[float, list[str]]:
+    t = title.lower()
+    total_extra = 0.0
+    matched_labels = []
+    for rule in rules:
+        if any(k in t for k in rule.get("keywords", [])):
+            total_extra += float(rule.get("value", 0.0))
+            matched_labels.append(rule.get("label", "Extra"))
+    if not matched_labels:
+        return 0.0, ["Solo Console"]
+    return total_extra, matched_labels
+
+
+def search_store_seeds(domain: str) -> dict[str, str]:
+    seeds = {}
+    for q in SEARCH_QUERIES:
+        url = f"https://www.{domain}/s?k={quote_plus(q)}&i=videogames"
+        try:
+            r = requests.get(url, headers=HEADERS, timeout=15)
+            if "Type the characters you see" in r.text:
+                continue
+            soup = BeautifulSoup(r.text, "html.parser")
+            for card in soup.select("[data-asin]"):
+                asin = card.get("data-asin", "").strip()
+                if not re.fullmatch(r"B0[A-Z0-9]{8}", asin):
+                    continue
+                h2 = card.select_one("h2")
+                title = h2.get_text(" ", strip=True) if h2 else ""
+                if not is_valid_console_title(title):
+                    continue
+                price_el = card.select_one(".a-price:not(.a-text-price) .a-offscreen")
+                p_val = parse_console_price(price_el.get_text()) if price_el else None
+                if p_val is not None or any(w in title.lower() for w in ["console", "bundle", "batteria"]):
+                    seeds[asin] = title[:130]
+        except Exception:
+            pass
+        time.sleep(0.5)
+    return seeds
+
+
+def extract_twister_variants(html: str) -> list[str]:
+    variants = set()
+    m = re.search(r'"dimensionValuesDisplayData"\s*:\s*(\{.*?\})\s*,', html, re.DOTALL)
+    if m:
+        try:
+            data = json.loads(m.group(1))
+            for k in data.keys():
+                if re.fullmatch(r"B0[A-Z0-9]{8}", k):
+                    variants.add(k)
+        except Exception:
+            pass
+
+    for match in re.finditer(r'(?:data-defaultasin|data-asin)=["\'](B0[A-Z0-9]{8})["\']', html):
+        variants.add(match.group(1))
+
+    return list(variants)
+
+
+def download_and_scan_keepa(asin: str, store_code: str, keepa_id: int) -> tuple[str | None, bool]:
+    url = (
+        f"https://graph.keepa.com/pricehistory.png"
+        f"?asin={asin}&domain={keepa_id}&amazon=1&new=0&used=0&range=90"
+    )
+    rel_path = f"charts/{store_code}_{asin}.png"
+    has_orange = False
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=15)
+        if r.status_code == 200 and r.headers.get("Content-Type", "").startswith("image/"):
+            with open(rel_path, "wb") as f:
+                f.write(r.content)
+    except Exception:
+        pass
+
+    if os.path.exists(rel_path):
+        try:
+            with Image.open(rel_path) as im:
+                rgb = im.convert("RGB")
+                w, h = rgb.size
+                x_start, x_end = max(0, w - 95), max(0, w - 45)
+                orange_px = 0
+                for x in range(x_start, x_end):
+                    for y in range(25, h - 25):
+                        rc, gc, bc = rgb.getpixel((x, y))
+                        if rc > 220 and 110 <= gc <= 185 and bc < 90:
+                            orange_px += 1
+                has_orange = orange_px >= 8
+        except Exception:
+            pass
+        return rel_path, has_orange
+    return None, False
+
+
+def inspect_product_page(asin: str, domain: str, seed_title: str, rules: list[dict]) -> dict:
+    url = f"https://www.{domain}/dp/{asin}"
+    res = {
+        "url": url,
+        "title": seed_title or f"Nintendo Switch 2 ({asin})",
+        "price": None,
+        "sold_by_amazon": False,
+        "seller_text": "Non rilevato",
+        "osm_status": "UNKNOWN",
+        "extra_value": 0.0,
+        "bundle_items": ["Solo Console"],
+        "sibling_asins": [],
+        "is_console": True,
+    }
+
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=15)
+        html = r.text
+        if "Type the characters you see" in html or "api-services-support@amazon.com" in html:
+            res["seller_text"] = "Anti-bot Amazon (vedi Keepa)"
+            res["extra_value"], res["bundle_items"] = compute_bundle_deduction(res["title"], rules)
+            return res
+
+        res["sibling_asins"] = extract_twister_variants(html)
+        soup = BeautifulSoup(html, "html.parser")
+
+        h1 = soup.select_one("#productTitle")
+        if h1:
+            t = h1.get_text(" ", strip=True)
+            if t:
+                res["title"] = t[:140]
+
+        if not is_valid_console_title(res["title"]):
+            res["is_console"] = False
+            return res
+
+        res["extra_value"], res["bundle_items"] = compute_bundle_deduction(res["title"], rules)
+
+        price_box = soup.select_one("#corePrice_feature_div, #corePriceDisplay_desktop_feature_div") or soup
+        for tag in price_box.select(".a-price:not(.a-text-price) .a-offscreen"):
+            val = parse_console_price(tag.get_text())
+            if val is not None:
+                res["price"] = val
+                break
+
+        merchant = soup.select_one("#merchant-info, #tabular-buybox, #sellerProfileTriggerId")
+        if merchant:
+            m_txt = merchant.get_text(" ", strip=True)
+            res["seller_text"] = m_txt[:85]
+            if any(k in m_txt.lower() for k in AMAZON_SELLER_KEYWORDS):
+                res["sold_by_amazon"] = True
+
+        full_low = soup.get_text(" ", strip=True).lower()
+        if any(sig in full_low for sig in OSM_SIGNATURES):
+            res["osm_status"] = "OSM"
+        elif any(sig in full_low for sig in BEE_SIGNATURES):
+            res["osm_status"] = "BEE"
+
+    except Exception as exc:
+        res["seller_text"] = f"Errore rete: {exc}"
+
+    return res
+
+
+def send_email_alert(deals: list[dict], target_price: float, updated_at: str):
+    gmail_user = os.environ.get("GMAIL_USER", "").strip()
+    gmail_pass = os.environ.get("GMAIL_APP_PASSWORD", "").strip()
+    alert_to = os.environ.get("ALERT_EMAIL", gmail_user).strip()
+    if not gmail_user or not gmail_pass or not alert_to:
+        print("Secrets Gmail non configurati: salto invio email.")
+        return
+
+    best = min(deals, key=lambda x: x["net_console_price"] or x["price"])
+    subject = (
+        f"🔥 Switch 2 EU (OSM) Trovata: {best['price']:.2f} € su Amazon {best['store']} "
+        f"(Netto console: {best['net_console_price']:.2f} €)"
+    )
+
+    rows = ""
+    for d in deals:
+        delta = d["price"] - target_price
+        bundle_txt = ", ".join(d["bundle_items"])
+        rows += f"""
+        <tr>
+          <td style="padding:10px;border-bottom:1px solid #e2e8f0;"><strong>Amazon {d['store']}</strong><br><small>{d['asin']}</small></td>
+          <td style="padding:10px;border-bottom:1px solid #e2e8f0;">{d['title']}<br><small style="color:#0284c7;">{bundle_txt}</small></td>
+          <td style="padding:10px;border-bottom:1px solid #e2e8f0;font-size:15px;font-weight:bold;color:#059669;">
+            {d['price']:.2f} €<br><small style="color:#475569;">Netto: {d['net_console_price']:.2f} € ({delta:+.2f} €)</small>
+          </td>
+          <td style="padding:10px;border-bottom:1px solid #e2e8f0;">
+            <a href="{d['url']}" style="background:#0284c7;color:#fff;padding:7px 11px;border-radius:6px;text-decoration:none;font-weight:bold;display:inline-block;">Compra ↗</a>
+          </td>
+        </tr>
+        """
+
+    html_body = f"""
+    <div style="font-family:Arial,sans-serif;max-width:740px;margin:0 auto;color:#0f172a;">
+      <div style="background:#064e3b;color:#ecfdf5;padding:18px;border-radius:10px 10px 0 0;">
+        <h2 style="margin:0;">✅ Offerta Switch 2 EU (OSM) Intercettata!</h2>
+        <p style="margin:6px 0 0 0;font-size:14px;">Batteria Rimovibile OSM • Venduto e Spedito da Amazon • Target: {target_price:.2f} €</p>
+      </div>
+      <div style="border:1px solid #cbd5e1;border-top:none;padding:16px;border-radius:0 0 10px 10px;">
+        <table style="width:100%;border-collapse:collapse;font-size:14px;">
+          <thead>
+            <tr style="background:#f1f5f9;text-align:left;">
+              <th style="padding:8px;">Store</th>
+              <th style="padding:8px;">Pacchetto Scoperto</th>
+              <th style="padding:8px;">Prezzo / Netto</th>
+              <th style="padding:8px;">Azione</th>
+            </tr>
+          </thead>
+          <tbody>{rows}</tbody>
+        </table>
+        <p style="font-size:12px;color:#64748b;margin-top:14px;">Scansione automatica del {updated_at}. In allegato trovi il grafico Keepa aggiornato.</p>
+      </div>
+    </div>
+    """
+
+    msg = MIMEMultipart("related")
+    msg["Subject"] = subject
+    msg["From"] = gmail_user
+    msg["To"] = alert_to
+    msg.attach(MIMEText(html_body, "html", "utf-8"))
+
+    if best.get("chart_path") and os.path.exists(best["chart_path"]):
+        with open(best["chart_path"], "rb") as f:
+            img = MIMEImage(f.read())
+            img.add_header("Content-Disposition", "attachment", filename=f"keepa_{best['store']}_{best['asin']}.png")
+            msg.attach(img)
+
+    with smtplib.SMTP("smtp.gmail.com", 587) as server:
+        server.starttls()
+        server.login(gmail_user, gmail_pass)
+        server.sendmail(gmail_user, [alert_to], msg.as_string())
+
+
+def main():
+    cfg = load_json("config.json", {})
+    target_price = float(cfg.get("target_price", 470.0))
+    net_sweet_spot = float(cfg.get("net_console_sweet_spot", 455.0))
+    min_drop = float(cfg.get("min_alert_drop_eur", 2.0))
+    max_per_store = int(cfg.get("max_products_per_store", 15))
+    stores = cfg.get("stores", {})
+    rules = cfg.get("bundle_deduction_rules", [])
+
+    catalog = load_json("catalog.json", {})
+    state = load_json("state.json", {"alerted_prices": {}, "alerts_log": []})
+
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    items = []
+    new_deals_to_email = []
+
+    for code, s_info in stores.items():
+        domain = s_info["domain"]
+        keepa_id = s_info["keepa_id"]
+        catalog.setdefault(code, {})
+
+        seeds = search_store_seeds(domain)
+        for asin, title in seeds.items():
+            catalog[code].setdefault(asin, title)
+
+        queue = deque(list(catalog[code].keys()))
+        visited = set()
+
+        while queue and len(visited) < max_per_store:
+            asin = queue.popleft()
+            if asin in visited:
+                continue
+            visited.add(asin)
+
+            seed_title = catalog[code].get(asin, f"Nintendo Switch 2 ({asin})")
+            info = inspect_product_page(asin, domain, seed_title, rules)
+
+            if not info["is_console"]:
+                catalog[code].pop(asin, None)
+                continue
+
+            catalog[code][asin] = info["title"]
+
+            for sib in info["sibling_asins"]:
+                if sib not in visited and sib not in queue:
+                    queue.append(sib)
+
+            chart_path, keepa_in_stock = download_and_scan_keepa(asin, code, keepa_id)
+            price = info["price"]
+            net_price = round(price - info["extra_value"], 2) if price is not None else None
+            is_osm = info["osm_status"] == "OSM"
+
+            within_target = (price is not None) and (
+                price <= target_price or (net_price is not None and net_price <= net_sweet_spot)
+            )
+            is_fully_valid = is_osm and info["sold_by_amazon"] and within_target
+
+            item = {
+                "store": code,
+                "asin": asin,
+                "title": info["title"],
+                "osm_status": info["osm_status"],
+                "is_osm": is_osm,
+                "extra_value": info["extra_value"],
+                "bundle_items": info["bundle_items"],
+                "price": price,
+                "net_console_price": net_price,
+                "sold_by_amazon": info["sold_by_amazon"],
+                "seller_text": info["seller_text"],
+                "keepa_amazon_active": keepa_in_stock,
+                "within_target": within_target,
+                "is_fully_valid": is_fully_valid,
+                "url": info["url"],
+                "keepa_url": f"https://keepa.com/#!product/{keepa_id}-{asin}",
+                "chart_path": chart_path,
+            }
+            items.append(item)
+
+            state_key = f"{code}_{asin}"
+            prev_alerted = state["alerted_prices"].get(state_key)
+            if is_fully_valid and price is not None:
+                if prev_alerted is None or price <= (prev_alerted - min_drop):
+                    new_deals_to_email.append(item)
+                    state["alerted_prices"][state_key] = price
+                    state["alerts_log"].insert(
+                        0,
+                        {
+                            "date": now_str,
+                            "store": code,
+                            "asin": asin,
+                            "title": info["title"],
+                            "price": price,
+                            "net_price": net_price,
+                        },
+                    )
+            elif price is not None and price > target_price + 10:
+                state["alerted_prices"].pop(state_key, None)
+
+            time.sleep(0.5)
+
+    eligible = [x for x in items if x["is_osm"] and x["sold_by_amazon"] and x["price"] is not None]
+    best_match = min(eligible, key=lambda x: x["net_console_price"] or x["price"]) if eligible else None
+
+    if new_deals_to_email:
+        send_email_alert(new_deals_to_email, target_price, now_str)
+
+    state["alerts_log"] = state["alerts_log"][:50]
+    save_json("catalog.json", catalog)
+    save_json("state.json", state)
+
+    save_json(
+        "data.json",
+        {
+            "updated_at": now_str,
+            "target_price": target_price,
+            "net_console_sweet_spot": net_sweet_spot,
+            "total_discovered": len(items),
+            "best_match": best_match,
+            "alerts_sent_count": len(state["alerts_log"]),
+            "items": items,
+        },
+    )
+
+
+if __name__ == "__main__":
+    main()

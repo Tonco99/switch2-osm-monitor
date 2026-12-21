@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Switch 2 EU (OSM) — Auto-Discovery Bundle & Prezzi</title>
+  <style>
+    :root { --bg:#0b1120; --card:#1e293b; --card2:#0f172a; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --green:#10b981; --amber:#f59e0b; --red:#ef4444; --blue:#38bdf8; --purple:#c084fc; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:20px; }
+    .wrap { max-width:1140px; margin:0 auto; }
+    .header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px; }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-bottom:18px; }
+    .kpi { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; }
+    .kpi-label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+    .kpi-val { font-size:22px; font-weight:800; margin-top:4px; }
+    .banner { padding:18px; border-radius:12px; border:1px solid var(--border); background:var(--card); margin-bottom:18px; }
+    .banner.ok { background:#064e3b; border-color:var(--green); }
+    .banner.wait { background:#451a03; border-color:var(--amber); }
+    .controls { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:16px; background:var(--card2); padding:12px; border-radius:12px; border:1px solid var(--border); }
+    button, select, input { background:var(--card); color:var(--text); border:1px solid var(--border); padding:8px 12px; border-radius:8px; font-size:13px; }
+    button { cursor:pointer; font-weight:600; }
+    button.active { background:#0284c7; border-color:var(--blue); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:16px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; }
+    .card.valid { border-color:var(--green); box-shadow:0 0 0 1px rgba(16,185,129,.3); }
+    .card.bee { border-color:var(--red); opacity:.76; }
+    .badges { display:flex; gap:6px; flex-wrap:wrap; font-size:12px; }
+    .badge { padding:3px 8px; border-radius:6px; font-weight:600; }
+    .b-ok { background:#065f46; color:#a7f3d0; }
+    .b-warn { background:#78350f; color:#fde68a; }
+    .b-err { background:#7f1d1d; color:#fecaca; }
+    .b-info { background:#1e3a8a; color:#bfdbfe; }
+    .b-bundle { background:#4c1d95; color:#e9d5ff; }
+    .b-store { background:var(--card2); color:var(--blue); }
+    .price { font-size:22px; font-weight:800; color:#34d399; }
+    img.chart { width:100%; border-radius:8px; border:1px solid var(--border); background:#fff; }
+    .links { display:flex; gap:14px; font-size:13px; margin-top:auto; padding-top:6px; border-top:1px solid var(--border); }
+    a { color:var(--blue); text-decoration:none; font-weight:600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h2 style="margin:0;">Switch 2 EU (OSM) — Auto-Discovery Bundle & Prezzi</h2>
+        <div id="meta" style="color:var(--muted);font-size:13px;margin-top:4px;">Caricamento catalogo auto-scoperto...</div>
+      </div>
+      <div>
+        <label style="font-size:13px;color:var(--muted);">Target (€):
+          <input type="number" id="targetInput" value="470" style="width:85px;font-weight:700;" />
+        </label>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-label">Miglior Offerta OSM</div><div class="kpi-val" id="kpiBest">—</div></div>
+      <div class="kpi"><div class="kpi-label">Console & Bundle Scoperti</div><div class="kpi-val" id="kpiTotal">—</div></div>
+      <div class="kpi"><div class="kpi-label">Bundle Rilevati</div><div class="kpi-val" id="kpiBundles">—</div></div>
+      <div class="kpi"><div class="kpi-label">Email Alert Inviate</div><div class="kpi-val" id="kpiAlerts">—</div></div>
+    </div>
+
+    <div id="banner" class="banner">Analisi annunci scoperti in corso...</div>
+
+    <div class="controls">
+      <div id="storeBtns" style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="active" data-store="ALL">Tutti EU</button>
+        <button data-store="IT">IT</button>
+        <button data-store="FR">FR</button>
+        <button data-store="DE">DE</button>
+        <button data-store="ES">ES</button>
+      </div>
+      <select id="typeFilter">
+        <option value="ALL">Console + Tutti i Bundle</option>
+        <option value="BUNDLES_ONLY">Solo Bundle con Extra</option>
+        <option value="SOLO_CONSOLE">Solo Console Liscia</option>
+      </select>
+      <select id="modeFilter">
+        <option value="ALL">Tutte le revisioni</option>
+        <option value="OSM_ONLY">Solo Batteria Rimovibile (OSM)</option>
+        <option value="AMAZON_ONLY">Solo Venduto & Spedito Amazon</option>
+        <option value="VALID_ONLY">Solo Conformi (OSM + Amazon + Target)</option>
+      </select>
+      <input type="text" id="searchBox" placeholder="Cerca gioco, bundle o ASIN..." style="flex:1;min-width:170px;" />
+    </div>
+
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <script>
+    let payload = null;
+    let selectedStore = 'ALL';
+
+    function render() {
+      if (!payload) return;
+      const target = parseFloat(document.getElementById('targetInput').value) || payload.target_price || 470;
+      const typeF = document.getElementById('typeFilter').value;
+      const modeF = document.getElementById('modeFilter').value;
+      const q = document.getElementById('searchBox').value.trim().toLowerCase();
+
+      document.getElementById('meta').textContent = `Ultimo check: ${payload.updated_at} • Scoperta automatica attiva su Amazon IT/FR/DE/ES`;
+      document.getElementById('kpiTotal').textContent = payload.total_discovered || payload.items.length;
+      document.getElementById('kpiBundles').textContent = payload.items.filter(x => x.extra_value > 0).length;
+      document.getElementById('kpiAlerts').textContent = payload.alerts_sent_count ?? 0;
+
+      const eligible = payload.items.filter(x => x.is_osm && x.sold_by_amazon && x.price !== null);
+      eligible.sort((a, b) => (a.net_console_price ?? a.price) - (b.net_console_price ?? b.price));
+      const best = eligible[0] || null;
+      document.getElementById('kpiBest').textContent = best ? `${best.price.toFixed(2)} € (${best.store})` : 'In attesa';
+
+      const banner = document.getElementById('banner');
+      if (best) {
+        const diff = best.price - target;
+        const pct = ((diff / target) * 100).toFixed(1);
+        if (diff <= 0 || (best.net_console_price !== null && best.net_console_price <= 455)) {
+          banner.className = 'banner ok';
+          banner.innerHTML = `<strong style="font-size:18px;">✅ OFFERTA CONFORME: ${best.price.toFixed(2)} € (${diff >= 0 ? '+' : ''}${diff.toFixed(2)} € / ${pct}%)</strong>
+            <div style="margin-top:4px;">${best.title} su <strong>Amazon ${best.store}</strong> — <a href="${best.url}" target="_blank">Apri subito su Amazon ↗</a></div>`;
+        } else {
+          banner.className = 'banner wait';
+          banner.innerHTML = `<strong style="font-size:18px;">⏳ Miglior offerta conforme: ${best.price.toFixed(2)} € (+${diff.toFixed(2)} € / +${pct}% sul target)</strong>
+            <div style="margin-top:4px;">${best.title} su Amazon ${best.store} • Riceverai una mail automatica appena scende nel target</div>`;
+        }
+      } else {
+        banner.className = 'banner';
+        banner.innerHTML = `<strong>📡 Scoperte ${payload.items.length} inserzioni Switch 2 su Amazon EU</strong>
+          <div style="color:var(--muted);margin-top:4px;">Controlla i grafici Keepa arancioni (linea Venduto da Amazon) aggiornati qui sotto.</div>`;
+      }
+
+      const filtered = payload.items.filter(item => {
+        if (selectedStore !== 'ALL' && item.store !== selectedStore) return false;
+        if (typeF === 'BUNDLES_ONLY' && item.extra_value <= 0) return false;
+        if (typeF === 'SOLO_CONSOLE' && item.extra_value > 0) return false;
+        if (modeF === 'OSM_ONLY' && !item.is_osm) return false;
+        if (modeF === 'AMAZON_ONLY' && !item.sold_by_amazon) return false;
+        if (modeF === 'VALID_ONLY' && !(item.is_osm && item.sold_by_amazon && item.price !== null && item.price <= target)) return false;
+        if (q && !item.title.toLowerCase().includes(q) && !item.asin.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('grid').innerHTML = filtered.map(item => {
+        const isOk = item.is_osm && item.sold_by_amazon && item.price !== null && (item.price <= target || (item.net_console_price !== null && item.net_console_price <= 455));
+        const cls = isOk ? 'card valid' : (item.osm_status === 'BEE' ? 'card bee' : 'card');
+
+        let osmBadge = '<span class="badge b-warn">⚠️ Revisione da verificare</span>';
+        if (item.osm_status === 'OSM') osmBadge = '<span class="badge b-ok">✅ Batteria Rimovibile OSM</span>';
+        if (item.osm_status === 'BEE') osmBadge = '<span class="badge b-err">❌ Serie BEE (No Rimovibile)</span>';
+
+        const amzBadge = item.sold_by_amazon
+          ? '<span class="badge b-ok">✅ Venduto & Spedito Amazon</span>'
+          : `<span class="badge b-warn">⚠️ ${item.seller_text}</span>`;
+
+        const bundleBadge = item.extra_value > 0
+          ? `<span class="badge b-bundle">🎁 ${item.bundle_items.join(' + ')}</span>`
+          : '';
+
+        let priceHtml = 'Vedi grafico Keepa';
+        let targetBadge = '';
+        if (item.price !== null) {
+          const d = item.price - target;
+          targetBadge = d <= 0
+            ? `<span class="badge b-ok">✅ Sotto Target (${d.toFixed(2)} €)</span>`
+            : `<span class="badge b-warn">⚠️ +${d.toFixed(2)} € sul Target</span>`;
+          priceHtml = `${item.price.toFixed(2)} €` + (item.extra_value > 0
+            ? ` <span style="font-size:13px;color:var(--muted);font-weight:400;">(Netto console: ~${item.net_console_price.toFixed(2)} €)</span>`
+            : '');
+        }
+
+        const chartHtml = item.chart_path
+          ? `<img class="chart" src="${item.chart_path}?v=${encodeURIComponent(payload.updated_at)}" alt="Keepa ${item.asin}" />`
+          : '';
+
+        return `
+          <div class="${cls}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="badge b-store">Amazon ${item.store} • ${item.asin}</span>
+              ${bundleBadge}
+            </div>
+            <strong>${item.title}</strong>
+            <div class="price">${priceHtml}</div>
+            <div class="badges">${osmBadge}${amzBadge}${targetBadge}</div>
+            ${chartHtml}
+            <div class="links">
+              <a href="${item.url}" target="_blank">Apri Amazon ${item.store} ↗</a>
+              <a href="${item.keepa_url}" target="_blank" style="color:#fbbf24;">Keepa Interattivo ↗</a>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    document.getElementById('storeBtns').addEventListener('click', e => {
+      if (e.target.dataset.store) {
+        document.querySelectorAll('#storeBtns button').forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+        selectedStore = e.target.dataset.store;
+        render();
+      }
+    });
+    document.getElementById('typeFilter').addEventListener('change', render);
+    document.getElementById('modeFilter').addEventListener('change', render);
+    document.getElementById('searchBox').addEventListener('input', render);
+    document.getElementById('targetInput').addEventListener('input', render);
+
+    fetch('data.json?t=' + Date.now())
+      .then(r => r.json())
+      .then(d => { payload = d; document.getElementById('targetInput').value = d.target_price; render(); })
+      .catch(() => { document.getElementById('banner').textContent = 'Avvia il workflow su GitHub Actions per avviare la prima scoperta automatica.'; });
+  </script>
+</body>
+</html>

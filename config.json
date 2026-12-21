@@ -1,0 +1,18 @@
+{
+  "target_price": 470.0,
+  "net_console_sweet_spot": 455.0,
+  "min_alert_drop_eur": 2.0,
+  "max_products_per_store": 15,
+  "stores": {
+    "IT": { "domain": "amazon.it", "keepa_id": 8 },
+    "FR": { "domain": "amazon.fr", "keepa_id": 4 },
+    "DE": { "domain": "amazon.de", "keepa_id": 3 },
+    "ES": { "domain": "amazon.es", "keepa_id": 9 }
+  },
+  "bundle_deduction_rules": [
+    { "keywords": ["mario kart", "bundle gioco", "avec jeu", "inkl. spiel", "con juego"], "value": 50.0, "label": "Gioco incluso (~50 €)" },
+    { "keywords": ["pro controller", "manette pro"], "value": 60.0, "label": "Pro Controller (~60 €)" },
+    { "keywords": ["custodia", "carrying case", "etui", "tasche", "funda", "pellicola", "screen protector"], "value": 25.0, "label": "Custodia & Pellicola (~25 €)" },
+    { "keywords": ["microsd", "express 256", "express 512"], "value": 35.0, "label": "Scheda microSD Express (~35 €)" }
+  ]
+}
