@@ -1,115 +1,51 @@
 {
-  "updated_at": "2026-12-21 20:40 UTC",
+  "updated_at": "2026-12-21 20:50 UTC",
   "target_price": 470.0,
   "net_console_sweet_spot": 455.0,
   "total_discovered": 18,
-  "best_match": null,
+  "best_match": {
+    "store": "IT",
+    "asin": "B0HN295JR9",
+    "title": "Nintendo Switch 2 + EA Sports FC 27 Standard Edition",
+    "osm_status": "OSM",
+    "is_osm": true,
+    "extra_value": 50.0,
+    "bundle_items": [
+      "Bundle con Gioco (~50 €)"
+    ],
+    "price": 514.99,
+    "net_console_price": 464.99,
+    "sold_by_amazon": true,
+    "seller_text": "Venduto e spedito da Amazon",
+    "keepa_amazon_active": false,
+    "within_target": false,
+    "is_fully_valid": false,
+    "url": "https://www.amazon.it/dp/B0HN295JR9",
+    "keepa_url": "https://keepa.com/#!product/8-B0HN295JR9",
+    "chart_path": "charts/IT_B0HN295JR9.png"
+  },
   "alerts_sent_count": 0,
   "items": [
     {
       "store": "IT",
       "asin": "B0HCPTNRZJ",
-      "title": "Nintendo Switch 2",
-      "osm_status": "OSM",
-      "is_osm": true,
+      "title": "Nintendo Switch 2 (B0HCPTNRZJ)",
+      "osm_status": "UNKNOWN",
+      "is_osm": false,
       "extra_value": 0.0,
       "bundle_items": [
         "Solo Console"
       ],
-      "price": 394.26,
-      "net_console_price": 394.26,
+      "price": null,
+      "net_console_price": null,
       "sold_by_amazon": false,
-      "seller_text": "Non rilevato",
+      "seller_text": "Anti-bot Amazon (vedi Keepa)",
       "keepa_amazon_active": true,
-      "within_target": true,
+      "within_target": false,
       "is_fully_valid": false,
       "url": "https://www.amazon.it/dp/B0HCPTNRZJ",
       "keepa_url": "https://keepa.com/#!product/8-B0HCPTNRZJ",
       "chart_path": "charts/IT_B0HCPTNRZJ.png"
-    },
-    {
-      "store": "IT",
-      "asin": "B0HVQ5QYVL",
-      "title": "Nintendo Switch 2 - The Duskbloods Limited Edition- (Gioco venduto separatamente)",
-      "osm_status": "UNKNOWN",
-      "is_osm": false,
-      "extra_value": 0.0,
-      "bundle_items": [
-        "Solo Console"
-      ],
-      "price": null,
-      "net_console_price": null,
-      "sold_by_amazon": false,
-      "seller_text": "Anti-bot Amazon (vedi Keepa)",
-      "keepa_amazon_active": true,
-      "within_target": false,
-      "is_fully_valid": false,
-      "url": "https://www.amazon.it/dp/B0HVQ5QYVL",
-      "keepa_url": "https://keepa.com/#!product/8-B0HVQ5QYVL",
-      "chart_path": "charts/IT_B0HVQ5QYVL.png"
-    },
-    {
-      "store": "IT",
-      "asin": "B0HNPC5QQ3",
-      "title": "Nintendo Switch 2 Switch Sports Resort",
-      "osm_status": "UNKNOWN",
-      "is_osm": false,
-      "extra_value": 0.0,
-      "bundle_items": [
-        "Solo Console"
-      ],
-      "price": null,
-      "net_console_price": null,
-      "sold_by_amazon": false,
-      "seller_text": "Anti-bot Amazon (vedi Keepa)",
-      "keepa_amazon_active": true,
-      "within_target": false,
-      "is_fully_valid": false,
-      "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
-      "keepa_url": "https://keepa.com/#!product/8-B0HNPC5QQ3",
-      "chart_path": "charts/IT_B0HNPC5QQ3.png"
-    },
-    {
-      "store": "IT",
-      "asin": "B0F3GWXLTS",
-      "title": "Nintendo Switch 2 Console, Nero",
-      "osm_status": "UNKNOWN",
-      "is_osm": false,
-      "extra_value": 0.0,
-      "bundle_items": [
-        "Solo Console"
-      ],
-      "price": null,
-      "net_console_price": null,
-      "sold_by_amazon": false,
-      "seller_text": "Anti-bot Amazon (vedi Keepa)",
-      "keepa_amazon_active": false,
-      "within_target": false,
-      "is_fully_valid": false,
-      "url": "https://www.amazon.it/dp/B0F3GWXLTS",
-      "keepa_url": "https://keepa.com/#!product/8-B0F3GWXLTS",
-      "chart_path": "charts/IT_B0F3GWXLTS.png"
-    },
-    {
-      "store": "IT",
-      "asin": "B0HN295JR9",
-      "title": "Nintendo Switch 2 + EA Sports FC 27 Standard Edition",
-      "osm_status": "OSM",
-      "is_osm": true,
-      "extra_value": 0.0,
-      "bundle_items": [
-        "Solo Console"
-      ],
-      "price": 514.99,
-      "net_console_price": 514.99,
-      "sold_by_amazon": false,
-      "seller_text": "Non rilevato",
-      "keepa_amazon_active": false,
-      "within_target": false,
-      "is_fully_valid": false,
-      "url": "https://www.amazon.it/dp/B0HN295JR9",
-      "keepa_url": "https://keepa.com/#!product/8-B0HN295JR9",
-      "chart_path": "charts/IT_B0HN295JR9.png"
     },
     {
       "store": "IT",
@@ -123,8 +59,8 @@
       ],
       "price": 505.9,
       "net_console_price": 480.9,
-      "sold_by_amazon": false,
-      "seller_text": "Non rilevato",
+      "sold_by_amazon": true,
+      "seller_text": "Venduto e spedito da Amazon",
       "keepa_amazon_active": false,
       "within_target": false,
       "is_fully_valid": false,
@@ -135,17 +71,17 @@
     {
       "store": "IT",
       "asin": "B0HKZGTQTH",
-      "title": "Nintendo Switch 2 + Mario Kart World Switch 2 - Ed. Italiana - Versione su scheda",
-      "osm_status": "OSM",
-      "is_osm": true,
-      "extra_value": 50.0,
+      "title": "Nintendo Switch 2 (B0HKZGTQTH)",
+      "osm_status": "UNKNOWN",
+      "is_osm": false,
+      "extra_value": 0.0,
       "bundle_items": [
-        "Gioco incluso (~50 €)"
+        "Solo Console"
       ],
-      "price": 554.9,
-      "net_console_price": 504.9,
+      "price": null,
+      "net_console_price": null,
       "sold_by_amazon": false,
-      "seller_text": "Non rilevato",
+      "seller_text": "Anti-bot Amazon (vedi Keepa)",
       "keepa_amazon_active": false,
       "within_target": false,
       "is_fully_valid": false,
@@ -155,18 +91,39 @@
     },
     {
       "store": "IT",
+      "asin": "B0HN295JR9",
+      "title": "Nintendo Switch 2 + EA Sports FC 27 Standard Edition",
+      "osm_status": "OSM",
+      "is_osm": true,
+      "extra_value": 50.0,
+      "bundle_items": [
+        "Bundle con Gioco (~50 €)"
+      ],
+      "price": 514.99,
+      "net_console_price": 464.99,
+      "sold_by_amazon": true,
+      "seller_text": "Venduto e spedito da Amazon",
+      "keepa_amazon_active": false,
+      "within_target": false,
+      "is_fully_valid": false,
+      "url": "https://www.amazon.it/dp/B0HN295JR9",
+      "keepa_url": "https://keepa.com/#!product/8-B0HN295JR9",
+      "chart_path": "charts/IT_B0HN295JR9.png"
+    },
+    {
+      "store": "IT",
       "asin": "B0HKZK1HF5",
       "title": "Nintendo Switch 2 + Pokémon Pokopia Switch 2 - Ed. Italiana - Versione su scheda",
       "osm_status": "OSM",
       "is_osm": true,
-      "extra_value": 0.0,
+      "extra_value": 50.0,
       "bundle_items": [
-        "Solo Console"
+        "Bundle con Gioco (~50 €)"
       ],
       "price": 540.9,
-      "net_console_price": 540.9,
-      "sold_by_amazon": false,
-      "seller_text": "Non rilevato",
+      "net_console_price": 490.9,
+      "sold_by_amazon": true,
+      "seller_text": "Venduto e spedito da Amazon",
       "keepa_amazon_active": false,
       "within_target": false,
       "is_fully_valid": false,
@@ -178,8 +135,8 @@
       "store": "FR",
       "asin": "B0HCPTNRZJ",
       "title": "Nintendo Console Switch 2 (batterie remplaçable par l'utilisateur)",
-      "osm_status": "UNKNOWN",
-      "is_osm": false,
+      "osm_status": "OSM",
+      "is_osm": true,
       "extra_value": 0.0,
       "bundle_items": [
         "Solo Console"
@@ -197,13 +154,34 @@
     },
     {
       "store": "FR",
-      "asin": "B0HKWTWSKL",
-      "title": "Nintendo Switch 2 Console + Légendes Pokémon : Z-A Switch 2 Edition",
+      "asin": "B0HKWTR3W4",
+      "title": "Nintendo Switch 2 (B0HKWTR3W4)",
       "osm_status": "UNKNOWN",
       "is_osm": false,
       "extra_value": 0.0,
       "bundle_items": [
         "Solo Console"
+      ],
+      "price": null,
+      "net_console_price": null,
+      "sold_by_amazon": false,
+      "seller_text": "Anti-bot Amazon (vedi Keepa)",
+      "keepa_amazon_active": false,
+      "within_target": false,
+      "is_fully_valid": false,
+      "url": "https://www.amazon.fr/dp/B0HKWTR3W4",
+      "keepa_url": "https://keepa.com/#!product/4-B0HKWTR3W4",
+      "chart_path": "charts/FR_B0HKWTR3W4.png"
+    },
+    {
+      "store": "FR",
+      "asin": "B0HKWTWSKL",
+      "title": "Nintendo Switch 2 Console + Légendes Pokémon : Z-A Switch 2 Edition",
+      "osm_status": "UNKNOWN",
+      "is_osm": false,
+      "extra_value": 50.0,
+      "bundle_items": [
+        "Bundle con Gioco (~50 €)"
       ],
       "price": null,
       "net_console_price": null,
@@ -222,9 +200,9 @@
       "title": "Nintendo Switch 2 Console + Tomodachi Life : Une vie de rêve",
       "osm_status": "UNKNOWN",
       "is_osm": false,
-      "extra_value": 0.0,
+      "extra_value": 50.0,
       "bundle_items": [
-        "Solo Console"
+        "Bundle con Gioco (~50 €)"
       ],
       "price": null,
       "net_console_price": null,
@@ -245,7 +223,7 @@
       "is_osm": false,
       "extra_value": 50.0,
       "bundle_items": [
-        "Gioco incluso (~50 €)"
+        "Bundle con Gioco (~50 €)"
       ],
       "price": null,
       "net_console_price": null,
@@ -260,55 +238,13 @@
     },
     {
       "store": "FR",
-      "asin": "B0F4DL6SYJ",
-      "title": "Nintendo Console Switch 2 + Mario Kart World Bundle (version KSA)",
-      "osm_status": "UNKNOWN",
-      "is_osm": false,
-      "extra_value": 50.0,
-      "bundle_items": [
-        "Gioco incluso (~50 €)"
-      ],
-      "price": null,
-      "net_console_price": null,
-      "sold_by_amazon": false,
-      "seller_text": "Anti-bot Amazon (vedi Keepa)",
-      "keepa_amazon_active": false,
-      "within_target": false,
-      "is_fully_valid": false,
-      "url": "https://www.amazon.fr/dp/B0F4DL6SYJ",
-      "keepa_url": "https://keepa.com/#!product/4-B0F4DL6SYJ",
-      "chart_path": "charts/FR_B0F4DL6SYJ.png"
-    },
-    {
-      "store": "FR",
-      "asin": "B0HDFY9C2M",
-      "title": "Let's Sing 2027 2 Mic Bundle - Nintendo Switch 2",
-      "osm_status": "UNKNOWN",
-      "is_osm": false,
-      "extra_value": 0.0,
-      "bundle_items": [
-        "Solo Console"
-      ],
-      "price": null,
-      "net_console_price": null,
-      "sold_by_amazon": false,
-      "seller_text": "Anti-bot Amazon (vedi Keepa)",
-      "keepa_amazon_active": true,
-      "within_target": false,
-      "is_fully_valid": false,
-      "url": "https://www.amazon.fr/dp/B0HDFY9C2M",
-      "keepa_url": "https://keepa.com/#!product/4-B0HDFY9C2M",
-      "chart_path": "charts/FR_B0HDFY9C2M.png"
-    },
-    {
-      "store": "FR",
       "asin": "B0F5TD7BK7",
       "title": "Nintendo Switch 2 + Mario Kart World Bundle - Version internationale",
       "osm_status": "UNKNOWN",
       "is_osm": false,
       "extra_value": 50.0,
       "bundle_items": [
-        "Gioco incluso (~50 €)"
+        "Bundle con Gioco (~50 €)"
       ],
       "price": null,
       "net_console_price": null,
@@ -327,9 +263,9 @@
       "title": "Nintendo Pack console Switch 2 + le jeu Switch Sports Resort",
       "osm_status": "UNKNOWN",
       "is_osm": false,
-      "extra_value": 0.0,
+      "extra_value": 50.0,
       "bundle_items": [
-        "Solo Console"
+        "Bundle con Gioco (~50 €)"
       ],
       "price": null,
       "net_console_price": null,
@@ -350,7 +286,7 @@
       "is_osm": false,
       "extra_value": 50.0,
       "bundle_items": [
-        "Gioco incluso (~50 €)"
+        "Bundle con Gioco (~50 €)"
       ],
       "price": null,
       "net_console_price": null,
@@ -376,13 +312,97 @@
       "price": null,
       "net_console_price": null,
       "sold_by_amazon": false,
-      "seller_text": "Anti-bot Amazon (vedi Keepa)",
+      "seller_text": "Non rilevato",
       "keepa_amazon_active": false,
       "within_target": false,
       "is_fully_valid": false,
       "url": "https://www.amazon.fr/dp/B0F3GWXLTS",
       "keepa_url": "https://keepa.com/#!product/4-B0F3GWXLTS",
       "chart_path": "charts/FR_B0F3GWXLTS.png"
+    },
+    {
+      "store": "DE",
+      "asin": "B0HCPTNRZJ",
+      "title": "Nintendo Switch 2 (B0HCPTNRZJ)",
+      "osm_status": "UNKNOWN",
+      "is_osm": false,
+      "extra_value": 0.0,
+      "bundle_items": [
+        "Solo Console"
+      ],
+      "price": null,
+      "net_console_price": null,
+      "sold_by_amazon": false,
+      "seller_text": "Anti-bot Amazon (vedi Keepa)",
+      "keepa_amazon_active": true,
+      "within_target": false,
+      "is_fully_valid": false,
+      "url": "https://www.amazon.de/dp/B0HCPTNRZJ",
+      "keepa_url": "https://keepa.com/#!product/3-B0HCPTNRZJ",
+      "chart_path": "charts/DE_B0HCPTNRZJ.png"
+    },
+    {
+      "store": "DE",
+      "asin": "B0HKWTR3W4",
+      "title": "Nintendo Switch 2 (B0HKWTR3W4)",
+      "osm_status": "UNKNOWN",
+      "is_osm": false,
+      "extra_value": 0.0,
+      "bundle_items": [
+        "Solo Console"
+      ],
+      "price": null,
+      "net_console_price": null,
+      "sold_by_amazon": false,
+      "seller_text": "Anti-bot Amazon (vedi Keepa)",
+      "keepa_amazon_active": false,
+      "within_target": false,
+      "is_fully_valid": false,
+      "url": "https://www.amazon.de/dp/B0HKWTR3W4",
+      "keepa_url": "https://keepa.com/#!product/3-B0HKWTR3W4",
+      "chart_path": "charts/DE_B0HKWTR3W4.png"
+    },
+    {
+      "store": "ES",
+      "asin": "B0HCPTNRZJ",
+      "title": "Nintendo Switch 2 (B0HCPTNRZJ)",
+      "osm_status": "UNKNOWN",
+      "is_osm": false,
+      "extra_value": 0.0,
+      "bundle_items": [
+        "Solo Console"
+      ],
+      "price": null,
+      "net_console_price": null,
+      "sold_by_amazon": false,
+      "seller_text": "Anti-bot Amazon (vedi Keepa)",
+      "keepa_amazon_active": true,
+      "within_target": false,
+      "is_fully_valid": false,
+      "url": "https://www.amazon.es/dp/B0HCPTNRZJ",
+      "keepa_url": "https://keepa.com/#!product/9-B0HCPTNRZJ",
+      "chart_path": "charts/ES_B0HCPTNRZJ.png"
+    },
+    {
+      "store": "ES",
+      "asin": "B0HKWTR3W4",
+      "title": "Nintendo Switch 2 (B0HKWTR3W4)",
+      "osm_status": "UNKNOWN",
+      "is_osm": false,
+      "extra_value": 0.0,
+      "bundle_items": [
+        "Solo Console"
+      ],
+      "price": null,
+      "net_console_price": null,
+      "sold_by_amazon": false,
+      "seller_text": "Anti-bot Amazon (vedi Keepa)",
+      "keepa_amazon_active": false,
+      "within_target": false,
+      "is_fully_valid": false,
+      "url": "https://www.amazon.es/dp/B0HKWTR3W4",
+      "keepa_url": "https://keepa.com/#!product/9-B0HKWTR3W4",
+      "chart_path": "charts/ES_B0HKWTR3W4.png"
     }
   ]
 }
