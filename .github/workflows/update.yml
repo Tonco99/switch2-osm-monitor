@@ -42,4 +42,5 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data.json catalog.json state.json charts/
           git diff --staged --quiet || git commit -m "Auto-discovery Switch 2 OSM (IT/EU -> Torino)"
+          git pull --rebase --autostash
           git push
