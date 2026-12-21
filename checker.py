@@ -24,12 +24,18 @@ EXCLUDE_TITLE_WORDS = [
     "solo custodia",
     "custodia per",
     "cover per",
+    "copri levette",
+    "thumb grip",
     "pellicola per",
     "vetro temperato",
     "screen protector",
     "carrying case",
     "travel case",
+    "hard case",
+    "schutzhülle",
     "docking station",
+    "charging dock",
+    "joy-con charging",
     "alimentatore",
     "caricatore",
     "cavo hdmi",
@@ -38,12 +44,28 @@ EXCLUDE_TITLE_WORDS = [
     "amiibo",
     "codice download",
     "gioco venduto",
-    "versione su scheda",
+    "compatible with",
+    "compatibile con",
+    "per nintendo switch",
+    "for switch 2",
+    "für switch 2",
     "mic bundle",
     "let's sing",
     "version ksa",
     "version jp",
     "hong kong",
+]
+
+CONSOLE_REQUIRED_MARKERS = [
+    "console",
+    "consola",
+    "konsole",
+    " + ",
+    "bundle",
+    "pack",
+    "-set",
+    "batteria",
+    "batterie",
 ]
 
 OSM_SIGNATURES = [
@@ -76,6 +98,10 @@ AMAZON_SELLER_KEYWORDS = [
     "expédié et vendu par amazon",
     "verkauf und versand durch amazon",
     "vendido y enviado por amazon",
+    "shipper / seller amazon",
+    "ships from and sold by amazon",
+    "dispatched from and sold by amazon",
+    "sold by amazon",
     "amazon eu",
     "amazon.it",
     "amazon.fr",
@@ -88,6 +114,15 @@ AMAZON_RAW_HTML_PATTERNS = [
     r'"soldBy"\s*:\s*"Amazon[^"]*"',
     r'"sellerName"\s*:\s*"Amazon[^"]*"',
     r'id=["\']sellerProfileTriggerId["\'][^>]*>\s*Amazon',
+]
+
+US_GEO_MARKERS = [
+    "deliver to united states",
+    "il tuo indirizzo di consegna: stati uniti",
+    "livrer en états-unis",
+    "lieferung nach vereinigte staaten",
+    "enviar a estados unidos",
+    "dispatching to united states",
 ]
 
 os.makedirs("charts", exist_ok=True)
@@ -118,15 +153,17 @@ def save_json(path: str, data):
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 
-def is_valid_console_title(title: str) -> bool:
-    t = title.lower()
+def is_valid_console_title(title: str, asin: str = "", known_asins: set | None = None) -> bool:
+    t = title.lower().strip()
     if "switch 2" not in t:
         return False
-    if any(region in t for region in ["version ksa", "version jp", "hong kong", "let's sing", "mic bundle"]):
+    if any(bad in t for bad in EXCLUDE_TITLE_WORDS):
         return False
-    if any(bad in t for bad in EXCLUDE_TITLE_WORDS) and "console" not in t and " + " not in t:
-        return False
-    return True
+    if known_asins and asin in known_asins:
+        return True
+    if t in ("nintendo switch 2", "nintendo switch 2 (2026)"):
+        return True
+    return any(m in t for m in CONSOLE_REQUIRED_MARKERS)
 
 
 def parse_console_price(text: str) -> float | None:
@@ -139,6 +176,22 @@ def parse_console_price(text: str) -> float | None:
         if 350.0 <= val <= 850.0:
             return val
     return None
+
+
+def normalize_eu_vat_price(raw_price: float | None, vat_rate: float, html_or_context: str = "") -> float | None:
+    """Converte i prezzi esportazione USA (IVA esclusa) nel prezzo reale UE IVA inclusa."""
+    if raw_price is None:
+        return None
+    low = html_or_context.lower()
+    is_us_geo = any(m in low for m in US_GEO_MARKERS)
+
+    with_vat = round(raw_price * (1.0 + vat_rate), 2)
+    cents = round(with_vat - int(with_vat), 2)
+    hits_retail_ending = any(abs(cents - target_c) <= 0.02 for target_c in (0.00, 0.90, 0.95, 0.99))
+
+    if raw_price < 445.0 or (is_us_geo and hits_retail_ending):
+        return with_vat
+    return raw_price
 
 
 def compute_bundle_deduction(title: str, rules: list[dict]) -> tuple[float, list[str]]:
@@ -169,8 +222,7 @@ def detect_osm_status(asin: str, text: str, known_osm: dict, known_bee: list) ->
     return "UNKNOWN"
 
 
-def search_store_seeds(domain: str) -> dict[str, dict]:
-    """Esegue 1 ricerca mirata per store salvando titolo e prezzo già visibili nella card risultati."""
+def search_store_seeds(domain: str, vat_rate: float, known_asins: set) -> dict[str, dict]:
     seeds = {}
     url = f"https://www.{domain}/s?k={quote_plus('Nintendo Switch 2')}&i=videogames"
     try:
@@ -184,12 +236,12 @@ def search_store_seeds(domain: str) -> dict[str, dict]:
                 continue
             h2 = card.select_one("h2")
             title = h2.get_text(" ", strip=True) if h2 else ""
-            if not is_valid_console_title(title):
+            if not is_valid_console_title(title, asin, known_asins):
                 continue
             price_el = card.select_one(".a-price:not(.a-text-price) .a-offscreen")
-            p_val = parse_console_price(price_el.get_text()) if price_el else None
-            if p_val is not None or any(w in title.lower() for w in ["console", "bundle", "pack", "batteria", "batterie"]):
-                seeds[asin] = {"title": title[:140], "search_price": p_val}
+            raw_p = parse_console_price(price_el.get_text()) if price_el else None
+            p_val = normalize_eu_vat_price(raw_p, vat_rate, r.text)
+            seeds[asin] = {"title": title[:140], "search_price": p_val}
     except Exception:
         pass
     return seeds
@@ -247,8 +299,9 @@ def download_and_scan_keepa(asin: str, store_code: str, keepa_id: int) -> tuple[
     return None, False
 
 
-def extract_vat_included_price(soup: BeautifulSoup) -> float | None:
+def extract_vat_included_price(soup: BeautifulSoup, vat_rate: float, html: str) -> float | None:
     box = soup.select_one("#corePriceDisplay_desktop_feature_div, #corePrice_feature_div") or soup
+    raw_val = None
     for sel in [
         ".priceToPay .a-offscreen",
         ".apexPriceToPay .a-offscreen",
@@ -259,19 +312,25 @@ def extract_vat_included_price(soup: BeautifulSoup) -> float | None:
                 continue
             val = parse_console_price(tag.get_text())
             if val is not None:
-                return val
+                raw_val = val
+                break
+        if raw_val is not None:
+            break
 
-    candidates = []
-    for tag in box.select(".a-price:not(.a-text-price) .a-offscreen"):
-        parent_price = tag.find_parent(class_="a-price")
-        if parent_price and parent_price.get("data-a-color") == "secondary":
-            continue
-        if tag.find_parent(class_="basisPrice"):
-            continue
-        val = parse_console_price(tag.get_text())
-        if val is not None:
-            candidates.append(val)
-    return max(candidates) if candidates else None
+    if raw_val is None:
+        candidates = []
+        for tag in box.select(".a-price:not(.a-text-price) .a-offscreen"):
+            parent_price = tag.find_parent(class_="a-price")
+            if parent_price and parent_price.get("data-a-color") == "secondary":
+                continue
+            if tag.find_parent(class_="basisPrice"):
+                continue
+            val = parse_console_price(tag.get_text())
+            if val is not None:
+                candidates.append(val)
+        raw_val = max(candidates) if candidates else None
+
+    return normalize_eu_vat_price(raw_val, vat_rate, html)
 
 
 def detect_amazon_seller(soup: BeautifulSoup, html: str) -> tuple[bool, str]:
@@ -312,7 +371,6 @@ def detect_amazon_seller(soup: BeautifulSoup, html: str) -> tuple[bool, str]:
 
 
 def fetch_html_with_retry(url: str, domain: str) -> str | None:
-    """Prova prima /dp/ASIN e, se bloccato, riprova sull'endpoint mobile /gp/aw/d/ASIN."""
     for target_url in [url, url.replace("/dp/", "/gp/aw/d/")]:
         try:
             r = requests.get(target_url, headers=make_headers(domain), timeout=15)
@@ -327,6 +385,7 @@ def fetch_html_with_retry(url: str, domain: str) -> str | None:
 def inspect_product_page(
     asin: str,
     domain: str,
+    vat_rate: float,
     seed_title: str,
     search_price: float | None,
     rules: list[dict],
@@ -334,6 +393,7 @@ def inspect_product_page(
     known_bee: list,
 ) -> dict:
     url = f"https://www.{domain}/dp/{asin}"
+    known_all = set(known_osm.keys()) | set(known_bee)
     initial_title = known_osm.get(asin) if seed_title.startswith("Nintendo Switch 2 (B0") and asin in known_osm else seed_title
     res = {
         "url": url,
@@ -345,7 +405,7 @@ def inspect_product_page(
         "extra_value": 0.0,
         "bundle_items": ["Solo Console"],
         "sibling_asins": [],
-        "is_console": is_valid_console_title(initial_title),
+        "is_console": is_valid_console_title(initial_title, asin, known_all),
     }
     res["extra_value"], res["bundle_items"] = compute_bundle_deduction(res["title"], rules)
 
@@ -362,12 +422,12 @@ def inspect_product_page(
         if t:
             res["title"] = t[:140]
 
-    if not is_valid_console_title(res["title"]):
+    if not is_valid_console_title(res["title"], asin, known_all):
         res["is_console"] = False
         return res
 
     res["extra_value"], res["bundle_items"] = compute_bundle_deduction(res["title"], rules)
-    live_price = extract_vat_included_price(soup)
+    live_price = extract_vat_included_price(soup, vat_rate, html)
     if live_price is not None:
         res["price"] = live_price
 
@@ -459,6 +519,7 @@ def main():
     stores = cfg.get("stores", {})
     known_osm = cfg.get("known_osm_asins", {})
     known_bee = cfg.get("known_bee_asins", [])
+    known_all = set(known_osm.keys()) | set(known_bee)
     rules = cfg.get("bundle_deduction_rules", [])
 
     catalog = load_json("catalog.json", {})
@@ -471,12 +532,12 @@ def main():
     for code, s_info in stores.items():
         domain = s_info["domain"]
         keepa_id = s_info["keepa_id"]
+        vat_rate = float(s_info.get("vat_rate", 0.20))
         catalog.setdefault(code, {})
 
-        # Pulisci voci non console e aggiorna etichette note
         clean_cat = {}
         for k, v in catalog[code].items():
-            if is_valid_console_title(v):
+            if is_valid_console_title(v, k, known_all):
                 if v.startswith("Nintendo Switch 2 (B0") and k in known_osm:
                     clean_cat[k] = known_osm[k]
                 else:
@@ -486,7 +547,7 @@ def main():
         for fb_asin, fb_label in known_osm.items():
             catalog[code].setdefault(fb_asin, fb_label)
 
-        seeds = search_store_seeds(domain)
+        seeds = search_store_seeds(domain, vat_rate, known_all)
         search_prices = {}
         for asin, sdata in seeds.items():
             catalog[code][asin] = sdata["title"]
@@ -504,7 +565,7 @@ def main():
 
             seed_title = catalog[code].get(asin, known_osm.get(asin, f"Nintendo Switch 2 ({asin})"))
             info = inspect_product_page(
-                asin, domain, seed_title, search_prices.get(asin), rules, known_osm, known_bee
+                asin, domain, vat_rate, seed_title, search_prices.get(asin), rules, known_osm, known_bee
             )
 
             if not info["is_console"]:
@@ -565,7 +626,7 @@ def main():
                             "net_price": net_price,
                         },
                     )
-            elif price is not None and price > target_price + 10:
+            elif price is not None and not within_target:
                 state["alerted_prices"].pop(state_key, None)
 
             time.sleep(0.9)

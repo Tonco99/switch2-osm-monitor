@@ -146,7 +146,7 @@
       const target = parseFloat(document.getElementById('targetInput').value) || payload.target_price || 470;
       const q = document.getElementById('searchBox').value.trim().toLowerCase();
 
-      document.getElementById('meta').textContent = `Ultimo check: ${payload.updated_at} • Scansione automatica attiva su Amazon IT/FR/DE/ES`;
+      document.getElementById('meta').textContent = `Ultimo check: ${payload.updated_at} • Prezzi normalizzati IVA EU inclusa`;
       document.getElementById('kpiBundles').textContent = payload.items.filter(x => x.extra_value > 0).length;
       document.getElementById('kpiAlerts').textContent = payload.alerts_sent_count ?? 0;
 
