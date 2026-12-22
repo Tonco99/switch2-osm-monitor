@@ -51,12 +51,23 @@
    ],
    "exclude": [
     "controller per",
+    "headset",
+    "cuffie",
+    "gioco",
+    "game",
+    "jeu",
+    "spiel",
+    "juego",
     "custodia",
     "cover",
     "base di ricarica",
     "portal",
     "unità disco",
     "lettore disco per",
+    "disc drive",
+    "lecteur de disque",
+    "laufwerk",
+    "unidad de disco",
     "ps4"
    ],
    "stores": [
