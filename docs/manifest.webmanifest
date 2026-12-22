@@ -1,11 +1,11 @@
 {
- "name": "Monitor prezzi",
- "short_name": "Prezzi",
+ "name": "Monitor Prezzi",
+ "short_name": "Monitor Prezzi",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#111111",
- "theme_color": "#2a8a57",
+ "background_color": "#f4f6f9",
+ "theme_color": "#10b981",
  "icons": [
   {
    "src": "icon-192.png",
