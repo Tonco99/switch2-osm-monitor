@@ -87,8 +87,8 @@ BOT_BLOCK_MARKERS = (
 )
 
 USED_TITLE_RE = re.compile(
-    r"\b(usato|usata|ricondizionat\w*|renewed|refurbished|reconditionn\w*|d'occasion|"
-    r"gebraucht\w*|generalüberholt\w*|reacondicionad\w*|segunda mano|seconda mano|seconde main)\b",
+    r" (usato|usata|ricondizionat\w*|renewed|refurbished|reconditionn\w*|d'occasion|"
+    r"gebraucht\w*|generalüberholt\w*|reacondicionad\w*|segunda mano|seconda mano|seconde main) ",
     re.IGNORECASE,
 )
 
@@ -129,7 +129,7 @@ def _new_session():
 
 def _post_glow_address(sess, domain: str, html_text: str, payload: dict) -> bool:
     csrf_match = re.search(
-        r'anti-csrftoken-a2z["\']?\s*(?:value=|content=|:)\s*["\']([^"\']+)["\']',
+        r'anti-csrftoken-a2z["']?\s*(?:value=|content=|:)\s*["']([^"']+)["']',
         html_text,
     )
     ajax_headers = {
@@ -202,7 +202,7 @@ def is_italian_delivery(soup: BeautifulSoup) -> bool:
 
 
 def is_us_vat_excluded(html: str) -> bool:
-    """True se Amazon mostra listino export extra-UE senza IVA italiana."""
+    """True se Amazon mostra listino export extra-UE senza IVA europea."""
     low = html.lower()
     if any(m in low for m in NON_US_SHIPPABLE_MARKERS):
         return False
