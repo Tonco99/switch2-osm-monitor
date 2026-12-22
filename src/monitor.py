@@ -28,10 +28,15 @@ NON_OSM_RE = re.compile(
     r"\b(?:0045496321444|10015151|(?:modello|model)\s+bee)\b",
     re.I,
 )
+DIGITAL_EDITION_RE = re.compile(
+    r"\b(?:edizion[ei]\s+digital[ei]|digital\s+edition|edition\s+digital)\b",
+    re.I,
+)
 BUNDLE_RE = re.compile(
     r"\+|bundle|pack|\bset\b|edizione|edition|mario kart|sports|zelda|pok[eé]mon|metroid|donkey kong",
     re.I,
 )
+RETAIL_CENTS = (0.0, 0.9, 0.95, 0.99)
 
 HELP = """/lista  /offerte  /scansiona
 /aggiungi Nome | soglia | soglia bundle
@@ -247,6 +252,17 @@ def parse_price_text(text: str) -> float | None:
     return float(f"{whole}.{m.group(2)}")
 
 
+def is_net_eu_price(price: float | None, raw_vat_flag: bool) -> bool:
+    """True solo se la pagina ha marker export USA e il prezzo diventa un listino retail aggiungendo il 22%."""
+    if not raw_vat_flag or price is None:
+        return False
+    cents = round(price % 1, 2)
+    if cents in RETAIL_CENTS:
+        return False
+    gross = round(price * 1.22, 2)
+    return round(gross % 1, 2) in RETAIL_CENTS
+
+
 def price_of(soup):
     box = soup.select_one("#corePriceDisplay_desktop_feature_div, #corePrice_feature_div")
     if not box:
@@ -303,8 +319,14 @@ def check(sess, store, p, asin):
     condition = c.detect_condition(soup, title)
     amazon, seller, _ = c.detect_amazon_seller(soup, html)
     price = None if condition == "used" else price_of(soup)
-    vat_excluded = c.is_us_vat_excluded(html)
-    italy = c.is_italian_delivery(soup) and not vat_excluded
+    vat_excluded = is_net_eu_price(price, c.is_us_vat_excluded(html))
+
+    glow_el = soup.select_one("#glow-ingress-block, #nav-global-location-popover-link")
+    glow_text = glow_el.get_text(" ", strip=True) if glow_el else ""
+    italy = not vat_excluded and (
+        c.is_italian_delivery(soup) or (not glow_text and price is not None)
+    )
+
     if price is not None and price < p.get("min", 0):
         return False
 
@@ -320,8 +342,9 @@ def check(sess, store, p, asin):
             else "non verificata"
         )
 
-    bundle = bool(BUNDLE_RE.search(title))
-    digital = "digital" in p["soglie"] and "digital" in title.lower()
+    digital = "digital" in p["soglie"] and bool(re.search(r"\bdigital[ei]?\b", title, re.I))
+    title_for_bundle = DIGITAL_EDITION_RE.sub("", title)
+    bundle = bool(BUNDLE_RE.search(title_for_bundle))
     target = p["soglie"]["digital" if digital else "base"][int(bundle)]
     seller_type = c.classify_seller(soup, amazon, seller)
     f = filters(p)
