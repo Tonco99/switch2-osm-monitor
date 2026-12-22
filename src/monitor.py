@@ -303,7 +303,8 @@ def check(sess, store, p, asin):
     condition = c.detect_condition(soup, title)
     amazon, seller, _ = c.detect_amazon_seller(soup, html)
     price = None if condition == "used" else price_of(soup)
-    italy = c.is_italian_delivery(soup) and not any(m in html.lower() for m in c.US_GEO_MARKERS)
+    vat_excluded = c.is_us_vat_excluded(html)
+    italy = c.is_italian_delivery(soup) and not vat_excluded
     if price is not None and price < p.get("min", 0):
         return False
 
@@ -325,15 +326,12 @@ def check(sess, store, p, asin):
     seller_type = c.classify_seller(soup, amazon, seller)
     f = filters(p)
 
-    raw_price = None
-    if not italy:
-        raw_price, price = price, None
-
     verified = italy and condition == "new" and (
         amazon or (f["venditore"] != "amazon" and seller_type != "unknown")
     )
     ok = (
         price is not None
+        and not vat_excluded
         and price <= target
         and (f["batteria"] == "off" or not p.get("battery") or battery in ("dichiarata", "probabile"))
         and seller_type in SELLERS[f["venditore"]]
@@ -346,7 +344,7 @@ def check(sess, store, p, asin):
         "asin": asin,
         "title": title[:140],
         "price": price,
-        "raw_price": raw_price,
+        "vat_excluded": vat_excluded,
         "target": target,
         "bundle": bundle,
         "condition": condition,
@@ -403,7 +401,7 @@ def scan(cfg, state, data):
                     items.append(item)
                 elif item is None:
                     x = old.get((p["id"], store, asin))
-                    if x and age_hours(x) <= 6:
+                    if x and age_hours(x) <= 24:
                         items.append({**x, "stale": True, "alert": False})
 
         keepa = c.fetch_keepa_prices([x["asin"] for x in items if x["store"] == store], keepa_id)
