@@ -670,18 +670,57 @@ def parse_price_text(text: str) -> float | None:
 
 
 def is_net_eu_price(
-    price: float | None, raw_vat_flag: bool, store: str = "IT", stores_map: dict | None = None
+    price: float | None,
+    html_or_flag: str | bool,
+    store: str = "IT",
+    stores_map: dict | None = None,
+    keepa_amazon: float | None = None,
 ) -> bool:
-    """True solo se la pagina ha marker export USA e il prezzo diventa un listino retail aggiungendo l'IVA dello store."""
-    if not raw_vat_flag or price is None:
-        return False
-    cents = round(price % 1, 2)
-    if cents in RETAIL_CENTS:
+    """True se il prezzo rilevato è al netto dell'IVA (es. export USA o prezzo HT cross-border)."""
+    if price is None:
         return False
     smap = stores_map or DEFAULT_STORES
     vat_mult = float((smap.get(store) or {}).get("vat", 1.22))
-    gross = round(price * vat_mult, 2)
-    return round(gross % 1, 2) in RETAIL_CENTS
+    gross_local = round(price * vat_mult, 2)
+    gross_it = round(price * 1.22, 2)
+
+    if isinstance(html_or_flag, str):
+        explicit_vat_excl = c.has_explicit_vat_excluded(html_or_flag)
+        explicit_vat_incl = c.has_explicit_vat_included(html_or_flag)
+        us_export_flag = c.is_us_vat_excluded(html_or_flag)
+        has_tax_context = len(html_or_flag) > 500 or any(
+            k in html_or_flag.lower() for k in ("taxinclusivemessage", "tva", "mwst", "iva", "vat")
+        )
+    else:
+        explicit_vat_excl = False
+        explicit_vat_incl = False
+        us_export_flag = bool(html_or_flag)
+        has_tax_context = False
+
+    if explicit_vat_excl:
+        return True
+
+    if isinstance(keepa_amazon, (int, float)) and keepa_amazon > 0:
+        if abs(gross_local - keepa_amazon) <= 0.05 or abs(gross_it - keepa_amazon) <= 0.05:
+            return True
+
+    if explicit_vat_incl:
+        return False
+
+    cents = round(price % 1, 2)
+    gross_cents = round(gross_local % 1, 2)
+    is_retail_ending = gross_cents == 0.0 or round(gross_local % 10, 2) in (9.99, 9.95, 9.90, 9.00)
+
+    if us_export_flag:
+        if cents not in RETAIL_CENTS and gross_cents in RETAIL_CENTS:
+            return True
+        if is_retail_ending:
+            return True
+
+    if has_tax_context and is_retail_ending:
+        return True
+
+    return False
 
 
 def price_of(soup, html: str = "") -> float | None:
@@ -842,7 +881,7 @@ def check(
     amazon, seller, _ = c.detect_amazon_seller(soup, html)
     seller_type = c.classify_seller(soup, amazon, seller)
     price = None if condition == "used" else price_of(soup, html)
-    vat_excluded = is_net_eu_price(price, c.is_us_vat_excluded(html), store, smap)
+    vat_excluded = is_net_eu_price(price, html, store, smap)
 
     glow_el = soup.select_one("#glow-ingress-block, #nav-global-location-popover-link")
     glow_text = glow_el.get_text(" ", strip=True) if glow_el else ""
@@ -1119,6 +1158,13 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         for x in items:
             if x["store"] == store and x["asin"] in keepa:
                 x["keepa"] = keepa[x["asin"]]
+                keepa_amz = (keepa[x["asin"]] or {}).get("amazon")
+                if not x.get("vat_excluded") and is_net_eu_price(
+                    x.get("price"), False, store, stores_map, keepa_amazon=keepa_amz
+                ):
+                    x["vat_excluded"] = True
+                    x["verified"] = False
+                    x["alert"] = False
 
     for p in active:
         pid = p["id"]
