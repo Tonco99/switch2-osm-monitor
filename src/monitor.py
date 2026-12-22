@@ -56,7 +56,7 @@ MAX_PROCESSED_UPDATES = 60
 
 GENERIC_BUNDLE_RE = re.compile(r"\+|\bbundle\b|\bpack\b|\bset\b", re.I)
 EDITION_WORD_RE = re.compile(r"\b(?:edizion[ei]|edition)\b", re.I)
-RETAIL_CENTS = (0.0, 0.5, 0.9, 0.95, 0.99)
+RETAIL_CENTS = (0.0, 0.49, 0.5, 0.8, 0.9, 0.95, 0.99)
 
 DEFAULT_HELP = """/lista  /info ID  /offerte  /stato
 /scansiona  /scopri ID  /syncmenu
@@ -704,18 +704,18 @@ def is_net_eu_price(
         if abs(gross_local - keepa_amazon) <= 0.05 or abs(gross_it - keepa_amazon) <= 0.05:
             return True
 
+    cents = round(price % 1, 2)
+    gross_cents = round(gross_local % 1, 2)
+    if cents not in RETAIL_CENTS and gross_cents in RETAIL_CENTS:
+        return True
+
     if explicit_vat_incl:
         return False
 
-    cents = round(price % 1, 2)
-    gross_cents = round(gross_local % 1, 2)
     is_retail_ending = gross_cents == 0.0 or round(gross_local % 10, 2) in (9.99, 9.95, 9.90, 9.00)
 
-    if us_export_flag:
-        if cents not in RETAIL_CENTS and gross_cents in RETAIL_CENTS:
-            return True
-        if is_retail_ending:
-            return True
+    if us_export_flag and is_retail_ending:
+        return True
 
     if has_tax_context and is_retail_ending:
         return True
@@ -1278,6 +1278,13 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         }
         for code, s in stores_map.items()
     }
+    if pages > 0 and read == 0 and not items and old:
+        items = [
+            _normalize_stale_item(x, stores_map)
+            for x in old.values()
+            if age_hours(x) <= 24
+        ]
+
     export_products = [
         {
             "id": p["id"],
