@@ -1066,7 +1066,7 @@
       lastRenderedRows = rows;
       const deals = rows.filter(x => x.alert);
       const totalDealsAll = data.items.filter(x => x.alert).length;
-      const priced = rows.filter(x => typeof x.price === 'number');
+      const priced = rows.filter(x => typeof x.price === 'number' && x.price_status === 'confirmed');
       const bestItem = priced.reduce((best, cur) => (!best || cur.price < best.price ? cur : best), null);
 
       $('kpi-deals').textContent = deals.length;
@@ -1088,10 +1088,9 @@
         const sinfo = smap[x.store] || {};
         const domain = sinfo.domain ? cap(sinfo.domain) : `Amazon.${esc(x.store.toLowerCase())}`;
         const hasPrice = typeof x.price === 'number';
-        const isVatExcluded = Boolean(x.vat_excluded) && hasPrice;
-        const vatMult = x.vat_rate ? (1 + x.vat_rate / 100) : (sinfo.vat || 1.22);
-        const vatPct = x.vat_rate || Math.round((vatMult - 1) * 100);
-        const diff = hasPrice && !isVatExcluded && typeof x.target === 'number' ? x.price - x.target : null;
+        const status = x.price_status || 'unconfirmed';
+        const confirmed = hasPrice && status === 'confirmed';
+        const diff = confirmed && typeof x.target === 'number' ? x.price - x.target : null;
         const pct = diff !== null && x.target > 0 ? Math.abs((diff / x.target) * 100).toFixed(1) : null;
         const deltaHtml = diff !== null
           ? `<span class="delta ${diff <= 0 ? 'good' : 'bad'}">${diff <= 0 ? '' : '+'}${eur(diff)}${diff <= 0 && pct ? ` (-${pct}%)` : ' vs soglia'}</span>`
@@ -1110,7 +1109,7 @@
             <h2 class="title" title="${esc(x.title)}">${esc(x.title)}</h2>
 
             <div class="price-box">
-              <div class="price ${hasPrice ? '' : 'na'}">${hasPrice ? eur(x.price) : 'Non disponibile'}</div>
+              <div class="price ${hasPrice ? '' : 'na'}">${!hasPrice ? 'Non disponibile' : confirmed ? eur(x.price) : status === 'estimated' ? '~' + eur(x.price) : 'Da verificare'}</div>
               <div class="target-info">
                 Soglia: <strong>${eur(x.target)}</strong>
                 ${deltaHtml}
@@ -1118,7 +1117,7 @@
             </div>
 
             ${renderTrendLine(x)}
-            ${isVatExcluded ? `<p class="raw-note">Prezzo rilevato senza IVA (stima con IVA ${vatPct}%: ~${eur(x.price * vatMult)}).</p>` : ''}
+            ${hasPrice && !confirmed ? `<p class="raw-note">${status === 'estimated' ? 'Stima con IVA 22%, spedizione esclusa.' : 'Prezzo non confermato per l’Italia: controlla su Amazon.'}</p>` : ''}
 
             <div class="badges">
               ${x.alert ? '<span class="badge ok">★ Offerta valida</span>' : ''}

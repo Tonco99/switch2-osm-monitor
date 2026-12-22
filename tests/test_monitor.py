@@ -170,66 +170,42 @@ class MonitorTest(unittest.TestCase):
         self.assertIn("Uso:", bad)
         self.assertNotIn("kart", cfg["products"][0]["soglie"])
 
-    def test_amazon_seller_with_us_glow_header_still_verifies_eu_retail_price(self):
-        res = self._run_check(geo="<div id=glow-ingress-block>Deliver to United States</div>")
-        self.assertEqual(res["price"], 449.99)
-        self.assertFalse(res["vat_excluded"])
-        self.assertTrue(res["verified"])
-        self.assertTrue(res["alert"])
+    def test_us_export_price_is_estimated_with_italian_vat(self):
+        for store in ("IT", "FR", "DE", "ES"):
+            res = self._run_check(
+                geo="<div id=glow-ingress-block>Deliver to United States</div>",
+                price='<span class="a-price"><span class=a-offscreen>368,84 €</span></span>',
+                store=store,
+            )
+            self.assertEqual(res["price"], 449.98)
+            self.assertEqual(res["price_status"], "estimated")
+            self.assertFalse(res["verified"])
 
-    def test_us_export_net_price_marks_vat_excluded_per_store_rate(self):
-        res = self._run_check(
-            geo="<div>Deliver to United States</div>",
-            price='<span class="a-price"><span class=a-offscreen>394,26 €</span></span>',
-            store="IT",
-        )
-        self.assertTrue(res["vat_excluded"])
-        self.assertEqual(res["vat_rate"], 22)
+    def test_unknown_destination_never_alerts(self):
+        res = self._run_check(geo="<div id=glow-ingress-block>Deliver to New York 10001</div>")
+        self.assertEqual(res["price_status"], "unconfirmed")
         self.assertFalse(res["alert"])
 
-    def test_cross_border_fr_ht_price_399_99_detected_without_tva_incluse(self):
-        prod_fr = copy.deepcopy(PRODUCT)
-        prod_fr["stores"] = ["FR"]
-        res_ht = self._run_check(
+    def test_net_looking_price_with_italian_delivery_is_not_shown_as_certain(self):
+        for raw in ("362,81 €", "429,67 €", "449,42 €"):
+            res = self._run_check(
+                geo="<div id=glow-ingress-block>Enviar a Italia</div>",
+                price=f'<span class="a-price"><span class=a-offscreen>{raw}</span></span>',
+                details="<div>Los precios incluyen el IVA.</div>",
+                store="ES",
+            )
+            self.assertEqual(res["price_status"], "unconfirmed")
+            self.assertFalse(res["alert"])
+
+    def test_explicit_ht_price_is_estimated(self):
+        res = self._run_check(
             geo="<div id=glow-ingress-block>Livrer en Italie</div>",
             price='<span class="a-price"><span class=a-offscreen>399,99 €</span></span>',
             details="<div id=taxInclusiveMessage>Prix HT</div>",
-            prod=prod_fr,
             store="FR",
         )
-        self.assertTrue(res_ht["vat_excluded"])
-        self.assertEqual(res_ht["vat_rate"], 20)
-        self.assertFalse(res_ht["alert"])
-
-        res_ttc = self._run_check(
-            geo="<div id=glow-ingress-block>Livrer en Italie</div>",
-            price='<span class="a-price"><span class=a-offscreen>399,99 €</span></span>',
-            details="<div id=taxInclusiveMessage>Tous les prix incluent la TVA</div>",
-            prod=prod_fr,
-            store="FR",
-        )
-        self.assertFalse(res_ttc["vat_excluded"])
-        self.assertTrue(res_ttc["alert"])
-
-    def test_keepa_postcheck_catches_net_price(self):
-        self.assertTrue(m.is_net_eu_price(399.99, False, "FR", keepa_amazon=479.99))
-        self.assertFalse(m.is_net_eu_price(399.99, False, "FR", keepa_amazon=399.99))
-
-    def test_es_net_prices_caught_even_with_template_iva_incluido(self):
-        prod_es = copy.deepcopy(PRODUCT)
-        prod_es["stores"] = ["ES"]
-        for raw_p, gross_es in (("362,81 €", 439.0), ("429,67 €", 519.9), ("449,42 €", 543.8)):
-            res = self._run_check(
-                geo="<div id=glow-ingress-block>Enviar a Italia</div>",
-                price=f'<span class="a-price"><span class=a-offscreen>{raw_p}</span></span>',
-                details="<div>Los precios incluyen el IVA.</div>",
-                prod=prod_es,
-                store="ES",
-            )
-            self.assertTrue(res["vat_excluded"], f"Failed to detect ES net price {raw_p}")
-            self.assertEqual(res["vat_rate"], 21)
-            self.assertFalse(res["alert"])
-            self.assertAlmostEqual(round(res["price"] * 1.21, 2), gross_es)
+        self.assertEqual(res["price_status"], "estimated")
+        self.assertEqual(res["price"], 487.99)
 
     def test_dynamic_rule_commands_and_evaluation(self):
         cfg = {"products": [copy.deepcopy(PS5_PRODUCT)]}

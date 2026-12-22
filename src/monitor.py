@@ -311,6 +311,8 @@ def format_offer_html(x: dict, p: dict | None = None) -> str:
     target = x.get("target")
     price_str = f"{price:.2f} €" if isinstance(price, (int, float)) else "n.d."
     target_str = f"{target:.2f} €" if isinstance(target, (int, float)) else "n.d."
+    if x.get("price_status") == "estimated":
+        price_str = f"~{price_str} (stima IVA 22%)"
     price_line = f"💰 <b>{price_str}</b>"
     if isinstance(price, (int, float)) and isinstance(target, (int, float)) and target > 0:
         diff = target - price
@@ -669,58 +671,16 @@ def parse_price_text(text: str) -> float | None:
     return float(f"{whole}.{m.group(2)}")
 
 
-def is_net_eu_price(
-    price: float | None,
-    html_or_flag: str | bool,
-    store: str = "IT",
-    stores_map: dict | None = None,
-    keepa_amazon: float | None = None,
-) -> bool:
-    """True se il prezzo rilevato è al netto dell'IVA (es. export USA o prezzo HT cross-border)."""
+def price_with_status(soup, html: str, price: float | None, store_vat: float = 1.22):
+    """Ritorna (prezzo, stato, netto): 'confirmed', 'estimated' (netto + IVA 22%) o 'unconfirmed'."""
     if price is None:
-        return False
-    smap = stores_map or DEFAULT_STORES
-    vat_mult = float((smap.get(store) or {}).get("vat", 1.22))
-    gross_local = round(price * vat_mult, 2)
-    gross_it = round(price * 1.22, 2)
-
-    if isinstance(html_or_flag, str):
-        explicit_vat_excl = c.has_explicit_vat_excluded(html_or_flag)
-        explicit_vat_incl = c.has_explicit_vat_included(html_or_flag)
-        us_export_flag = c.is_us_vat_excluded(html_or_flag)
-        has_tax_context = len(html_or_flag) > 500 or any(
-            k in html_or_flag.lower() for k in ("taxinclusivemessage", "tva", "mwst", "iva", "vat")
-        )
-    else:
-        explicit_vat_excl = False
-        explicit_vat_incl = False
-        us_export_flag = bool(html_or_flag)
-        has_tax_context = False
-
-    if explicit_vat_excl:
-        return True
-
-    if isinstance(keepa_amazon, (int, float)) and keepa_amazon > 0:
-        if abs(gross_local - keepa_amazon) <= 0.05 or abs(gross_it - keepa_amazon) <= 0.05:
-            return True
-
-    cents = round(price % 1, 2)
-    gross_cents = round(gross_local % 1, 2)
-    if cents not in RETAIL_CENTS and gross_cents in RETAIL_CENTS:
-        return True
-
-    if explicit_vat_incl:
-        return False
-
-    is_retail_ending = gross_cents == 0.0 or round(gross_local % 10, 2) in (9.99, 9.95, 9.90, 9.00)
-
-    if us_export_flag and is_retail_ending:
-        return True
-
-    if has_tax_context and is_retail_ending:
-        return True
-
-    return False
+        return None, "unconfirmed", None
+    italy = c.is_italian_delivery(soup)
+    if c.has_explicit_vat_excluded(html) or (not italy and c.is_us_vat_excluded(html)):
+        return round(price * 1.22, 2), "estimated", price
+    # sospetto netto anche con consegna in Italia: non si mostra come certo
+    suspicious = round(price % 1, 2) not in RETAIL_CENTS and round(price * store_vat % 1, 2) in RETAIL_CENTS
+    return price, "confirmed" if italy and not suspicious else "unconfirmed", None
 
 
 def price_of(soup, html: str = "") -> float | None:
@@ -881,15 +841,8 @@ def check(
     amazon, seller, _ = c.detect_amazon_seller(soup, html)
     seller_type = c.classify_seller(soup, amazon, seller)
     price = None if condition == "used" else price_of(soup, html)
-    vat_excluded = is_net_eu_price(price, html, store, smap)
-
-    glow_el = soup.select_one("#glow-ingress-block, #nav-global-location-popover-link")
-    glow_text = glow_el.get_text(" ", strip=True) if glow_el else ""
-    italy = not vat_excluded and (
-        c.is_italian_delivery(soup)
-        or (not glow_text and price is not None)
-        or (seller_type in ("amazon", "fba") and price is not None)
-    )
+    price, price_status, net_price = price_with_status(soup, html, price, vat_mult)
+    vat_excluded = price_status == "estimated"
 
     if price is not None and price < p.get("min", 0):
         return False
@@ -898,12 +851,12 @@ def check(
     variant, bundle, target = match_variant_and_bundle(p, title, bundle_keywords)
     f = filters(p)
 
-    verified = italy and condition == "new" and (
+    verified = price_status == "confirmed" and condition == "new" and (
         amazon or (f["venditore"] != "amazon" and seller_type != "unknown")
     )
     ok = (
         price is not None
-        and not vat_excluded
+        and price_status != "unconfirmed"
         and price <= target
         and rules_ok
         and seller_type in SELLERS[f["venditore"]]
@@ -917,8 +870,10 @@ def check(
         "asin": asin,
         "title": title[:140],
         "price": price,
+        "price_status": price_status,
+        "net_price": net_price,
         "vat_excluded": vat_excluded,
-        "vat_rate": round((vat_mult - 1) * 100),
+        "vat_rate": 22 if vat_excluded else round((vat_mult - 1) * 100),
         "target": target,
         "variant": variant,
         "bundle": bundle,
@@ -981,9 +936,10 @@ def _normalize_stale_item(x: dict, stores_map: dict) -> dict:
 
 
 def _update_item_history(item: dict, prev_item: dict | None) -> None:
-    hist = list((prev_item or {}).get("history") or [])
+    # lo storico vecchio, senza stato del prezzo, può contenere netti: si riparte
+    hist = list((prev_item or {}).get("history") or []) if (prev_item or {}).get("price_status") else []
     price = item.get("price")
-    if isinstance(price, (int, float)):
+    if isinstance(price, (int, float)) and item.get("price_status") == "confirmed":
         if not hist or hist[-1].get("p") != price:
             hist.append({"t": item["checked_at"], "p": price})
     item["history"] = hist[-MAX_HISTORY_POINTS:]
@@ -1158,13 +1114,6 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         for x in items:
             if x["store"] == store and x["asin"] in keepa:
                 x["keepa"] = keepa[x["asin"]]
-                keepa_amz = (keepa[x["asin"]] or {}).get("amazon")
-                if not x.get("vat_excluded") and is_net_eu_price(
-                    x.get("price"), False, store, stores_map, keepa_amazon=keepa_amz
-                ):
-                    x["vat_excluded"] = True
-                    x["verified"] = False
-                    x["alert"] = False
 
     for p in active:
         pid = p["id"]
