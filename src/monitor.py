@@ -10,53 +10,40 @@ import requests
 import amazon as c
 
 STORES = {
-    "IT": ("amazon.it", 8, "it"),
-    "FR": ("amazon.fr", 4, "fr"),
-    "DE": ("amazon.de", 3, "de"),
-    "ES": ("amazon.es", 9, "es"),
+    "IT": ("amazon.it", 8, "it", 1.22),
+    "FR": ("amazon.fr", 4, "fr", 1.20),
+    "DE": ("amazon.de", 3, "de", 1.19),
+    "ES": ("amazon.es", 9, "es", 1.21),
 }
 PRODUCTS, STATE, DATA = "data/products.json", "data/bot_state.json", "docs/data.json"
 FMT = "%Y-%m-%d %H:%M UTC"
 MAX_ASINS = 8
 DEAD_SCAN_LIMIT = 15
 
-OSM_RE = re.compile(
-    r"batteria (sostituibile|rimovibile)|batterie rempla[cç]able|austauschbare[rmn]? akku|"
-    r"bater[ií]a (reemplazable|extra[ií]ble)|replaceable battery|BEE-001\s?\(-01\)|"
-    r"(?:modello|model|eur|codice|code)\s+osm\b|0045496337414|0045496337421|10019857|10019866",
-    re.I,
-)
-NON_OSM_RE = re.compile(
-    r"\b(?:0045496321444|10015151|(?:modello|model)\s+bee)\b",
-    re.I,
-)
-DIGITAL_EDITION_RE = re.compile(
-    r"\b(?:edizion[ei]\s+digital[ei]|digital\s+edition|edition\s+digital)\b",
-    re.I,
-)
 BUNDLE_RE = re.compile(
-    r"\+|bundle|pack|\bset\b|edizione|edition|mario kart|sports|zelda|pok[eé]mon|metroid|donkey kong",
+    r"\+|bundle|pack|\bset\b|mario kart|sports|zelda|pok[eé]mon|metroid|donkey kong",
     re.I,
 )
-RETAIL_CENTS = (0.0, 0.9, 0.95, 0.99)
+EDITION_WORD_RE = re.compile(r"\b(?:edizion[ei]|edition)\b", re.I)
+RETAIL_CENTS = (0.0, 0.5, 0.9, 0.95, 0.99)
 
 HELP = """/lista  /offerte  /scansiona
 /scopri ID (cerca nuovi ASIN)
 /aggiungi Nome | soglia | soglia bundle
-/soglia ID solo [bundle] [digital]
+/soglia ID [variante] solo [bundle]
+/regola ID nome +kw1,kw2 | -kw3 | on|tag|off|del
 /pausa ID  /riprendi ID  /rimuovi ID
 /escludi ID parola
 /negozi ID IT,FR,DE,ES
 /segui ID ASIN
 /riepilogo on|off
 Filtri:
-/filtro ID batteria on|off
 /filtro ID venditore amazon|fba|tutti
 /filtro ID formato console|bundle|tutti
-/filtro ID verificati on|off"""
+/filtro ID verificati on|off
+/filtro ID <regola> on|tag|off"""
 
-FILTERS = {
-    "batteria": ("on", "off"),
+BASE_FILTERS = {
     "venditore": ("amazon", "fba", "tutti"),
     "formato": ("console", "bundle", "tutti"),
     "verificati": ("on", "off"),
@@ -70,7 +57,6 @@ SELLERS = {
 
 def filters(p):
     base = {
-        "batteria": "on" if p.get("battery") else "off",
         "venditore": "amazon",
         "formato": "tutti",
         "verificati": "off",
@@ -114,6 +100,12 @@ def telegram(text, silent=False):
         return False
 
 
+def _recalc_min(p):
+    all_thresholds = [v for vals in p.get("soglie", {}).values() for v in vals]
+    if all_thresholds:
+        p["min"] = min(all_thresholds) / 2
+
+
 def command(text, cfg, state, data):
     cmd, _, arg = text.strip().partition(" ")
     cmd, args = cmd.split("@")[0].lower(), arg.split()
@@ -122,16 +114,19 @@ def command(text, cfg, state, data):
     if cmd in ("/aiuto", "/help"):
         return HELP
     if cmd == "/lista":
-        return (
-            "\n".join(
+        lines = []
+        for p in products:
+            rules_txt = ", ".join(
+                f"{k}={v.get('mode', 'on')}" for k, v in p.get("regole", {}).items()
+            )
+            filt_txt = ", ".join(f"{k}={v}" for k, v in filters(p).items())
+            extra = f" | regole: {rules_txt}" if rules_txt else ""
+            lines.append(
                 f"{p['id']}: {p['name']} | {p['soglie']} | {','.join(p['stores'])} | "
                 f"ASIN ({len(p.get('asins', []))}/{MAX_ASINS}): {','.join(p.get('asins', [])) or '-'} | "
-                f"{', '.join(f'{k}={v}' for k, v in filters(p).items())}"
-                f"{' (in pausa)' if p.get('paused') else ''}"
-                for p in products
+                f"{filt_txt}{extra}{' (in pausa)' if p.get('paused') else ''}"
             )
-            or "Nessun prodotto"
-        )
+        return "\n".join(lines) or "Nessun prodotto"
     if cmd == "/offerte":
         return (
             "\n\n".join(line(x) for x in data.get("items", []) if x.get("alert"))
@@ -156,7 +151,6 @@ def command(text, cfg, state, data):
         if not words or solo <= 0 or bundle <= 0:
             return "Nome o soglia non validi"
         pid = next(i for i in ("p1", "p2", "p3", "p4") if i not in [p["id"] for p in products])
-        is_switch = "switch" in words
         products.append(
             {
                 "id": pid,
@@ -166,7 +160,7 @@ def command(text, cfg, state, data):
                 "stores": list(STORES),
                 "soglie": {"base": [solo, bundle]},
                 "min": min(solo, bundle) / 2,
-                "battery": is_switch,
+                "regole": {},
                 "asins": [],
             }
         )
@@ -186,25 +180,59 @@ def command(text, cfg, state, data):
         return f"Ricerca nuovi ASIN avviata per {p['id']} ({p['name']})"
     elif cmd == "/filtro":
         name, value = (args[1].lower(), args[2].lower()) if len(args) > 2 else ("", "")
-        if value not in FILTERS.get(name, ()):
+        if name in BASE_FILTERS and value in BASE_FILTERS[name]:
+            p.setdefault("filters", {})[name] = value
+            state["force"] = True
+        elif name in p.get("regole", {}) and value in ("on", "tag", "off"):
+            p["regole"][name]["mode"] = value
+            state["force"] = True
+        else:
             return HELP
-        p.setdefault("filters", {})[name] = value
-        if name == "batteria" and value == "on":
-            p["battery"] = True
+    elif cmd == "/regola":
+        if len(args) < 3:
+            return "Uso: /regola ID nome +kw1,kw2 | -kw3 | on|tag|off|del"
+        rname = re.sub(r"[^a-z0-9_-]", "", args[1].lower())[:24]
+        rest = " ".join(args[2:]).strip()
+        if not rname or not rest:
+            return HELP
+        regole = p.setdefault("regole", {})
+        if rest.lower() == "del":
+            regole.pop(rname, None)
+            state["force"] = True
+            return f"Regola '{rname}' rimossa da {p['id']}"
+        rule = regole.setdefault(rname, {"mode": "on", "match": [], "reject": []})
+        for token in [x.strip() for x in rest.split("|") if x.strip()]:
+            low = token.lower()
+            if low in ("on", "tag", "off"):
+                rule["mode"] = low
+            elif token.startswith("+"):
+                kws = [k.strip().lower() for k in token[1:].split(",") if k.strip()]
+                rule["match"] = list(dict.fromkeys(rule.get("match", []) + kws))
+            elif token.startswith("-"):
+                kws = [k.strip().lower() for k in token[1:].split(",") if k.strip()]
+                rule["reject"] = list(dict.fromkeys(rule.get("reject", []) + kws))
+            else:
+                return "Uso: /regola ID nome +kw1,kw2 | -kw3 | on|tag|off|del"
         state["force"] = True
     elif cmd == "/soglia":
-        is_digital = args[-1].lower() == "digital"
-        nums = args[1:-1] if is_digital else args[1:]
-        try:
-            solo = float(nums[0])
-            bundle = float(nums[1]) if len(nums) > 1 else solo
-        except (IndexError, ValueError):
-            return "Uso: /soglia ID solo [bundle] [digital]"
+        rest = args[1:]
+        if not rest:
+            return "Uso: /soglia ID [variante] solo [bundle]"
+        variant = "base"
+        nums = []
+        for tok in rest:
+            try:
+                nums.append(float(tok))
+            except ValueError:
+                variant = re.sub(r"[^a-z0-9_-]", "", tok.lower())[:20] or "base"
+        if not nums:
+            return "Uso: /soglia ID [variante] solo [bundle]"
+        solo = nums[0]
+        bundle = nums[1] if len(nums) > 1 else solo
         if solo <= 0 or bundle <= 0:
             return "Soglie non valide"
-        p["soglie"]["digital" if is_digital else "base"] = [solo, bundle]
-        all_thresholds = [v for vals in p["soglie"].values() for v in vals]
-        p["min"] = min(all_thresholds) / 2
+        p.setdefault("soglie", {})[variant] = [solo, bundle]
+        _recalc_min(p)
     elif cmd == "/escludi" and len(args) > 1:
         p["exclude"].append(" ".join(args[1:]).lower()[:40])
     elif cmd == "/negozi" and len(args) > 1:
@@ -224,12 +252,20 @@ def read_commands(cfg, state, data):
     token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
     if not token or not chat:
         return
+    cmd_text = os.environ.get("TELEGRAM_COMMAND_TEXT", "").strip()
+    if cmd_text:
+        cmd_chat = os.environ.get("TELEGRAM_COMMAND_CHAT_ID", "").strip()
+        if not cmd_chat or cmd_chat == chat:
+            telegram(command(cmd_text, cfg, state, data))
+        return
     try:
         r = requests.get(
             f"https://api.telegram.org/bot{token}/getUpdates",
             params={"offset": state.get("offset", 0)},
             timeout=20,
         )
+        if r.status_code != 200:
+            return
         updates = r.json().get("result", [])
     except (requests.RequestException, ValueError) as e:
         print(f"Errore Telegram: {type(e).__name__}")
@@ -261,14 +297,15 @@ def parse_price_text(text: str) -> float | None:
     return float(f"{whole}.{m.group(2)}")
 
 
-def is_net_eu_price(price: float | None, raw_vat_flag: bool) -> bool:
-    """True solo se la pagina ha marker export USA e il prezzo diventa un listino retail aggiungendo il 22%."""
+def is_net_eu_price(price: float | None, raw_vat_flag: bool, store: str = "IT") -> bool:
+    """True solo se la pagina ha marker export USA e il prezzo diventa un listino retail aggiungendo l'IVA dello store."""
     if not raw_vat_flag or price is None:
         return False
     cents = round(price % 1, 2)
     if cents in RETAIL_CENTS:
         return False
-    gross = round(price * 1.22, 2)
+    vat_mult = STORES.get(store, ("", 0, "", 1.22))[3]
+    gross = round(price * vat_mult, 2)
     return round(gross % 1, 2) in RETAIL_CENTS
 
 
@@ -296,10 +333,58 @@ def price_of(soup):
 
 def discovery_queries(p) -> list[str]:
     base = p["name"]
-    inc = " ".join(p.get("include", [])).lower()
-    if "playstation" in inc and "5" in inc:
-        return [base, "PlayStation 5 Slim", "PlayStation 5 Digital Edition", "PlayStation 5 Pro"]
-    return [base]
+    queries = [base]
+    for variant in p.get("soglie", {}):
+        if variant != "base" and variant.lower() not in base.lower():
+            queries.append(f"{base} {variant}")
+    return queries
+
+
+def evaluate_rules(p, details: str, asin: str) -> tuple[dict[str, str], bool]:
+    """Valuta le regole dinamiche di p sulle specifiche prodotto. Ritorna (tags, rules_ok)."""
+    low = details.lower()
+    tags = {}
+    rules_ok = True
+    for rname, rule in p.get("regole", {}).items():
+        mode = rule.get("mode", "on")
+        if mode == "off":
+            continue
+        reject_kws = [k.lower() for k in rule.get("reject", []) if k]
+        match_kws = [k.lower() for k in rule.get("match", []) if k]
+        if any(k in low for k in reject_kws):
+            status = "no"
+        elif any(k in low for k in match_kws):
+            status = "ok"
+        elif rule.get("trust_saved") and asin in p.get("asins", []):
+            status = "probabile"
+        else:
+            status = "n.d."
+        tags[rname] = status
+        if mode == "on" and status not in ("ok", "probabile"):
+            rules_ok = False
+    return tags, rules_ok
+
+
+def match_variant_and_bundle(p, title: str) -> tuple[str, bool, float]:
+    """Determina variante di soglia e se è bundle in modo dinamico."""
+    soglie = p.get("soglie", {"base": [0, 0]})
+    matched_variant = "base"
+    cleaned_title = title
+    for variant in soglie:
+        if variant == "base":
+            continue
+        pat = re.compile(rf"\b{re.escape(variant)}\w*\b", re.I)
+        if pat.search(title):
+            matched_variant = variant
+            cleaned_title = pat.sub("", cleaned_title)
+            break
+
+    has_bundle_kw = bool(BUNDLE_RE.search(cleaned_title))
+    has_edition_kw = bool(EDITION_WORD_RE.search(cleaned_title))
+    bundle = has_bundle_kw or (has_edition_kw and matched_variant == "base")
+    pair = soglie.get(matched_variant) or soglie.get("base") or [0, 0]
+    target = pair[int(bundle)]
+    return matched_variant, bundle, target
 
 
 def search(sess, domain, p, query: str | None = None):
@@ -317,7 +402,7 @@ def search(sess, domain, p, query: str | None = None):
 
 
 def check(sess, store, p, asin):
-    domain = STORES[store][0]
+    domain, _, _, vat_mult = STORES[store]
     html = c.fetch_html_with_retry(sess, f"https://www.{domain}/dp/{asin}")
     if not html:
         return None
@@ -336,35 +421,23 @@ def check(sess, store, p, asin):
     )
     condition = c.detect_condition(soup, title)
     amazon, seller, _ = c.detect_amazon_seller(soup, html)
+    seller_type = c.classify_seller(soup, amazon, seller)
     price = None if condition == "used" else price_of(soup)
-    vat_excluded = is_net_eu_price(price, c.is_us_vat_excluded(html))
+    vat_excluded = is_net_eu_price(price, c.is_us_vat_excluded(html), store)
 
     glow_el = soup.select_one("#glow-ingress-block, #nav-global-location-popover-link")
     glow_text = glow_el.get_text(" ", strip=True) if glow_el else ""
     italy = not vat_excluded and (
-        c.is_italian_delivery(soup) or (not glow_text and price is not None)
+        c.is_italian_delivery(soup)
+        or (not glow_text and price is not None)
+        or (seller_type in ("amazon", "fba") and price is not None)
     )
 
     if price is not None and price < p.get("min", 0):
         return False
 
-    battery = ""
-    if p.get("battery"):
-        battery = (
-            "dichiarata"
-            if OSM_RE.search(details)
-            else "no"
-            if NON_OSM_RE.search(details)
-            else "probabile"
-            if asin in p["asins"]
-            else "non verificata"
-        )
-
-    digital = "digital" in p["soglie"] and bool(re.search(r"\bdigital[ei]?\b", title, re.I))
-    title_for_bundle = DIGITAL_EDITION_RE.sub("", title)
-    bundle = bool(BUNDLE_RE.search(title_for_bundle))
-    target = p["soglie"]["digital" if digital else "base"][int(bundle)]
-    seller_type = c.classify_seller(soup, amazon, seller)
+    tags, rules_ok = evaluate_rules(p, details, asin)
+    variant, bundle, target = match_variant_and_bundle(p, title)
     f = filters(p)
 
     verified = italy and condition == "new" and (
@@ -374,7 +447,7 @@ def check(sess, store, p, asin):
         price is not None
         and not vat_excluded
         and price <= target
-        and (f["batteria"] == "off" or not p.get("battery") or battery in ("dichiarata", "probabile"))
+        and rules_ok
         and seller_type in SELLERS[f["venditore"]]
         and f["formato"] in ("tutti", "bundle" if bundle else "console")
         and (f["verificati"] == "off" or verified)
@@ -386,11 +459,13 @@ def check(sess, store, p, asin):
         "title": title[:140],
         "price": price,
         "vat_excluded": vat_excluded,
+        "vat_rate": round((vat_mult - 1) * 100),
         "target": target,
+        "variant": variant,
         "bundle": bundle,
         "condition": condition,
         "seller_type": seller_type,
-        "battery": battery,
+        "tags": tags,
         "verified": verified,
         "alert": ok,
         "url": f"https://www.{domain}/dp/{asin}",
@@ -401,8 +476,8 @@ def check(sess, store, p, asin):
 
 def line(x):
     head = "OFFERTA" if x["verified"] else "DA VERIFICARE"
-    battery = f"\nBatteria removibile: {x['battery']}" if x["battery"] else ""
-    return f"{head}: {x['price']:.2f} € Amazon {x['store']}\n{x['title']}{battery}\n{x['url']}"
+    tags_lines = "".join(f"\n{k.capitalize()}: {v}" for k, v in (x.get("tags") or {}).items())
+    return f"{head}: {x['price']:.2f} € Amazon {x['store']}\n{x['title']}{tags_lines}\n{x['url']}"
 
 
 def age_hours(x):
@@ -411,9 +486,16 @@ def age_hours(x):
 
 
 def _is_valid_asin_item(item: dict) -> bool:
+    tags = item.get("tags") or {}
+    if any(v == "no" for v in tags.values()):
+        return False
+    price = item.get("price")
+    target = item.get("target") or 0
     return (
-        item.get("condition") != "used"
-        and (item.get("price") is not None or item.get("seller_type") in ("amazon", "fba"))
+        item.get("condition") == "new"
+        and item.get("seller_type") in ("amazon", "fba")
+        and price is not None
+        and (target <= 0 or price <= target * 1.25)
     )
 
 
@@ -425,7 +507,7 @@ def scan(cfg, state, data):
     active = [p for p in cfg["products"] if not p.get("paused")]
     discovered_notes = []
 
-    for store, (domain, keepa_id, _) in STORES.items():
+    for store, (domain, keepa_id, _, _) in STORES.items():
         wanted = [p for p in active if store in p["stores"]]
         if not wanted:
             continue
@@ -470,14 +552,14 @@ def scan(cfg, state, data):
                 elif item is None:
                     x = old.get((p["id"], store, asin))
                     if x and age_hours(x) <= 24:
-                        items.append({**x, "stale": True, "alert": False})
+                        clean_old = {k: v for k, v in x.items() if k != "raw_price"}
+                        items.append({**clean_old, "stale": True, "alert": False})
 
         keepa = c.fetch_keepa_prices([x["asin"] for x in items if x["store"] == store], keepa_id)
         for x in items:
             if x["store"] == store and x["asin"] in keepa:
                 x["keepa"] = keepa[x["asin"]]
 
-    # Aggiorna contatori assenza e ruota eventuali ASIN morti da troppi giri consecutivi
     for p in active:
         live_items = [x for x in items if x["product"] == p["id"] and not x["stale"]]
         if not live_items:
@@ -487,7 +569,7 @@ def scan(cfg, state, data):
             if not asin_checks:
                 continue
             mkey = f"{p['id']}_{asin}"
-            if any(x["price"] is not None or x["seller_type"] != "unknown" for x in asin_checks):
+            if any(x["price"] is not None and x["seller_type"] != "unknown" for x in asin_checks):
                 missing_counts.pop(mkey, None)
             else:
                 missing_counts[mkey] = missing_counts.get(mkey, 0) + 1
@@ -499,7 +581,7 @@ def scan(cfg, state, data):
     for x in items:
         if x["stale"]:
             continue
-        key = f"{x['product']}_{x['store']}_{x['asin']}_{int(x['verified'])}"
+        key = f"{x['product']}_{x['store']}_{x['asin']}"
         if not x["alert"]:
             if x["price"] is not None and x["price"] > x["target"]:
                 alerted.pop(key, None)
