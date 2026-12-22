@@ -26,7 +26,7 @@ PRODUCT = {
 }
 PS5_PRODUCT = {
     "id": "ps5",
-    "name": "PlayStation 5 console",
+    "name": "PlayStation 5",
     "include": ["playstation", "5"],
     "exclude": ["disc drive"],
     "stores": ["IT"],
