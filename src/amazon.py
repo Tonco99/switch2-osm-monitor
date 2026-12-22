@@ -129,7 +129,7 @@ def _new_session():
 
 def _post_glow_address(sess, domain: str, html_text: str, payload: dict) -> bool:
     csrf_match = re.search(
-        r'anti-csrftoken-a2z["']?\s*(?:value=|content=|:)\s*["']([^"']+)["']',
+        r"""anti-csrftoken-a2z["']?\s*(?:value=|content=|:)\s*["']([^"']+)["']""",
         html_text,
     )
     ajax_headers = {
