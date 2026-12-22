@@ -652,7 +652,7 @@
     function getPs5Edition(title) {
       const t = (title || '').toLowerCase();
       if (/\bpro\b/.test(t)) return 'pro';
-      if (/\bdigital\b/.test(t)) return 'digital';
+      if (/\bdigital[ei]?\b/.test(t)) return 'digital';
       if (/\b(ps5|playstation\s*5)\b/.test(t)) return 'standard';
       return '';
     }
