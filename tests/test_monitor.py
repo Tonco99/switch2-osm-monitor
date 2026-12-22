@@ -18,10 +18,24 @@ PAGE = (
 PRODUCT = {
     "id": "switch",
     "name": "Nintendo Switch 2",
+    "min": 300,
+    "min_manual": True,
     "include": ["switch 2"],
     "exclude": [],
     "stores": ["IT"],
     "soglie": {"base": [450, 470]},
+    "labels": {
+        "solo": "Solo console",
+        "bundle": "Bundle",
+        "rules": {
+            "batteria": {
+                "ok": "OSM verificata",
+                "probabile": "OSM probabile",
+                "no": "BEE esclusa",
+                "n.d.": "Non verificata",
+            }
+        },
+    },
     "regole": {
         "batteria": {
             "mode": "on",
@@ -35,6 +49,8 @@ PRODUCT = {
 PS5_PRODUCT = {
     "id": "ps5",
     "name": "PlayStation 5",
+    "min": 300,
+    "min_manual": True,
     "include": ["playstation", "5"],
     "exclude": ["disc drive", "videogiochi"],
     "stores": ["IT"],
@@ -58,8 +74,13 @@ class MonitorTest(unittest.TestCase):
         m.c.fetch_keepa_prices = self._orig_keepa
         m.telegram = self._orig_tg
         m.time.sleep = self._orig_sleep
-        os.environ.pop("TELEGRAM_COMMAND_TEXT", None)
-        os.environ.pop("TELEGRAM_COMMAND_CHAT_ID", None)
+        for k in (
+            "TELEGRAM_COMMAND_TEXT",
+            "TELEGRAM_COMMAND_CHAT_ID",
+            "TELEGRAM_UPDATE_ID",
+            "GITHUB_EVENT_NAME",
+        ):
+            os.environ.pop(k, None)
 
     def _run_check(
         self,
@@ -77,7 +98,13 @@ class MonitorTest(unittest.TestCase):
             title=title, geo=geo, price=price, details=details, seller=seller, buybox=buybox
         )
         m.c.fetch_html_with_retry = lambda s, u: html
-        return m.check(None, store, prod or copy.deepcopy(PRODUCT), asin)
+        return m.check(
+            None,
+            store,
+            prod or copy.deepcopy(PRODUCT),
+            asin,
+            defaults={"bundle_keywords": ["mario kart", "sports", "zelda"]},
+        )
 
     def test_italian_price_alerts(self):
         res = self._run_check()
@@ -85,18 +112,27 @@ class MonitorTest(unittest.TestCase):
         self.assertTrue(res["verified"])
         self.assertTrue(res["alert"])
 
-    def test_webhook_env_command_execution(self):
+    def test_webhook_env_command_execution_and_idempotency(self):
         sent = []
-        m.telegram = lambda text, silent=False: sent.append(text) or True
+        m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: sent.append(text) or True
         os.environ["TELEGRAM_BOT_TOKEN"] = "dummy"
         os.environ["TELEGRAM_CHAT_ID"] = "12345"
         os.environ["TELEGRAM_COMMAND_TEXT"] = "/soglia ps5 510 530"
         os.environ["TELEGRAM_COMMAND_CHAT_ID"] = "12345"
+        os.environ["TELEGRAM_UPDATE_ID"] = "999"
 
         cfg = {"products": [copy.deepcopy(PS5_PRODUCT)]}
-        m.read_commands(cfg, {}, {})
+        state = {}
+        m.read_commands(cfg, state, {})
         self.assertEqual(cfg["products"][0]["soglie"]["base"], [510.0, 530.0])
-        self.assertTrue(any("Salvato: ps5" in msg for msg in sent))
+        self.assertEqual(cfg["products"][0]["min"], 300)
+        self.assertEqual(state["last_update_id"], 999)
+        self.assertEqual(len(sent), 1)
+
+        os.environ["TELEGRAM_COMMAND_TEXT"] = "/soglia ps5 400 420"
+        m.read_commands(cfg, state, {})
+        self.assertEqual(cfg["products"][0]["soglie"]["base"], [510.0, 530.0])
+        self.assertEqual(len(sent), 1)
 
     def test_amazon_seller_with_us_glow_header_still_verifies_eu_retail_price(self):
         res = self._run_check(geo="<div id=glow-ingress-block>Deliver to United States</div>")
@@ -146,7 +182,7 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(res_no["tags"]["lettore"], "no")
         self.assertFalse(res_no["alert"])
 
-    def test_dynamic_variant_threshold_command(self):
+    def test_dynamic_variant_threshold_and_delete_command(self):
         cfg = {"products": [copy.deepcopy(PS5_PRODUCT)]}
         m.command("/soglia ps5 pro 749 799", cfg, {}, {})
         self.assertEqual(cfg["products"][0]["soglie"]["pro"], [749.0, 799.0])
@@ -161,6 +197,9 @@ class MonitorTest(unittest.TestCase):
         self.assertFalse(res["bundle"])
         self.assertTrue(res["alert"])
 
+        m.command("/soglia ps5 pro del", cfg, {}, {})
+        self.assertNotIn("pro", cfg["products"][0]["soglie"])
+
     def test_ps5_digital_edition_is_console_not_bundle(self):
         res = self._run_check(
             title="SONY Console PlayStation 5 Edition Digital",
@@ -173,7 +212,7 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(res["target"], 529)
         self.assertTrue(res["alert"])
 
-    def test_auto_discovery_ignores_scalpers_and_rejected_rules(self):
+    def test_auto_discovery_ignores_scalpers_and_unverified_rules(self):
         cfg = {"products": [copy.deepcopy(PS5_PRODUCT)]}
         state = {"summary": False}
         data = {}
@@ -210,22 +249,31 @@ class MonitorTest(unittest.TestCase):
                 buybox="<input id=add-to-cart-button>",
             )
 
-        m.c.create_italian_shipping_session = lambda store, domain: (None, True)
+        m.c.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
         m.c.fetch_html_with_retry = fake_fetch
         m.c.fetch_keepa_prices = lambda asins, kid: {}
-        m.telegram = lambda text, silent=False: True
+        m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: True
         m.time.sleep = lambda sec: None
 
         m.scan(cfg, state, data)
         self.assertNotIn("B0SCALPER1", cfg["products"][0]["asins"])
         self.assertIn("B0CLTBHXWQ", cfg["products"][0]["asins"])
 
-    def test_bee_001_model_does_not_mark_battery_as_no(self):
+        nd_item = {"condition": "new", "seller_type": "amazon", "price": 449.0, "target": 450, "tags": {"batteria": "n.d."}}
+        self.assertFalse(m._is_valid_asin_item(nd_item, PRODUCT))
+
+    def test_bee_001_model_and_extended_spec_tables(self):
         res = self._run_check(
-            details='<div id="feature-bullets">Codice modello: BEE-001</div>',
+            details='<table id="productDetails_detailBullets_sections1"><tr><td>Codice modello: BEE-001</td></tr></table>',
             asin="B0NEWASIN1",
         )
         self.assertEqual(res["tags"]["batteria"], "n.d.")
+
+        res_osm = self._run_check(
+            details='<table id="productDetails_detailBullets_sections1"><tr><td>Modello OSM</td></tr></table>',
+            asin="B0NEWASIN2",
+        )
+        self.assertEqual(res_osm["tags"]["batteria"], "ok")
 
     def test_switch_sports_detected_as_bundle(self):
         res = self._run_check(
