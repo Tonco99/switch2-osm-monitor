@@ -11,7 +11,7 @@ Cerca fino a 3 prodotti su Amazon IT, FR, DE, ES. Si configura dal bot; il sito 
 ## Comandi
 /aiuto, /lista, /offerte, /scansiona
 /aggiungi Nome | soglia | soglia bundle
-/soglia ID solo bundle [digital]
+/soglia ID solo [bundle] [digital]
 /pausa ID, /riprendi ID, /rimuovi ID
 /escludi ID parola, /negozi ID IT,DE, /segui ID ASIN
 /riepilogo on|off
@@ -30,7 +30,7 @@ Cerca fino a 3 prodotti su Amazon IT, FR, DE, ES. Si configura dal bot; il sito 
 - Repository pubblico: prodotti e soglie sono visibili.
 
 ## Struttura
-- `src/`: monitor.py (bot e ricerca), amazon.py (lettura pagine, codice email commentato)
-- `docs/`: sito (GitHub Pages: Settings > Pages > branch main, cartella /docs)
+- `src/`: monitor.py (bot e ricerca), amazon.py (sessione consegna Italia e lettura pagine)
+- `docs/`: sito PWA (GitHub Pages: Settings > Pages > branch main, cartella /docs)
 - `data/`: prodotti e stato del bot
 - `tests/`: `python -m unittest discover tests`
