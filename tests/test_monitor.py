@@ -22,6 +22,13 @@ PRODUCT = {
     "battery": True,
     "asins": ["B0HCPTNRZJ"],
 }
+PS5_PRODUCT = {
+    "id": "ps5",
+    "include": ["playstation", "5"],
+    "exclude": ["disc drive"],
+    "soglie": {"base": [579, 599], "digital": [529, 549]},
+    "asins": [],
+}
 
 
 class MonitorTest(unittest.TestCase):
@@ -54,13 +61,13 @@ class MonitorTest(unittest.TestCase):
         self.assertTrue(res["verified"])
         self.assertTrue(res["alert"])
 
-    def test_unconfirmed_delivery_keeps_price_visible_but_blocks_alert(self):
-        res = self._run_check(geo="")
+    def test_explicit_non_italian_delivery_keeps_price_visible_but_blocks_alert(self):
+        res = self._run_check(geo="<div id=glow-ingress-block>United Kingdom</div>")
         self.assertEqual(res["price"], 449.99)
         self.assertFalse(res["verified"])
         self.assertFalse(res["alert"])
 
-    def test_us_export_page_marks_vat_excluded(self):
+    def test_us_export_net_price_marks_vat_excluded(self):
         res = self._run_check(
             geo="<div>Deliver to United States</div>",
             price='<span class="a-price"><span class=a-offscreen>394,26 €</span></span>',
@@ -68,6 +75,25 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(res["price"], 394.26)
         self.assertTrue(res["vat_excluded"])
         self.assertFalse(res["alert"])
+
+    def test_retail_price_with_us_marker_is_not_treated_as_vat_excluded(self):
+        res = self._run_check(
+            geo="<div>Deliver to United States</div>",
+            price='<span class="a-price"><span class=a-offscreen>505,90 €</span></span>',
+        )
+        self.assertEqual(res["price"], 505.90)
+        self.assertFalse(res["vat_excluded"])
+
+    def test_ps5_digital_edition_is_console_not_bundle(self):
+        res = self._run_check(
+            title="SONY Console PlayStation 5 Edition Digital",
+            price='<span class="a-price"><span class=a-offscreen>525,00 €</span></span>',
+            prod=copy.deepcopy(PS5_PRODUCT),
+            asin="B0BN48Z569",
+        )
+        self.assertFalse(res["bundle"])
+        self.assertEqual(res["target"], 529)
+        self.assertTrue(res["alert"])
 
     def test_bee_001_model_does_not_mark_battery_as_no(self):
         res = self._run_check(
