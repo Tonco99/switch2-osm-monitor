@@ -222,13 +222,58 @@
     }
     [data-theme="dark"] .stat-value.accent { color: var(--accent); }
 
-    .filters-panel {
+    .filters-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .filters-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 12px;
-      margin-bottom: 18px;
       box-shadow: var(--shadow);
+    }
+
+    .filters-card.custom {
+      border-left: 3px solid var(--info);
+      background: linear-gradient(90deg, var(--info-soft) 0%, var(--surface) 140px);
+    }
+
+    .filters-card.hidden { display: none; }
+
+    .filters-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 9px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .filters-card.custom .filters-header { color: var(--info); }
+
+    .reset-link {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .reset-link:hover { color: var(--text); text-decoration: underline; }
+
+    .filters-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 9px;
@@ -470,7 +515,7 @@
 
     @media (max-width: 600px) {
       .stats { grid-template-columns: repeat(2, 1fr); }
-      .filters-panel { grid-template-columns: repeat(2, 1fr); }
+      .filters-grid { grid-template-columns: repeat(2, 1fr); }
       .grid { grid-template-columns: 1fr; }
     }
   </style>
@@ -512,59 +557,78 @@
       </div>
     </section>
 
-    <section class="filters-panel" id="filters-panel">
-      <div class="field">
-        <label for="product">Prodotto</label>
-        <select id="product"><option value="">Tutti i prodotti</option></select>
+    <section class="filters-wrapper">
+      <div class="filters-card" id="global-filters">
+        <div class="filters-header">
+          <span>Filtri generali</span>
+          <button type="button" class="reset-link" id="reset-global">Reimposta filtri</button>
+        </div>
+        <div class="filters-grid">
+          <div class="field">
+            <label for="product">Prodotto</label>
+            <select id="product"><option value="">Tutti i prodotti</option></select>
+          </div>
+          <div class="field">
+            <label for="store">Store Amazon</label>
+            <select id="store"><option value="">Tutti gli store</option></select>
+          </div>
+          <div class="field">
+            <label for="only">Disponibilità</label>
+            <select id="only">
+              <option value="">Tutte le inserzioni</option>
+              <option value="priced">Solo con prezzo disponibile</option>
+              <option value="1">Solo offerte sotto soglia</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="seller">Venditore</label>
+            <select id="seller">
+              <option value="">Tutti i venditori</option>
+              <option value="amazon">Venduto da Amazon</option>
+              <option value="fba">Spedito da Amazon (FBA)</option>
+              <option value="third">Venditori terzi</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="format">Formato</label>
+            <select id="format">
+              <option value="">Singolo e bundle</option>
+              <option value="0">Solo singolo</option>
+              <option value="1">Solo bundle</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="quality">Verifica dati</label>
+            <select id="quality">
+              <option value="">Tutte le letture</option>
+              <option value="verified">Solo consegna IT verificata</option>
+              <option value="fresh">Nascondi dati precedenti</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sort">Ordina per</label>
+            <select id="sort">
+              <option value="deals">Offerte e prezzo</option>
+              <option value="price_asc">Prezzo crescente</option>
+              <option value="price_desc">Prezzo decrescente</option>
+              <option value="recent">Più recenti</option>
+            </select>
+          </div>
+        </div>
       </div>
-      <div class="field">
-        <label for="store">Store Amazon</label>
-        <select id="store">
-          <option value="">Tutti (IT, FR, DE, ES)</option>
-          <option value="IT">🇮🇹 Amazon.it</option>
-          <option value="FR">🇫🇷 Amazon.fr</option>
-          <option value="DE">🇩🇪 Amazon.de</option>
-          <option value="ES">🇪🇸 Amazon.es</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="only">Disponibilità</label>
-        <select id="only">
-          <option value="">Tutte le inserzioni</option>
-          <option value="priced">Solo con prezzo disponibile</option>
-          <option value="1">Solo offerte sotto soglia</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="sort">Ordina per</label>
-        <select id="sort">
-          <option value="deals">Offerte e prezzo</option>
-          <option value="price_asc">Prezzo crescente</option>
-          <option value="price_desc">Prezzo decrescente</option>
-          <option value="recent">Più recenti</option>
-        </select>
-      </div>
-      <div class="field hidden" id="variant-wrap">
-        <label for="variant">Variante</label>
-        <select id="variant"><option value="">Tutte le varianti</option></select>
-      </div>
-      <div id="dynamic-rules-container" style="display:contents"></div>
-      <div class="field">
-        <label for="seller">Venditore</label>
-        <select id="seller">
-          <option value="">Tutti i venditori</option>
-          <option value="amazon">Venduto da Amazon</option>
-          <option value="fba">Spedito da Amazon (FBA)</option>
-          <option value="third">Venditori terzi</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="format">Formato</label>
-        <select id="format">
-          <option value="">Console e bundle</option>
-          <option value="0">Solo console</option>
-          <option value="1">Solo bundle</option>
-        </select>
+
+      <div class="filters-card custom hidden" id="custom-filters">
+        <div class="filters-header">
+          <span id="custom-filters-title">Filtri specifici prodotto</span>
+          <button type="button" class="reset-link" id="reset-custom">Azzera specifici</button>
+        </div>
+        <div class="filters-grid">
+          <div class="field hidden" id="variant-wrap">
+            <label for="variant">Variante</label>
+            <select id="variant"><option value="">Tutte le varianti</option></select>
+          </div>
+          <div id="dynamic-rules-container" style="display:contents"></div>
+        </div>
       </div>
     </section>
 
@@ -576,14 +640,26 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
     const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
     const eur = v => typeof v === 'number' ? v.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : 'n.d.';
-    const FLAGS = { IT: '🇮🇹', FR: '🇫🇷', DE: '🇩🇪', ES: '🇪🇸' };
-    const VAT_RATES = { IT: 1.22, ES: 1.21, FR: 1.20, DE: 1.19 };
+    const FALLBACK_STORES = {
+      IT: { domain: 'amazon.it', vat: 1.22, flag: '🇮🇹' },
+      FR: { domain: 'amazon.fr', vat: 1.20, flag: '🇫🇷' },
+      DE: { domain: 'amazon.de', vat: 1.19, flag: '🇩🇪' },
+      ES: { domain: 'amazon.es', vat: 1.21, flag: '🇪🇸' },
+    };
     const SELLERS = { amazon: 'Amazon', fba: 'FBA (Sped. Amazon)', third: 'Terzi', unknown: 'Venditore n.d.' };
     const THEME_MODES = ['auto', 'light', 'dark'];
     const THEME_LABELS = { auto: 'Tema: Auto', light: 'Tema: Chiaro', dark: 'Tema: Scuro' };
-    const STATIC_FILTER_IDS = ['product', 'store', 'only', 'sort', 'seller', 'format'];
-    let data = { items: [], products: [] };
+    const GLOBAL_FILTER_IDS = ['product', 'store', 'only', 'seller', 'format', 'quality', 'sort'];
+    let data = { items: [], products: [], stores: FALLBACK_STORES };
     let activeRuleFilters = {};
+
+    function storesMeta() {
+      return (data.stores && Object.keys(data.stores).length) ? data.stores : FALLBACK_STORES;
+    }
+
+    function productMeta(pid) {
+      return (data.products || []).find(p => p.id === pid) || null;
+    }
 
     function applyTheme(mode) {
       const root = document.documentElement;
@@ -611,17 +687,16 @@
       });
     }
 
-    function saveFiltersState() {
+    function saveGlobalFilters() {
       const state = {};
-      STATIC_FILTER_IDS.forEach(id => { state[id] = $(id).value; });
-      state.variant = $('variant').value;
-      localStorage.setItem('ui-filters', JSON.stringify(state));
+      GLOBAL_FILTER_IDS.forEach(id => { state[id] = $(id).value; });
+      localStorage.setItem('ui-global-filters', JSON.stringify(state));
     }
 
-    function restoreFiltersState() {
+    function restoreGlobalFilters() {
       try {
-        const saved = JSON.parse(localStorage.getItem('ui-filters') || '{}');
-        STATIC_FILTER_IDS.forEach(id => {
+        const saved = JSON.parse(localStorage.getItem('ui-global-filters') || '{}');
+        GLOBAL_FILTER_IDS.forEach(id => {
           if (saved[id] !== undefined && [...$(id).options].some(o => o.value === saved[id])) {
             $(id).value = saved[id];
           }
@@ -656,13 +731,50 @@
       return {};
     }
 
-    function syncDynamicControls() {
+    function renderStoreOptions() {
+      const smap = storesMeta();
+      const prev = $('store').value;
+      const codes = Object.keys(smap);
+      $('store').innerHTML = `<option value="">Tutti (${esc(codes.join(', '))})</option>` +
+        codes.map(code => {
+          const info = smap[code] || {};
+          const dom = info.domain ? cap(info.domain) : `Amazon.${code.toLowerCase()}`;
+          return `<option value="${esc(code)}">${esc(info.flag || '')} ${esc(dom)}</option>`;
+        }).join('');
+      $('store').value = codes.includes(prev) ? prev : '';
+    }
+
+    function syncFormatLabels() {
       const selected = $('product').value;
+      const pmeta = selected ? productMeta(selected) : null;
+      const soloLbl = pmeta?.labels?.solo || 'Solo singolo';
+      const bundleLbl = pmeta?.labels?.bundle || 'Solo bundle';
+      const prev = $('format').value;
+      $('format').innerHTML =
+        `<option value="">${esc(soloLbl)} e ${esc(bundleLbl.toLowerCase())}</option>` +
+        `<option value="0">${esc(soloLbl)}</option>` +
+        `<option value="1">${esc(bundleLbl)}</option>`;
+      $('format').value = prev;
+    }
+
+    function syncCustomControls(resetCustom = false) {
+      if (resetCustom) {
+        $('variant').value = '';
+        activeRuleFilters = {};
+      }
+      syncFormatLabels();
+
+      const selected = $('product').value;
+      const pmeta = selected ? productMeta(selected) : null;
       const scope = selected ? data.items.filter(x => x.product === selected) : data.items;
 
-      const variants = [...new Set(scope.map(x => x.variant).filter(Boolean))];
+      const variants = [...new Set([
+        ...(pmeta?.variants || []),
+        ...scope.map(x => x.variant).filter(Boolean),
+      ])];
       const prevVar = $('variant').value;
-      if (variants.length > 1) {
+      const hasVariants = variants.length > 1;
+      if (hasVariants) {
         $('variant').innerHTML = '<option value="">Tutte le varianti</option>' +
           variants.map(v => `<option value="${esc(v)}">${esc(v === 'base' ? 'Standard / Base' : cap(v))}</option>`).join('');
         $('variant').value = variants.includes(prevVar) ? prevVar : '';
@@ -672,21 +784,28 @@
         $('variant-wrap').classList.add('hidden');
       }
 
-      const ruleNames = [...new Set(scope.flatMap(x => Object.keys(getItemTags(x))))];
+      const ruleNames = [...new Set([
+        ...(pmeta?.rules || []),
+        ...scope.flatMap(x => Object.keys(getItemTags(x))),
+      ])];
       const container = $('dynamic-rules-container');
       const nextRuleFilters = {};
 
       container.innerHTML = ruleNames.map(rname => {
         const prevVal = activeRuleFilters[rname] || '';
         nextRuleFilters[rname] = prevVal;
+        const rlabels = pmeta?.labels?.rules?.[rname] || {};
+        const okTxt = rlabels.ok ? `${rlabels.ok} / Probabile` : 'Confermato / Probabile';
+        const noTxt = rlabels.no || 'Escluso (No)';
+        const ndTxt = rlabels['n.d.'] || 'Non verificato';
         return `
           <div class="field">
             <label for="rule-${esc(rname)}">${esc(cap(rname))}</label>
             <select id="rule-${esc(rname)}" data-rule="${esc(rname)}">
               <option value="">Tutti</option>
-              <option value="si" ${prevVal === 'si' ? 'selected' : ''}>Confermato / Probabile</option>
-              <option value="no" ${prevVal === 'no' ? 'selected' : ''}>Escluso (No)</option>
-              <option value="nd" ${prevVal === 'nd' ? 'selected' : ''}>Non verificato</option>
+              <option value="si" ${prevVal === 'si' ? 'selected' : ''}>${esc(okTxt)}</option>
+              <option value="no" ${prevVal === 'no' ? 'selected' : ''}>${esc(noTxt)}</option>
+              <option value="nd" ${prevVal === 'nd' ? 'selected' : ''}>${esc(ndTxt)}</option>
             </select>
           </div>
         `;
@@ -699,6 +818,12 @@
           draw();
         };
       });
+
+      const hasCustom = hasVariants || ruleNames.length > 0;
+      $('custom-filters').classList.toggle('hidden', !hasCustom);
+      $('custom-filters-title').textContent = pmeta
+        ? `Filtri specifici • ${pmeta.name}`
+        : 'Filtri specifici catalogo';
 
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.pid === selected);
@@ -718,17 +843,16 @@
 
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.onclick = () => {
+          const changed = $('product').value !== btn.dataset.pid;
           $('product').value = btn.dataset.pid;
-          saveFiltersState();
-          syncDynamicControls();
+          saveGlobalFilters();
+          syncCustomControls(changed);
           draw();
         };
       });
-
-      syncDynamicControls();
     }
 
-    function renderDynamicBadges(item) {
+    function renderDynamicBadges(item, pmeta) {
       const badges = [];
       if (item.variant && item.variant !== 'base') {
         badges.push(`<span class="badge info">${esc(cap(item.variant))}</span>`);
@@ -736,10 +860,12 @@
       const tags = getItemTags(item);
       for (const [key, val] of Object.entries(tags)) {
         const label = cap(key);
-        if (val === 'ok') badges.push(`<span class="badge ok">${esc(label)}: ok</span>`);
-        else if (val === 'probabile') badges.push(`<span class="badge info">${esc(label)}: probabile</span>`);
-        else if (val === 'no') badges.push(`<span class="badge danger">${esc(label)}: no</span>`);
-        else badges.push(`<span class="badge warn">${esc(label)}: n.d.</span>`);
+        const customText = pmeta?.labels?.rules?.[key]?.[val];
+        const text = customText ? `${label}: ${customText}` : `${label}: ${val}`;
+        if (val === 'ok') badges.push(`<span class="badge ok">${esc(text)}</span>`);
+        else if (val === 'probabile') badges.push(`<span class="badge info">${esc(text)}</span>`);
+        else if (val === 'no') badges.push(`<span class="badge danger">${esc(text)}</span>`);
+        else badges.push(`<span class="badge warn">${esc(text)}</span>`);
       }
       return badges.join('');
     }
@@ -756,7 +882,9 @@
     function draw() {
       const selectedProduct = $('product').value;
       const onlyMode = $('only').value;
+      const qualityMode = $('quality').value;
       const selectedVariant = $('variant').value;
+      const smap = storesMeta();
 
       const filtered = data.items.filter(x => {
         if (selectedProduct && x.product !== selectedProduct) return false;
@@ -765,6 +893,8 @@
         if (onlyMode === 'priced' && typeof x.price !== 'number') return false;
         if ($('seller').value && x.seller_type !== $('seller').value) return false;
         if ($('format').value && Number(x.bundle) !== Number($('format').value)) return false;
+        if (qualityMode === 'verified' && !x.verified) return false;
+        if (qualityMode === 'fresh' && x.stale) return false;
         if (selectedVariant && (x.variant || 'base') !== selectedVariant) return false;
 
         const tags = getItemTags(x);
@@ -788,19 +918,26 @@
       $('kpi-total').textContent = rows.length;
 
       $('list').innerHTML = rows.map(x => {
+        const pmeta = productMeta(x.product);
+        const sinfo = smap[x.store] || {};
+        const flag = x.flag || sinfo.flag || '';
+        const domain = sinfo.domain ? cap(sinfo.domain) : `Amazon.${esc(x.store.toLowerCase())}`;
         const hasPrice = typeof x.price === 'number';
         const isVatExcluded = Boolean(x.vat_excluded) && hasPrice;
-        const vatMult = x.vat_rate ? (1 + x.vat_rate / 100) : (VAT_RATES[x.store] || 1.22);
+        const vatMult = x.vat_rate ? (1 + x.vat_rate / 100) : (sinfo.vat || 1.22);
         const vatPct = x.vat_rate || Math.round((vatMult - 1) * 100);
         const diff = hasPrice && !isVatExcluded && typeof x.target === 'number' ? x.price - x.target : null;
         const deltaHtml = diff !== null
           ? `<span class="delta ${diff <= 0 ? 'good' : 'bad'}">${diff <= 0 ? '' : '+'}${eur(diff)} vs soglia</span>`
           : '';
+        const formatBadge = x.bundle
+          ? (pmeta?.labels?.bundle || 'Bundle')
+          : (pmeta?.labels?.solo || 'Singolo');
 
         return `
           <article class="card ${x.alert ? 'deal' : ''} ${x.stale ? 'stale' : ''}">
             <div class="card-top">
-              <span class="store-pill">${FLAGS[x.store] || ''} Amazon.${esc(x.store.toLowerCase())}</span>
+              <span class="store-pill">${esc(flag)} ${esc(domain)}</span>
               <span class="asin" title="Clicca per copiare ASIN" onclick="copyAsin(this, '${esc(x.asin)}')">${esc(x.asin)}</span>
             </div>
 
@@ -820,8 +957,8 @@
               ${x.alert ? '<span class="badge ok">★ Offerta valida</span>' : ''}
               <span class="badge ${x.verified ? 'ok' : 'warn'}">${x.verified ? '✓ Consegna IT ok' : 'Consegna IT da verificare'}</span>
               <span class="badge ${x.seller_type === 'amazon' ? 'info' : ''}">${esc(SELLERS[x.seller_type] || x.seller_type)}</span>
-              <span class="badge">${x.bundle ? 'Bundle' : 'Solo console'}</span>
-              ${renderDynamicBadges(x)}
+              <span class="badge">${esc(formatBadge)}</span>
+              ${renderDynamicBadges(x, pmeta)}
               ${x.stale ? '<span class="badge warn">Dato precedente</span>' : ''}
             </div>
 
@@ -854,17 +991,20 @@
           if (!d || !d.products) {
             $('status').textContent = 'In attesa della prima ricerca del bot';
             $('kpi-pages').textContent = '0/0';
+            renderStoreOptions();
             renderProductControls();
-            restoreFiltersState();
+            restoreGlobalFilters();
+            syncCustomControls(false);
             draw();
             return;
           }
           data = d;
           $('status').textContent = `Ultimo aggiornamento: ${d.updated_at}${formatRelativeAge(d.updated_at)}`;
           $('kpi-pages').textContent = `${d.read ?? 0}/${d.pages ?? 0}`;
+          renderStoreOptions();
           renderProductControls();
-          restoreFiltersState();
-          syncDynamicControls();
+          restoreGlobalFilters();
+          syncCustomControls(false);
           draw();
         })
         .catch(() => {
@@ -874,17 +1014,28 @@
 
     initTheme();
     $('refresh').onclick = loadData;
-    $('product').onchange = () => {
-      saveFiltersState();
-      syncDynamicControls();
+    $('reset-global').onclick = () => {
+      GLOBAL_FILTER_IDS.forEach(id => { $(id).value = id === 'sort' ? 'deals' : ''; });
+      saveGlobalFilters();
+      syncCustomControls(true);
       draw();
     };
-    ['store', 'only', 'sort', 'variant', 'seller', 'format'].forEach(id => {
+    $('reset-custom').onclick = () => {
+      syncCustomControls(true);
+      draw();
+    };
+    $('product').onchange = () => {
+      saveGlobalFilters();
+      syncCustomControls(true);
+      draw();
+    };
+    ['store', 'only', 'seller', 'format', 'quality', 'sort'].forEach(id => {
       $(id).onchange = () => {
-        saveFiltersState();
+        saveGlobalFilters();
         draw();
       };
     });
+    $('variant').onchange = draw;
     loadData();
   </script>
 </body>
