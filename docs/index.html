@@ -1118,7 +1118,7 @@
             </div>
 
             ${renderTrendLine(x)}
-            ${isVatExcluded ? `<p class="raw-note">Listino export USA senza IVA (stima con IVA ${vatPct}%: ~${eur(x.price * vatMult)}).</p>` : ''}
+            ${isVatExcluded ? `<p class="raw-note">Prezzo rilevato senza IVA (stima con IVA ${vatPct}%: ~${eur(x.price * vatMult)}).</p>` : ''}
 
             <div class="badges">
               ${x.alert ? '<span class="badge ok">★ Offerta valida</span>' : ''}
