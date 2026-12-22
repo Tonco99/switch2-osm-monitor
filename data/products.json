@@ -31,7 +31,43 @@
      470
     ]
    },
-   "battery": true,
+   "regole": {
+    "batteria": {
+     "mode": "on",
+     "trust_saved": true,
+     "match": [
+      "batteria sostituibile",
+      "batteria rimovibile",
+      "batterie remplaçable",
+      "batterie remplacable",
+      "austauschbarer akku",
+      "austauschbare akku",
+      "austauschbaren akku",
+      "batería reemplazable",
+      "bateria reemplazable",
+      "batería extraíble",
+      "bateria extraible",
+      "replaceable battery",
+      "bee-001 (-01)",
+      "bee-001(-01)",
+      "modello osm",
+      "model osm",
+      "eur osm",
+      "codice osm",
+      "code osm",
+      "0045496337414",
+      "0045496337421",
+      "10019857",
+      "10019866"
+     ],
+     "reject": [
+      "0045496321444",
+      "10015151",
+      "modello bee",
+      "model bee"
+     ]
+    }
+   },
    "asins": [
     "B0HCPTNRZJ",
     "B0HKWTR3W4",
@@ -39,7 +75,6 @@
     "B0HN295JR9",
     "B0HKZK1HF5",
     "B0HNPC5QQ3",
-    "B0F2J4SYJ2",
     "B0HK2C5R1M"
    ]
   },
@@ -56,10 +91,14 @@
     "headset",
     "cuffie",
     "gioco",
+    "videogiochi",
     "game",
     "jeu",
+    "jeux vidéo",
     "spiel",
+    "videospiel",
     "juego",
+    "videojuego",
     "custodia",
     "cover",
     "base di ricarica",
@@ -88,8 +127,8 @@
      549
     ]
    },
+   "regole": {},
    "asins": [
-    "B08H93ZRK9",
     "B0CQMPN7DY"
    ]
   }
