@@ -60,6 +60,39 @@ NON_US_SHIPPABLE_MARKERS = [
     "non può essere spedito all'indirizzo di consegna selezionato",
 ]
 
+VAT_EXCLUDED_MARKERS = (
+    "iva esclusa",
+    "esclusa iva",
+    "senza iva",
+    "hors tva",
+    "prix ht",
+    "htva",
+    "ohne mwst",
+    "zzgl. mwst",
+    "sin iva",
+    "no incluye iva",
+    "excluding vat",
+    "vat excluded",
+    "excl. vat",
+    "import fees deposit",
+    "deposito per i costi di importazione",
+)
+
+VAT_INCLUDED_MARKERS = (
+    "iva inclusa",
+    "inclusa iva",
+    "tva incluse",
+    "incluent la tva",
+    "prix ttc",
+    "inkl. mwst",
+    "inklusive mehrwertsteuer",
+    "iva incluido",
+    "incluyen el iva",
+    "including vat",
+    "vat included",
+    "incl. vat",
+)
+
 BOT_BLOCK_MARKERS = (
     "type the characters you see",
     "api-services-support@amazon.com",
@@ -159,7 +192,16 @@ def _post_glow_address(sess, domain: str, html_text: str, payload: dict) -> bool
     low_resp = resp.text.lower()
     return any(
         k in low_resp
-        for k in ("italia", "italie", "italien", "italy", '"isvalidaddress":true', '"countrycode":"it"')
+        for k in (
+            "italia",
+            "italie",
+            "italien",
+            "italy",
+            "20121",
+            "milano",
+            '"isvalidaddress":true',
+            '"countrycode":"it"',
+        )
     )
 
 
@@ -173,6 +215,14 @@ def create_italian_shipping_session(
     sess.cookies.set("csm-hit", _generate_csm_hit(), domain=f".{domain}")
 
     confirmed_italy = False
+    domestic_it_payload = {
+        "locationType": "LOCATION_INPUT",
+        "zipCode": "20121",
+        "storeContext": "generic",
+        "deviceType": "web",
+        "pageType": "Gateway",
+        "actionSource": "glow",
+    }
     country_payload = {
         "locationType": "COUNTRY",
         "district": "IT",
@@ -195,7 +245,12 @@ def create_italian_shipping_session(
             return sess, True
 
         time.sleep(random.uniform(0.8, 1.6))
-        confirmed_italy = _post_glow_address(sess, domain, home.text, country_payload)
+        if store_code.upper() == "IT":
+            confirmed_italy = _post_glow_address(sess, domain, home.text, domestic_it_payload)
+            if not confirmed_italy:
+                confirmed_italy = _post_glow_address(sess, domain, home.text, country_payload)
+        else:
+            confirmed_italy = _post_glow_address(sess, domain, home.text, country_payload)
     except Exception:
         pass
 
@@ -208,7 +263,7 @@ def is_italian_delivery(soup: BeautifulSoup) -> bool:
     if not el:
         return False
     text = el.get_text(" ", strip=True).lower()
-    return any(m in text for m in ("italia", "italie", "italien", "italy"))
+    return any(m in text for m in ("italia", "italie", "italien", "italy", "20121", "milano"))
 
 
 def is_us_vat_excluded(html: str) -> bool:
@@ -217,6 +272,18 @@ def is_us_vat_excluded(html: str) -> bool:
     if any(m in low for m in NON_US_SHIPPABLE_MARKERS):
         return False
     return any(m in low for m in US_EXPORT_MARKERS)
+
+
+def has_explicit_vat_excluded(html: str) -> bool:
+    """True se la pagina dichiara esplicitamente un prezzo IVA esclusa / Hors TVA / Import Fees Deposit."""
+    low = html.lower()
+    return any(m in low for m in VAT_EXCLUDED_MARKERS)
+
+
+def has_explicit_vat_included(html: str) -> bool:
+    """True se la pagina dichiara esplicitamente che il prezzo include l'IVA."""
+    low = html.lower()
+    return any(m in low for m in VAT_INCLUDED_MARKERS)
 
 
 def detect_condition(soup: BeautifulSoup, title: str) -> str:
