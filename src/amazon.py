@@ -244,13 +244,9 @@ def create_italian_shipping_session(
         if is_italian_delivery(home_soup):
             return sess, True
 
-        time.sleep(random.uniform(0.8, 1.6))
-        if store_code.upper() == "IT":
-            confirmed_italy = _post_glow_address(sess, domain, home.text, domestic_it_payload)
-            if not confirmed_italy:
-                confirmed_italy = _post_glow_address(sess, domain, home.text, country_payload)
-        else:
-            confirmed_italy = _post_glow_address(sess, domain, home.text, country_payload)
+        time.sleep(random.uniform(1.5, 3.0))
+        payload = domestic_it_payload if store_code.upper() == "IT" else country_payload
+        confirmed_italy = _post_glow_address(sess, domain, home.text, payload)
     except Exception:
         pass
 
