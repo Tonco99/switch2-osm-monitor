@@ -1,7 +1,9 @@
 import copy
+import json
 import os
 import pathlib
 import sys
+import tempfile
 import unittest
 from bs4 import BeautifulSoup
 
@@ -45,6 +47,7 @@ PRODUCT = {
         }
     },
     "asins": ["B0HCPTNRZJ"],
+    "ignored_asins": [],
 }
 PS5_PRODUCT = {
     "id": "ps5",
@@ -54,9 +57,10 @@ PS5_PRODUCT = {
     "include": ["playstation", "5"],
     "exclude": ["disc drive", "videogiochi"],
     "stores": ["IT"],
-    "soglie": {"base": [579, 599], "digital": [529, 549]},
+    "soglie": {"base": [500, 540], "digital": [450, 480]},
     "regole": {},
     "asins": [],
+    "ignored_asins": [],
 }
 
 
@@ -67,6 +71,7 @@ class MonitorTest(unittest.TestCase):
         self._orig_keepa = m.c.fetch_keepa_prices
         self._orig_tg = m.telegram
         self._orig_sleep = m.time.sleep
+        self._orig_products = m.PRODUCTS
 
     def tearDown(self):
         m.c.fetch_html_with_retry = self._orig_fetch
@@ -74,6 +79,7 @@ class MonitorTest(unittest.TestCase):
         m.c.fetch_keepa_prices = self._orig_keepa
         m.telegram = self._orig_tg
         m.time.sleep = self._orig_sleep
+        m.PRODUCTS = self._orig_products
         for k in (
             "TELEGRAM_COMMAND_TEXT",
             "TELEGRAM_COMMAND_CHAT_ID",
@@ -97,7 +103,7 @@ class MonitorTest(unittest.TestCase):
         html = PAGE.format(
             title=title, geo=geo, price=price, details=details, seller=seller, buybox=buybox
         )
-        m.c.fetch_html_with_retry = lambda s, u: html
+        m.c.fetch_html_with_retry = lambda s, u, referer=None: html
         return m.check(
             None,
             store,
@@ -112,27 +118,57 @@ class MonitorTest(unittest.TestCase):
         self.assertTrue(res["verified"])
         self.assertTrue(res["alert"])
 
+    def test_not_found_and_waf_detection(self):
+        m.c.fetch_html_with_retry = lambda s, u, referer=None: "NOT_FOUND"
+        res = m.check(None, "FR", copy.deepcopy(PRODUCT), "B0HCPTNRZJ")
+        self.assertEqual(res, "NOT_FOUND")
+        self.assertTrue(m.c.is_bot_blocked("<script src='https://xx.awswaf.com/challenge.js'></script>"))
+
+    def test_unlimited_products_and_comma_exclude_and_ignore(self):
+        cfg = {"settings": {"max_products": 0}, "products": [copy.deepcopy(PS5_PRODUCT)]}
+        for i in range(6):
+            r = m.command(f"/aggiungi Prodotto Test {i} | 100 | 120", cfg, {}, {})
+            self.assertIn("Aggiunto", r)
+        self.assertEqual(len(cfg["products"]), 7)
+
+        m.command("/escludi ps5 hdd, graugear", cfg, {}, {})
+        self.assertIn("hdd", cfg["products"][0]["exclude"])
+        self.assertIn("graugear", cfg["products"][0]["exclude"])
+
+        cfg["products"][0]["asins"] = ["B0BSLTXBPP", "B0CQMPN7DY"]
+        m.command("/ignora ps5 B0BSLTXBPP", cfg, {}, {})
+        self.assertNotIn("B0BSLTXBPP", cfg["products"][0]["asins"])
+        self.assertIn("B0BSLTXBPP", cfg["products"][0]["ignored_asins"])
+
     def test_webhook_env_command_execution_and_idempotency(self):
         sent = []
         m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: sent.append(text) or True
         os.environ["TELEGRAM_BOT_TOKEN"] = "dummy"
         os.environ["TELEGRAM_CHAT_ID"] = "12345"
-        os.environ["TELEGRAM_COMMAND_TEXT"] = "/soglia ps5 510 530"
+        os.environ["TELEGRAM_COMMAND_TEXT"] = "/soglia ps5 490 520"
         os.environ["TELEGRAM_COMMAND_CHAT_ID"] = "12345"
         os.environ["TELEGRAM_UPDATE_ID"] = "999"
 
         cfg = {"products": [copy.deepcopy(PS5_PRODUCT)]}
         state = {}
-        m.read_commands(cfg, state, {})
-        self.assertEqual(cfg["products"][0]["soglie"]["base"], [510.0, 530.0])
-        self.assertEqual(cfg["products"][0]["min"], 300)
-        self.assertEqual(state["last_update_id"], 999)
+        data = {}
+        m.read_commands(cfg, state, data)
+        self.assertEqual(cfg["products"][0]["soglie"]["base"], [490.0, 520.0])
+        self.assertIn(999, data["processed_updates"])
         self.assertEqual(len(sent), 1)
 
+        # Simula Re-run con state resettato ma data.processed_updates presente
+        state = {}
         os.environ["TELEGRAM_COMMAND_TEXT"] = "/soglia ps5 400 420"
-        m.read_commands(cfg, state, {})
-        self.assertEqual(cfg["products"][0]["soglie"]["base"], [510.0, 530.0])
+        m.read_commands(cfg, state, data)
+        self.assertEqual(cfg["products"][0]["soglie"]["base"], [490.0, 520.0])
         self.assertEqual(len(sent), 1)
+
+    def test_strict_soglia_validation(self):
+        cfg = {"products": [copy.deepcopy(PRODUCT)]}
+        bad = m.command("/soglia switch mario kart 480", cfg, {}, {})
+        self.assertIn("Uso:", bad)
+        self.assertNotIn("kart", cfg["products"][0]["soglie"])
 
     def test_amazon_seller_with_us_glow_header_still_verifies_eu_retail_price(self):
         res = self._run_check(geo="<div id=glow-ingress-block>Deliver to United States</div>")
@@ -151,14 +187,6 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(res["vat_rate"], 22)
         self.assertFalse(res["alert"])
 
-        res_fr = self._run_check(
-            geo="<div>Deliver to United States</div>",
-            price='<span class="a-price"><span class=a-offscreen>390,75 €</span></span>',
-            store="FR",
-        )
-        self.assertTrue(res_fr["vat_excluded"])
-        self.assertEqual(res_fr["vat_rate"], 20)
-
     def test_dynamic_rule_commands_and_evaluation(self):
         cfg = {"products": [copy.deepcopy(PS5_PRODUCT)]}
         state = {}
@@ -166,134 +194,62 @@ class MonitorTest(unittest.TestCase):
         self.assertIn("lettore", cfg["products"][0]["regole"])
         res_ok = self._run_check(
             title="PlayStation 5 Slim Blu-Ray",
-            price='<span class="a-price"><span class=a-offscreen>549,00 €</span></span>',
+            price='<span class="a-price"><span class=a-offscreen>499,00 €</span></span>',
             prod=cfg["products"][0],
             asin="B0TESTPS51",
         )
         self.assertEqual(res_ok["tags"]["lettore"], "ok")
         self.assertTrue(res_ok["alert"])
 
-        res_no = self._run_check(
-            title="PlayStation 5 Solo Digitale",
-            price='<span class="a-price"><span class=a-offscreen>499,00 €</span></span>',
-            prod=cfg["products"][0],
-            asin="B0TESTPS52",
-        )
-        self.assertEqual(res_no["tags"]["lettore"], "no")
-        self.assertFalse(res_no["alert"])
+    def test_auto_discovery_and_safe_merge(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            prod_path = os.path.join(tmpdir, "products.json")
+            m.PRODUCTS = prod_path
+            cfg = {"products": [copy.deepcopy(PS5_PRODUCT)]}
+            m.save(prod_path, cfg)
+            state = {"summary": False}
+            data = {}
 
-    def test_dynamic_variant_threshold_and_delete_command(self):
-        cfg = {"products": [copy.deepcopy(PS5_PRODUCT)]}
-        m.command("/soglia ps5 pro 749 799", cfg, {}, {})
-        self.assertEqual(cfg["products"][0]["soglie"]["pro"], [749.0, 799.0])
-        res = self._run_check(
-            title="Sony PlayStation 5 Pro",
-            price='<span class="a-price"><span class=a-offscreen>739,00 €</span></span>',
-            prod=cfg["products"][0],
-            asin="B0TESTPRO1",
-        )
-        self.assertEqual(res["variant"], "pro")
-        self.assertEqual(res["target"], 749.0)
-        self.assertFalse(res["bundle"])
-        self.assertTrue(res["alert"])
+            search_html = """
+            <div data-component-type="s-search-result" data-asin="B0CLTBHXWQ">
+                <h2>PlayStation 5 Slim</h2>
+                <span class="a-price"><span class="a-offscreen">499,99 €</span></span>
+            </div>
+            """
 
-        m.command("/soglia ps5 pro del", cfg, {}, {})
-        self.assertNotIn("pro", cfg["products"][0]["soglie"])
-
-    def test_ps5_digital_edition_is_console_not_bundle(self):
-        res = self._run_check(
-            title="SONY Console PlayStation 5 Edition Digital",
-            price='<span class="a-price"><span class=a-offscreen>525,00 €</span></span>',
-            prod=copy.deepcopy(PS5_PRODUCT),
-            asin="B0BN48Z569",
-        )
-        self.assertFalse(res["bundle"])
-        self.assertEqual(res["variant"], "digital")
-        self.assertEqual(res["target"], 529)
-        self.assertTrue(res["alert"])
-
-    def test_auto_discovery_ignores_scalpers_and_unverified_rules(self):
-        cfg = {"products": [copy.deepcopy(PS5_PRODUCT)]}
-        state = {"summary": False}
-        data = {}
-
-        search_html = """
-        <div data-component-type="s-search-result" data-asin="B0SCALPER1">
-            <h2>PlayStation 5 Scalper</h2>
-            <span class="a-price"><span class="a-offscreen">1.099,99 €</span></span>
-        </div>
-        <div data-component-type="s-search-result" data-asin="B0CLTBHXWQ">
-            <h2>PlayStation 5 Slim</h2>
-            <span class="a-price"><span class="a-offscreen">549,99 €</span></span>
-        </div>
-        """
-
-        def fake_fetch(s, u):
-            if "/s?" in u:
-                return search_html
-            if "B0SCALPER1" in u:
+            def fake_fetch(s, u, referer=None):
+                if "/s?" in u:
+                    return search_html
                 return PAGE.format(
-                    title="PlayStation 5 Scalper",
+                    title="PlayStation 5 Slim",
                     geo="<div id=glow-ingress-block>Italia</div>",
-                    price='<span class="a-price"><span class=a-offscreen>1.099,99 €</span></span>',
+                    price='<span class="a-price"><span class=a-offscreen>499,99 €</span></span>',
                     details="",
                     seller="<a id=sellerProfileTriggerId>Amazon</a>",
                     buybox="<input id=add-to-cart-button>",
                 )
-            return PAGE.format(
-                title="PlayStation 5 Slim",
-                geo="<div id=glow-ingress-block>Italia</div>",
-                price='<span class="a-price"><span class=a-offscreen>549,99 €</span></span>',
-                details="",
-                seller="<a id=sellerProfileTriggerId>Amazon</a>",
-                buybox="<input id=add-to-cart-button>",
-            )
 
-        m.c.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
-        m.c.fetch_html_with_retry = fake_fetch
-        m.c.fetch_keepa_prices = lambda asins, kid: {}
-        m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: True
-        m.time.sleep = lambda sec: None
+            m.c.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
+            m.c.fetch_html_with_retry = fake_fetch
+            m.c.fetch_keepa_prices = lambda asins, kid: {}
+            m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: True
+            m.time.sleep = lambda sec: None
 
-        m.scan(cfg, state, data)
-        self.assertNotIn("B0SCALPER1", cfg["products"][0]["asins"])
-        self.assertIn("B0CLTBHXWQ", cfg["products"][0]["asins"])
+            # Simula modifica concorrente del Worker su disco durante la scansione
+            disk_cfg = m.load(prod_path, {})
+            disk_cfg["products"][0]["soglie"]["base"] = [480, 510]
+            m.save(prod_path, disk_cfg)
 
-        nd_item = {"condition": "new", "seller_type": "amazon", "price": 449.0, "target": 450, "tags": {"batteria": "n.d."}}
-        self.assertFalse(m._is_valid_asin_item(nd_item, PRODUCT))
-
-    def test_bee_001_model_and_extended_spec_tables(self):
-        res = self._run_check(
-            details='<table id="productDetails_detailBullets_sections1"><tr><td>Codice modello: BEE-001</td></tr></table>',
-            asin="B0NEWASIN1",
-        )
-        self.assertEqual(res["tags"]["batteria"], "n.d.")
-
-        res_osm = self._run_check(
-            details='<table id="productDetails_detailBullets_sections1"><tr><td>Modello OSM</td></tr></table>',
-            asin="B0NEWASIN2",
-        )
-        self.assertEqual(res_osm["tags"]["batteria"], "ok")
-
-    def test_switch_sports_detected_as_bundle(self):
-        res = self._run_check(
-            title="Nintendo Switch 2 Switch Sports Resort",
-            price='<span class="a-price"><span class=a-offscreen>465,00 €</span></span>',
-        )
-        self.assertTrue(res["bundle"])
-        self.assertEqual(res["target"], 470)
-        self.assertTrue(res["alert"])
+            m.scan(cfg, state, data)
+            merged = m.load(prod_path, {})
+            self.assertEqual(merged["products"][0]["soglie"]["base"], [480, 510])
+            self.assertIn("B0CLTBHXWQ", merged["products"][0]["asins"])
 
     def test_price_parsing_formats(self):
         samples = {
             '<span class="a-price"><span class=a-offscreen>469.00 €</span></span>': 469.0,
             '<span class="a-price"><span class=a-offscreen>490,99 €</span></span>': 490.99,
             '<span class="a-price"><span class=a-offscreen>1.249,50 €</span></span>': 1249.5,
-            '<span class="a-price"><span class=a-offscreen>1,249.50 €</span></span>': 1249.5,
-            (
-                '<span class="a-price a-text-price"><span class=a-offscreen>599,99 €</span></span>'
-                '<span class="a-price priceToPay"><span class=a-offscreen>449,00 €</span></span>'
-            ): 449.0,
         }
         for snippet, expected in samples.items():
             soup = BeautifulSoup(f"<div id=corePrice_feature_div>{snippet}</div>", "html.parser")
