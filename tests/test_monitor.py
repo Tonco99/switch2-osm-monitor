@@ -8,8 +8,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "src"))
 import monitor as m
 
 PAGE = (
-    "<span id=productTitle>Nintendo Switch 2</span>{geo}"
+    "<span id=productTitle>{title}</span>{geo}"
     "<div id=corePrice_feature_div>{price}</div>"
+    "{details}"
     "{seller}"
     "{buybox}"
 )
@@ -32,15 +33,20 @@ class MonitorTest(unittest.TestCase):
 
     def _run_check(
         self,
-        geo="<div id=glow-ingress-block>Torino 10121</div>",
+        title="Nintendo Switch 2",
+        geo="<div id=glow-ingress-block>Italia</div>",
         price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>',
+        details="",
         seller="<a id=sellerProfileTriggerId>Amazon</a>",
         buybox="<input id=add-to-cart-button>",
         prod=None,
+        asin="B0HCPTNRZJ",
     ):
-        html = PAGE.format(geo=geo, price=price, seller=seller, buybox=buybox)
+        html = PAGE.format(
+            title=title, geo=geo, price=price, details=details, seller=seller, buybox=buybox
+        )
         m.c.fetch_html_with_retry = lambda s, u: html
-        return m.check(None, "IT", prod or copy.deepcopy(PRODUCT), "B0HCPTNRZJ")
+        return m.check(None, "IT", prod or copy.deepcopy(PRODUCT), asin)
 
     def test_italian_price_alerts(self):
         res = self._run_check()
@@ -48,11 +54,36 @@ class MonitorTest(unittest.TestCase):
         self.assertTrue(res["verified"])
         self.assertTrue(res["alert"])
 
-    def test_unconfirmed_delivery_has_no_price(self):
+    def test_unconfirmed_delivery_keeps_price_visible_but_blocks_alert(self):
         res = self._run_check(geo="")
-        self.assertIsNone(res["price"])
-        self.assertEqual(res["raw_price"], 449.99)
+        self.assertEqual(res["price"], 449.99)
+        self.assertFalse(res["verified"])
         self.assertFalse(res["alert"])
+
+    def test_us_export_page_marks_vat_excluded(self):
+        res = self._run_check(
+            geo="<div>Deliver to United States</div>",
+            price='<span class="a-price"><span class=a-offscreen>394,26 €</span></span>',
+        )
+        self.assertEqual(res["price"], 394.26)
+        self.assertTrue(res["vat_excluded"])
+        self.assertFalse(res["alert"])
+
+    def test_bee_001_model_does_not_mark_battery_as_no(self):
+        res = self._run_check(
+            details='<div id="feature-bullets">Codice modello: BEE-001</div>',
+            asin="B0NEWASIN1",
+        )
+        self.assertEqual(res["battery"], "non verificata")
+
+    def test_switch_sports_detected_as_bundle(self):
+        res = self._run_check(
+            title="Nintendo Switch 2 Switch Sports Resort",
+            price='<span class="a-price"><span class=a-offscreen>465,00 €</span></span>',
+        )
+        self.assertTrue(res["bundle"])
+        self.assertEqual(res["target"], 470)
+        self.assertTrue(res["alert"])
 
     def test_price_parsing_formats(self):
         samples = {
