@@ -66,7 +66,6 @@
       padding: 20px 16px 48px;
     }
 
-    /* Header */
     header {
       display: flex;
       flex-wrap: wrap;
@@ -126,7 +125,6 @@
     .btn-refresh:hover { border-color: var(--accent); }
     .btn-refresh:active { transform: scale(0.98); }
 
-    /* Product Tabs */
     .product-tabs {
       display: flex;
       flex-wrap: wrap;
@@ -158,7 +156,6 @@
       border-color: var(--accent-dark);
     }
 
-    /* KPI Summary */
     .stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -194,7 +191,6 @@
       .stat-value.accent { color: var(--accent); }
     }
 
-    /* Filter bar */
     .filters-panel {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -213,9 +209,7 @@
       gap: 4px;
     }
 
-    .field.hidden {
-      display: none;
-    }
+    .field.hidden { display: none; }
 
     .field label {
       font-size: 0.74rem;
@@ -238,7 +232,6 @@
 
     select:focus { border-color: var(--accent); }
 
-    /* Cards grid */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -323,7 +316,7 @@
     }
 
     .price.na {
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       color: var(--muted);
       font-weight: 600;
     }
@@ -547,18 +540,20 @@
     const SELLERS = { amazon: 'Amazon', fba: 'FBA (Sped. Amazon)', third: 'Terzi', unknown: 'Venditore n.d.' };
     let data = { items: [], products: [] };
 
+    function copyAsin(el, asin) {
+      navigator.clipboard?.writeText(asin);
+      el.textContent = 'Copiato!';
+      setTimeout(() => { el.textContent = asin; }, 1000);
+    }
+
     function getProductFamily(productId) {
       if (!productId) return 'all';
       const prod = data.products.find(p => p.id === productId);
       const label = `${productId} ${prod?.name || ''}`.toLowerCase();
       const prodItems = data.items.filter(x => x.product === productId);
 
-      if (/switch/.test(label) || prodItems.some(x => Boolean(x.battery))) {
-        return 'switch';
-      }
-      if (/ps5|playstation/.test(label)) {
-        return 'ps5';
-      }
+      if (/switch/.test(label) || prodItems.some(x => Boolean(x.battery))) return 'switch';
+      if (/ps5|playstation/.test(label)) return 'ps5';
       return 'generic';
     }
 
@@ -575,7 +570,8 @@
       const t = (title || '').toLowerCase();
       if (/\bpro\b/.test(t)) return 'pro';
       if (/\bdigital\b/.test(t)) return 'digital';
-      return 'standard';
+      if (/\b(ps5|playstation\s*5)\b/.test(t)) return 'standard';
+      return '';
     }
 
     function syncContextualUI() {
@@ -630,7 +626,8 @@
       const ed = getPs5Edition(title);
       if (ed === 'pro') return '<span class="badge info">PS5 Pro</span>';
       if (ed === 'digital') return '<span class="badge">Digital Edition</span>';
-      return '<span class="badge info">Standard / Disco</span>';
+      if (ed === 'standard') return '<span class="badge info">Standard / Disco</span>';
+      return '';
     }
 
     function draw() {
@@ -668,6 +665,7 @@
 
       $('list').innerHTML = rows.map(x => {
         const hasPrice = typeof x.price === 'number';
+        const hasRaw = typeof x.raw_price === 'number';
         const diff = hasPrice && typeof x.target === 'number' ? x.price - x.target : null;
         const deltaHtml = diff !== null
           ? `<span class="delta ${diff <= 0 ? 'good' : 'bad'}">${diff <= 0 ? '' : '+'}${eur(diff)} vs soglia</span>`
@@ -678,25 +676,30 @@
           : itemFamily === 'ps5'
             ? ps5EditionBadge(x.title)
             : '';
+        const priceLabel = hasPrice
+          ? eur(x.price)
+          : hasRaw
+            ? 'Prezzo senza IVA'
+            : 'Non disponibile';
 
         return `
           <article class="card ${x.alert ? 'deal' : ''} ${x.stale ? 'stale' : ''}">
             <div class="card-top">
               <span class="store-pill">${FLAGS[x.store] || ''} Amazon.${esc(x.store.toLowerCase())}</span>
-              <span class="asin" title="Clicca per copiare ASIN" onclick="navigator.clipboard?.writeText('${esc(x.asin)}')">${esc(x.asin)}</span>
+              <span class="asin" title="Clicca per copiare ASIN" onclick="copyAsin(this, '${esc(x.asin)}')">${esc(x.asin)}</span>
             </div>
 
             <h2 class="title" title="${esc(x.title)}">${esc(x.title)}</h2>
 
             <div class="price-box">
-              <div class="price ${hasPrice ? '' : 'na'}">${hasPrice ? eur(x.price) : 'Non disponibile'}</div>
+              <div class="price ${hasPrice ? '' : 'na'}">${priceLabel}</div>
               <div class="target-info">
                 Soglia: <strong>${eur(x.target)}</strong>
                 ${deltaHtml}
               </div>
             </div>
 
-            ${x.raw_price ? `<p class="raw-note">Prezzo rilevato ${eur(x.raw_price)} senza consegna in Italia confermata (possibile importo senza IVA).</p>` : ''}
+            ${hasRaw ? `<p class="raw-note">Prezzo rilevato ${eur(x.raw_price)} senza consegna in Italia confermata (stima con IVA 22%: ~${eur(x.raw_price * 1.22)}).</p>` : ''}
 
             <div class="badges">
               ${x.alert ? '<span class="badge ok">★ Offerta valida</span>' : ''}
