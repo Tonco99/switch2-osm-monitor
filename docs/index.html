@@ -1109,7 +1109,7 @@
             <h2 class="title" title="${esc(x.title)}">${esc(x.title)}</h2>
 
             <div class="price-box">
-              <div class="price ${hasPrice ? '' : 'na'}">${!hasPrice ? 'Non disponibile' : confirmed ? eur(x.price) : status === 'estimated' ? '~' + eur(x.price) : 'Da verificare'}</div>
+              <div class="price ${hasPrice ? '' : 'na'}">${!hasPrice ? 'Non disponibile' : status === 'estimated' ? '~' + eur(x.price) : eur(x.price)}</div>
               <div class="target-info">
                 Soglia: <strong>${eur(x.target)}</strong>
                 ${deltaHtml}
@@ -1117,7 +1117,7 @@
             </div>
 
             ${renderTrendLine(x)}
-            ${hasPrice && !confirmed ? `<p class="raw-note">${status === 'estimated' ? 'Stima con IVA 22%, spedizione esclusa.' : 'Prezzo non confermato per l’Italia: controlla su Amazon.'}</p>` : ''}
+            ${hasPrice && !confirmed ? `<p class="raw-note">${status === 'estimated' ? `Stima con IVA ${Number(x.vat_rate) || Math.round(((STORES[x.store]?.vat || 1.22) - 1) * 100)}%, spedizione esclusa.` : 'Prezzo rilevato senza conferma consegna IT: verifica su Amazon.'}</p>` : ''}
 
             <div class="badges">
               ${x.alert ? '<span class="badge ok">★ Offerta valida</span>' : ''}

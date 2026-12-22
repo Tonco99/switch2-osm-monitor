@@ -1,3 +1,4 @@
+import html as html_lib
 import json
 import os
 import random
@@ -110,8 +111,8 @@ BOT_BLOCK_MARKERS = (
 THROTTLE_STATUS_CODES = {202, 429, 503}
 
 USED_TITLE_RE = re.compile(
-    r" (usato|usata|ricondizionat\w*|renewed|refurbished|reconditionn\w*|d'occasion|"
-    r"gebraucht\w*|generalüberholt\w*|reacondicionad\w*|segunda mano|seconda mano|seconde main) ",
+    r"\b(usato|usata|ricondizionat\w*|renewed|refurbished|reconditionn\w*|d'occasion|"
+    r"gebraucht\w*|generalüberholt\w*|reacondicionad\w*|segunda mano|seconda mano|seconde main)\b",
     re.IGNORECASE,
 )
 
@@ -161,16 +162,46 @@ def _generate_csm_hit() -> str:
 
 
 def _new_session():
+    proxy = os.environ.get("AMAZON_PROXY_URL", "").strip()
+    proxies = {"http": proxy, "https": proxy} if proxy else None
     if HAS_CURL_CFFI:
-        return http_client.Session(impersonate="chrome")
-    return requests.Session()
+        sess = http_client.Session(impersonate="chrome")
+    else:
+        sess = requests.Session()
+    if proxies:
+        sess.proxies.update(proxies)
+    return sess
+
+
+def _extract_glow_csrf(html_text: str) -> str | None:
+    if not html_text:
+        return None
+    decoded = html_lib.unescape(html_text)
+    csrf_match = re.search(
+        r"""anti-csrftoken-a2z["']?\s*(?:value=|content=|:)\s*["']([^"']+)["']""",
+        decoded,
+    )
+    return csrf_match.group(1) if csrf_match else None
+
+
+def _fetch_glow_modal_csrf(sess, domain: str) -> str | None:
+    modal_url = (
+        f"https://www.{domain}/gp/glow/get-address-selections.html"
+        "?deviceType=desktop&pageType=Gateway&storeContext=NoStoreName&actionSource=desktop-modal"
+    )
+    headers = {
+        "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
+        "X-Requested-With": "XMLHttpRequest",
+        "Referer": f"https://www.{domain}/",
+    }
+    resp = sess.get(modal_url, headers=headers, timeout=12)
+    if resp.status_code != 200 or is_bot_blocked(resp.text):
+        return None
+    return _extract_glow_csrf(resp.text)
 
 
 def _post_glow_address(sess, domain: str, html_text: str, payload: dict) -> bool:
-    csrf_match = re.search(
-        r"""anti-csrftoken-a2z["']?\s*(?:value=|content=|:)\s*["']([^"']+)["']""",
-        html_text,
-    )
+    token = _extract_glow_csrf(html_text) or _fetch_glow_modal_csrf(sess, domain)
     ajax_headers = {
         "Accept": "application/json, text/javascript, */*; q=0.01",
         "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
@@ -178,8 +209,8 @@ def _post_glow_address(sess, domain: str, html_text: str, payload: dict) -> bool
         "Origin": f"https://www.{domain}",
         "Referer": f"https://www.{domain}/",
     }
-    if csrf_match:
-        ajax_headers["anti-csrftoken-a2z"] = csrf_match.group(1)
+    if token:
+        ajax_headers["anti-csrftoken-a2z"] = token
 
     resp = sess.post(
         f"https://www.{domain}/portal-migration/hz/glow/address-change?actionSource=glow",
@@ -244,7 +275,7 @@ def create_italian_shipping_session(
         if is_italian_delivery(home_soup):
             return sess, True
 
-        time.sleep(random.uniform(1.5, 3.0))
+        time.sleep(random.uniform(1.0, 2.2))
         payload = domestic_it_payload if store_code.upper() == "IT" else country_payload
         confirmed_italy = _post_glow_address(sess, domain, home.text, payload)
     except Exception:
@@ -270,9 +301,19 @@ def is_us_vat_excluded(html: str) -> bool:
     return any(m in low for m in US_EXPORT_MARKERS)
 
 
-def has_explicit_vat_excluded(html: str) -> bool:
-    """True se la pagina dichiara esplicitamente un prezzo IVA esclusa / Hors TVA / Import Fees Deposit."""
-    low = html.lower()
+def has_explicit_vat_excluded(html_or_soup) -> bool:
+    """True se il box prezzo dichiara esplicitamente IVA esclusa / Hors TVA / Import Fees Deposit."""
+    if isinstance(html_or_soup, BeautifulSoup):
+        nodes = html_or_soup.select(
+            "#corePriceDisplay_desktop_feature_div, #corePrice_feature_div, #taxInclusiveMessage"
+        )
+        if not nodes:
+            return False
+        low = " ".join(n.get_text(" ", strip=True) for n in nodes).lower()
+        return any(m in low for m in VAT_EXCLUDED_MARKERS)
+    if "<" in str(html_or_soup):
+        return has_explicit_vat_excluded(BeautifulSoup(str(html_or_soup), "html.parser"))
+    low = str(html_or_soup).lower()
     return any(m in low for m in VAT_EXCLUDED_MARKERS)
 
 

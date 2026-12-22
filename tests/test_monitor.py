@@ -170,16 +170,34 @@ class MonitorTest(unittest.TestCase):
         self.assertIn("Uso:", bad)
         self.assertNotIn("kart", cfg["products"][0]["soglie"])
 
-    def test_us_export_price_is_estimated_with_italian_vat(self):
-        for store in ("IT", "FR", "DE", "ES"):
+    def test_us_export_price_is_estimated_with_store_country_vat(self):
+        expected = {
+            "IT": (449.98, 22),
+            "FR": (442.61, 20),
+            "DE": (438.92, 19),
+            "ES": (446.30, 21),
+        }
+        for store, (exp_price, exp_vat) in expected.items():
             res = self._run_check(
                 geo="<div id=glow-ingress-block>Deliver to United States</div>",
                 price='<span class="a-price"><span class=a-offscreen>368,84 €</span></span>',
                 store=store,
             )
-            self.assertEqual(res["price"], 449.98)
+            self.assertEqual(res["price"], exp_price)
+            self.assertEqual(res["vat_rate"], exp_vat)
             self.assertEqual(res["price_status"], "estimated")
             self.assertFalse(res["verified"])
+
+    def test_retail_gross_price_with_us_geo_is_not_inflated_by_vat(self):
+        res = self._run_check(
+            geo="<div id=glow-ingress-block>Deliver to United States</div>",
+            price='<span class="a-price"><span class=a-offscreen>514,99 €</span></span>',
+            details="<div id=ab-banner>Prezzi IVA esclusa per Amazon Business</div>",
+            store="IT",
+        )
+        self.assertEqual(res["price"], 514.99)
+        self.assertEqual(res["price_status"], "unconfirmed")
+        self.assertFalse(res["alert"])
 
     def test_unknown_destination_never_alerts(self):
         res = self._run_check(geo="<div id=glow-ingress-block>Deliver to New York 10001</div>")
@@ -197,7 +215,7 @@ class MonitorTest(unittest.TestCase):
             self.assertEqual(res["price_status"], "unconfirmed")
             self.assertFalse(res["alert"])
 
-    def test_explicit_ht_price_is_estimated(self):
+    def test_explicit_ht_price_is_estimated_with_fr_vat(self):
         res = self._run_check(
             geo="<div id=glow-ingress-block>Livrer en Italie</div>",
             price='<span class="a-price"><span class=a-offscreen>399,99 €</span></span>',
@@ -205,7 +223,15 @@ class MonitorTest(unittest.TestCase):
             store="FR",
         )
         self.assertEqual(res["price_status"], "estimated")
-        self.assertEqual(res["price"], 487.99)
+        self.assertEqual(res["vat_rate"], 20)
+        self.assertEqual(res["price"], 479.99)
+
+    def test_glow_html_entity_csrf_and_used_title_boundaries(self):
+        html_encoded = 'data-a-modal="{&quot;ajaxHeaders&quot;:{&quot;anti-csrftoken-a2z&quot;:&quot;tok123&quot;}}"'
+        self.assertEqual(m.c._extract_glow_csrf(html_encoded), "tok123")
+        self.assertIsNotNone(m.c.USED_TITLE_RE.search("Usato - Nintendo Switch 2"))
+        self.assertIsNotNone(m.c.USED_TITLE_RE.search("Nintendo Switch 2 (Renewed)"))
+        self.assertIsNone(m.c.USED_TITLE_RE.search("Nintendo Switch 2 Console"))
 
     def test_dynamic_rule_commands_and_evaluation(self):
         cfg = {"products": [copy.deepcopy(PS5_PRODUCT)]}

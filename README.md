@@ -8,7 +8,7 @@ Monitoraggio automatico dei prezzi su **Amazon Italia, Francia, Germania e Spagn
 
 * **Controllo automatico ogni ora:** il sistema verifica disponibilità, venditore e prezzo dei prodotti monitorati sui quattro negozi europei.
 * **Comandi Telegram reattivi:** ogni comando inviato in chat attiva subito l'elaborazione ed esegue l'operazione entro pochi secondi.
-* **Notifiche mirate su Telegram:** ricevi un avviso solo quando un prodotto nuovo scende sotto la soglia impostata e rispetta i filtri attivi (evitando doppioni sullo stesso articolo finché il prezzo non scende di almeno altri 5 €).
+* **Notifiche mirate su Telegram:** ricevi un avviso solo quando un prodotto nuovo scende sotto la soglia impostata e rispetta i filtri attivi (riavvisando solo se l'articolo torna disponibile o risale prima sopra soglia).
 * **Dashboard web e app smartphone:** la pagina web mostra sempre tutti i prezzi rilevati (anche quelli sopra soglia o con consegna da verificare), il confronto con il tuo obiettivo e lo storico prezzi Keepa a 90 giorni.
   * **Su Android (Chrome):** apri la pagina web → menu `⋮` → **Installa app** (o *Aggiungi a schermata Home*).
   * **Su iPhone (Safari):** apri la pagina web → icona **Condividi** → **Aggiungi alla schermata Home**.
@@ -42,7 +42,7 @@ Sintassi: `/soglia ID [variante] solo [bundle]`
 
 ### 3. Gestire prodotti, negozi e codici ASIN
 
-* **Aggiungere un nuovo prodotto** (massimo 3 contemporaneamente):
+* **Aggiungere un nuovo prodotto**:
   * `/aggiungi Steam Deck OLED | 520 | 550`
 * **Sospendere, riattivare o eliminare:**
   * `/pausa ps5` — Mette in pausa il monitoraggio senza perdere le impostazioni.
@@ -86,5 +86,5 @@ Con `/regola` puoi filtrare qualsiasi caratteristica presente nella scheda tecni
 ## Informazioni utili
 
 * **Cosa significa "Offerta valida" vs "Da verificare":** *Offerta valida* indica un prodotto nuovo, venduto secondo i tuoi filtri e con consegna italiana confermata. Se un'inserzione mostra *Consegna IT da verificare*, resta comunque consultabile sul sito così puoi controllarla manualmente.
-* **Prezzi export USA senza IVA:** se una pagina Amazon mostra un listino netto extra-UE privo di IVA locale, il bot blocca automaticamente la notifica e segnala sul sito il prezzo stimato comprensivo di IVA.
+* **Prezzi export USA senza IVA:** se una pagina Amazon mostra un listino netto extra-UE privo di IVA locale, il bot blocca automaticamente la notifica e segnala sul sito il prezzo stimato comprensivo dell'aliquota IVA del singolo paese.
 * **Verifica finale:** prima di completare l'acquisto, controlla sempre descrizione, venditore e codice modello direttamente sulla pagina Amazon collegata.

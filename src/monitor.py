@@ -312,7 +312,8 @@ def format_offer_html(x: dict, p: dict | None = None) -> str:
     price_str = f"{price:.2f} €" if isinstance(price, (int, float)) else "n.d."
     target_str = f"{target:.2f} €" if isinstance(target, (int, float)) else "n.d."
     if x.get("price_status") == "estimated":
-        price_str = f"~{price_str} (stima IVA 22%)"
+        vat_pct = x.get("vat_rate") or 22
+        price_str = f"~{price_str} (stima IVA {vat_pct}%)"
     price_line = f"💰 <b>{price_str}</b>"
     if isinstance(price, (int, float)) and isinstance(target, (int, float)) and target > 0:
         diff = target - price
@@ -609,7 +610,7 @@ def read_commands(cfg: dict, state: dict, data: dict) -> bool:
     cmd_text = os.environ.get("TELEGRAM_COMMAND_TEXT", "").strip()
     if cmd_text:
         cmd_chat = os.environ.get("TELEGRAM_COMMAND_CHAT_ID", "").strip()
-        if cmd_chat and cmd_chat not in chats:
+        if not cmd_chat or cmd_chat not in chats:
             return False
         upd_raw = os.environ.get("TELEGRAM_UPDATE_ID", "").strip()
         processed = list(data.get("processed_updates") or [])
@@ -672,14 +673,17 @@ def parse_price_text(text: str) -> float | None:
 
 
 def price_with_status(soup, html: str, price: float | None, store_vat: float = 1.22):
-    """Ritorna (prezzo, stato, netto): 'confirmed', 'estimated' (netto + IVA 22%) o 'unconfirmed'."""
+    """Ritorna (prezzo, stato, netto): 'confirmed', 'estimated' (netto + IVA paese) o 'unconfirmed'."""
     if price is None:
         return None, "unconfirmed", None
     italy = c.is_italian_delivery(soup)
-    if c.has_explicit_vat_excluded(html) or (not italy and c.is_us_vat_excluded(html)):
-        return round(price * 1.22, 2), "estimated", price
+    looks_retail_gross = round(price % 1, 2) in RETAIL_CENTS
+    explicit_net = c.has_explicit_vat_excluded(soup)
+    us_net = not italy and c.is_us_vat_excluded(html) and not looks_retail_gross
+    if explicit_net or us_net:
+        return round(price * store_vat, 2), "estimated", price
     # sospetto netto anche con consegna in Italia: non si mostra come certo
-    suspicious = round(price % 1, 2) not in RETAIL_CENTS and round(price * store_vat % 1, 2) in RETAIL_CENTS
+    suspicious = not looks_retail_gross and round(price * store_vat % 1, 2) in RETAIL_CENTS
     return price, "confirmed" if italy and not suspicious else "unconfirmed", None
 
 
@@ -873,7 +877,7 @@ def check(
         "price_status": price_status,
         "net_price": net_price,
         "vat_excluded": vat_excluded,
-        "vat_rate": 22 if vat_excluded else round((vat_mult - 1) * 100),
+        "vat_rate": round((vat_mult - 1) * 100),
         "target": target,
         "variant": variant,
         "bundle": bundle,
@@ -1093,7 +1097,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
                         time.sleep(random.uniform(2, 4))
                         continue
 
-                    global_blocked = 0
+                    global_blocked = max(0, global_blocked - 1)
                     read += 1
                     _update_item_history(res, prev_item)
                     items.append(res)
@@ -1262,7 +1266,9 @@ def main() -> None:
     data = load(DATA, {})
     if "products" not in data:
         data = {}
+    prev_updates = list(data.get("processed_updates") or [])
     cfg_changed = read_commands(cfg, state, data)
+    updates_changed = list(data.get("processed_updates") or []) != prev_updates
     if cfg_changed:
         save(PRODUCTS, cfg)
 
@@ -1278,7 +1284,7 @@ def main() -> None:
     if should_scan:
         scan(cfg, state, data)
         save(DATA, data)
-    elif cfg_changed:
+    elif cfg_changed or updates_changed:
         save(DATA, data)
     save(STATE, state)
 
