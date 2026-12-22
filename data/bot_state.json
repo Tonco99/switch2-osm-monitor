@@ -5,7 +5,7 @@
   "switch_FR_B0HKWTR3W4": 468.9,
   "switch_FR_B0HNPC5QQ3": 399.99
  },
- "last_scan": 1797966360.970897,
+ "last_scan": 1797967835.484906,
  "force": false,
  "missing_counts": {
   "ps5_B0CQMPN7DY": 3,
@@ -17,10 +17,10 @@
   "switch_FR": 0,
   "switch_DE": 0,
   "switch_ES": 0,
-  "ps5_FR": 1
+  "ps5_FR": 0
  },
  "discover": null,
- "last_update_id": 332101303,
+ "last_update_id": 332101307,
  "prev_prices": {
   "switch_IT_B0HCPTNRZJ": 394.26,
   "switch_IT_B0HKWTR3W4": 505.9,
@@ -55,6 +55,6 @@
   "switch_FR_B0HGY45BBX": null,
   "ps5_FR_B0CQMPN7DY": null
  },
- "store_rot": 1,
- "prod_rot": 1
+ "store_rot": 2,
+ "prod_rot": 0
 }
