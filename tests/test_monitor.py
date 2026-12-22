@@ -215,6 +215,22 @@ class MonitorTest(unittest.TestCase):
         self.assertTrue(m.is_net_eu_price(399.99, False, "FR", keepa_amazon=479.99))
         self.assertFalse(m.is_net_eu_price(399.99, False, "FR", keepa_amazon=399.99))
 
+    def test_es_net_prices_caught_even_with_template_iva_incluido(self):
+        prod_es = copy.deepcopy(PRODUCT)
+        prod_es["stores"] = ["ES"]
+        for raw_p, gross_es in (("362,81 €", 439.0), ("429,67 €", 519.9), ("449,42 €", 543.8)):
+            res = self._run_check(
+                geo="<div id=glow-ingress-block>Enviar a Italia</div>",
+                price=f'<span class="a-price"><span class=a-offscreen>{raw_p}</span></span>',
+                details="<div>Los precios incluyen el IVA.</div>",
+                prod=prod_es,
+                store="ES",
+            )
+            self.assertTrue(res["vat_excluded"], f"Failed to detect ES net price {raw_p}")
+            self.assertEqual(res["vat_rate"], 21)
+            self.assertFalse(res["alert"])
+            self.assertAlmostEqual(round(res["price"] * 1.21, 2), gross_es)
+
     def test_dynamic_rule_commands_and_evaluation(self):
         cfg = {"products": [copy.deepcopy(PS5_PRODUCT)]}
         state = {}
