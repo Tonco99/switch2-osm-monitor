@@ -21,14 +21,21 @@ FMT = "%Y-%m-%d %H:%M UTC"
 OSM_RE = re.compile(
     r"batteria (sostituibile|rimovibile)|batterie rempla[cç]able|austauschbare[rmn]? akku|"
     r"bater[ií]a (reemplazable|extra[ií]ble)|replaceable battery|BEE-001\s?\(-01\)|"
-    r"(?:modello|model|eur|codice|code)\s+osm\b",
+    r"(?:modello|model|eur|codice|code)\s+osm\b|0045496337414|0045496337421|10019857|10019866",
     re.I,
 )
-BUNDLE_RE = re.compile(r"\+|bundle|pack|\bset\b|edizione", re.I)
+NON_OSM_RE = re.compile(
+    r"\b(?:0045496321444|10015151|(?:modello|model)\s+bee)\b",
+    re.I,
+)
+BUNDLE_RE = re.compile(
+    r"\+|bundle|pack|\bset\b|edizione|edition|mario kart|sports|zelda|pok[eé]mon|metroid|donkey kong",
+    re.I,
+)
 
 HELP = """/lista  /offerte  /scansiona
 /aggiungi Nome | soglia | soglia bundle
-/soglia ID solo bundle [digital]
+/soglia ID solo [bundle] [digital]
 /pausa ID  /riprendi ID  /rimuovi ID
 /escludi ID parola
 /negozi ID IT,FR,DE,ES
@@ -104,6 +111,8 @@ def command(text, cfg, state, data):
     cmd, args = cmd.split("@")[0].lower(), arg.split()
     products = cfg["products"]
 
+    if cmd in ("/aiuto", "/help"):
+        return HELP
     if cmd == "/lista":
         return (
             "\n".join(
@@ -138,6 +147,7 @@ def command(text, cfg, state, data):
         if not words or solo <= 0 or bundle <= 0:
             return "Nome o soglia non validi"
         pid = next(i for i in ("p1", "p2", "p3", "p4") if i not in [p["id"] for p in products])
+        is_switch = "switch" in words
         products.append(
             {
                 "id": pid,
@@ -147,6 +157,7 @@ def command(text, cfg, state, data):
                 "stores": list(STORES),
                 "soglie": {"base": [solo, bundle]},
                 "min": min(solo, bundle) / 2,
+                "battery": is_switch,
                 "asins": [],
             }
         )
@@ -165,15 +176,20 @@ def command(text, cfg, state, data):
         if value not in FILTERS.get(name, ()):
             return HELP
         p.setdefault("filters", {})[name] = value
+        if name == "batteria" and value == "on":
+            p["battery"] = True
         state["force"] = True
     elif cmd == "/soglia":
+        is_digital = args[-1].lower() == "digital"
+        nums = args[1:-1] if is_digital else args[1:]
         try:
-            values = [float(args[1]), float(args[2])]
+            solo = float(nums[0])
+            bundle = float(nums[1]) if len(nums) > 1 else solo
         except (IndexError, ValueError):
-            return "Uso: /soglia ID solo bundle [digital]"
-        if values[0] <= 0 or values[1] <= 0:
+            return "Uso: /soglia ID solo [bundle] [digital]"
+        if solo <= 0 or bundle <= 0:
             return "Soglie non valide"
-        p["soglie"]["digital" if args[-1].lower() == "digital" else "base"] = values
+        p["soglie"]["digital" if is_digital else "base"] = [solo, bundle]
         all_thresholds = [v for vals in p["soglie"].values() for v in vals]
         p["min"] = min(all_thresholds) / 2
     elif cmd == "/escludi" and len(args) > 1:
@@ -297,7 +313,7 @@ def check(sess, store, p, asin):
             "dichiarata"
             if OSM_RE.search(details)
             else "no"
-            if "BEE-" in details
+            if NON_OSM_RE.search(details)
             else "probabile"
             if asin in p["asins"]
             else "non verificata"
@@ -370,7 +386,6 @@ def scan(cfg, state, data):
             previous = [k[2] for k in old if k[:2] == (p["id"], store)]
             found = search(sess, domain, p)[:6] if blocked < 3 else []
             candidates = list(dict.fromkeys(p["asins"][:6] + found + previous))
-            # Ordina prima quelli controllati meno di recente per evitare starvation
             asins = sorted(
                 candidates,
                 key=lambda a: old.get((p["id"], store, a), {}).get("checked_at", ""),
@@ -412,12 +427,15 @@ def scan(cfg, state, data):
 
     now = datetime.now(timezone.utc)
     if state.get("summary", True):
-        rows = "\n".join(
-            f"{p['name']}: {sum(x['alert'] for x in items if x['product'] == p['id'])} offerte sotto soglia"
-            for p in active
-        )
+        if pages > 0 and read == 0:
+            summary_body = "Scansione bloccata dall'anti-bot Amazon (0 pagine lette)."
+        else:
+            summary_body = "\n".join(
+                f"{p['name']}: {sum(x['alert'] for x in items if x['product'] == p['id'])} offerte sotto soglia"
+                for p in active
+            )
         telegram(
-            f"Ricerca completata {now.strftime('%H:%M')} UTC\n{rows}\nPagine prodotto lette: {read} su {pages}",
+            f"Ricerca completata {now.strftime('%H:%M')} UTC\n{summary_body}\nPagine prodotto lette: {read} su {pages}",
             silent=True,
         )
     data.update(
