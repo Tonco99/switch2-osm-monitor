@@ -1,3 +1,4 @@
+import json
 import os
 import random
 import re
@@ -14,9 +15,9 @@ except ImportError:
     HAS_CURL_CFFI = False
 
 USER_AGENTS = [
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7_4) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15",
-    "Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0",
+    "Mozilla/5.0 (X11; Linux x86_64; rv:136.0) Gecko/20100101 Firefox/136.0",
 ]
 
 DEFAULT_STORE_LANGS = {
@@ -67,7 +68,13 @@ BOT_BLOCK_MARKERS = (
     "geben sie die zeichen ein",
     "introduzca los caracteres",
     "validatecaptcha",
+    "opfcaptcha",
+    "awswaf",
+    "challenge.js",
+    "gokuprops",
 )
+
+THROTTLE_STATUS_CODES = {202, 429, 503}
 
 USED_TITLE_RE = re.compile(
     r" (usato|usata|ricondizionat\w*|renewed|refurbished|reconditionn\w*|d'occasion|"
@@ -88,21 +95,36 @@ SOLD_BY_RE = re.compile(
 
 
 def is_bot_blocked(html: str) -> bool:
+    if not html:
+        return False
     low = html.lower()
     return any(marker in low for marker in BOT_BLOCK_MARKERS)
 
 
-def make_headers(domain: str, store_code: str = "IT", accept_language: str | None = None) -> dict:
+def make_headers(
+    domain: str,
+    store_code: str = "IT",
+    accept_language: str | None = None,
+    referer: str | None = None,
+) -> dict:
     lang = accept_language or DEFAULT_STORE_LANGS.get(store_code, DEFAULT_STORE_LANGS["IT"])
     headers = {
         "Accept-Language": lang,
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-        "Referer": f"https://www.{domain}/",
         "Upgrade-Insecure-Requests": "1",
     }
+    if referer:
+        headers["Referer"] = referer
     if not HAS_CURL_CFFI:
         headers["User-Agent"] = random.choice(USER_AGENTS)
     return headers
+
+
+def _generate_csm_hit() -> str:
+    chars = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789"
+    token = "".join(random.choice(chars) for _ in range(20))
+    ts = int(time.time() * 1000)
+    return f"tb:{token}+s-{token}|{ts}&t:{ts}&adb:adblk_no"
 
 
 def _new_session():
@@ -144,10 +166,11 @@ def _post_glow_address(sess, domain: str, html_text: str, payload: dict) -> bool
 def create_italian_shipping_session(
     store_code: str, domain: str, accept_language: str | None = None
 ):
-    """Configura una sessione HTTP con destinazione di consegna generica in Italia."""
+    """Configura una sessione HTTP con cookie di telemetria e destinazione di consegna in Italia."""
     sess = _new_session()
     sess.headers.update(make_headers(domain, store_code, accept_language))
     sess.cookies.set("i18n-prefs", "EUR", domain=f".{domain}")
+    sess.cookies.set("csm-hit", _generate_csm_hit(), domain=f".{domain}")
 
     confirmed_italy = False
     country_payload = {
@@ -162,16 +185,17 @@ def create_italian_shipping_session(
 
     try:
         home = sess.get(f"https://www.{domain}/", timeout=15)
-        if home.status_code != 200 or is_bot_blocked(home.text):
+        if home.status_code in THROTTLE_STATUS_CODES or is_bot_blocked(home.text):
+            return sess, False
+        if home.status_code != 200:
             return sess, False
 
-        confirmed_italy = _post_glow_address(sess, domain, home.text, country_payload)
+        home_soup = BeautifulSoup(home.text, "html.parser")
+        if is_italian_delivery(home_soup):
+            return sess, True
 
-        if not confirmed_italy:
-            time.sleep(1.0)
-            warm = sess.get(f"https://www.{domain}/gp/goldbox", timeout=15)
-            ref_html = warm.text if warm.status_code == 200 else home.text
-            confirmed_italy = _post_glow_address(sess, domain, ref_html, country_payload)
+        time.sleep(random.uniform(0.8, 1.6))
+        confirmed_italy = _post_glow_address(sess, domain, home.text, country_payload)
     except Exception:
         pass
 
@@ -270,6 +294,33 @@ def classify_seller(soup: BeautifulSoup, sold_by_amazon: bool, seller_text: str)
     return "fba" if shipper.lower().startswith("amazon") else "third"
 
 
+def extract_fallback_price(soup: BeautifulSoup, html: str) -> float | None:
+    """Estrazione di riserva quando il blocco prezzo principale non è renderizzato."""
+    meta_price = soup.select_one("meta[itemprop='price'][content], [data-asin-price]")
+    if meta_price:
+        raw = meta_price.get("content") or meta_price.get("data-asin-price") or ""
+        try:
+            val = float(str(raw).replace(",", "."))
+            if val > 0:
+                return round(val, 2)
+        except ValueError:
+            pass
+
+    for pat in (
+        r'"priceAmount"\s*:\s*(\d+(?:\.\d{1,2})?)',
+        r'"buyingPrice"\s*:\s*(\d+(?:\.\d{1,2})?)',
+    ):
+        m = re.search(pat, html)
+        if m:
+            try:
+                val = float(m.group(1))
+                if val > 0:
+                    return round(val, 2)
+            except ValueError:
+                pass
+    return None
+
+
 def fetch_keepa_prices(asins: list, keepa_id: int) -> dict:
     """Prezzi attuali dall'API ufficiale Keepa (serve il secret KEEPA_API_KEY)."""
     key = os.environ.get("KEEPA_API_KEY", "").strip()
@@ -293,14 +344,22 @@ def fetch_keepa_prices(asins: list, keepa_id: int) -> dict:
         return {}
 
 
-def fetch_html_with_retry(sess, url: str, retries: int = 2) -> str | None:
+def fetch_html_with_retry(
+    sess, url: str, retries: int = 2, referer: str | None = None
+) -> str | None:
+    """Scarica HTML gestendo 404 ('NOT_FOUND') senza retry e fermandosi subito su throttling WAF."""
+    req_headers = {"Referer": referer} if referer else None
     for attempt in range(retries):
         try:
-            r = sess.get(url, timeout=15)
-            if r.status_code == 200 and not is_bot_blocked(r.text):
+            r = sess.get(url, timeout=15, headers=req_headers) if req_headers else sess.get(url, timeout=15)
+            if r.status_code == 404:
+                return "NOT_FOUND"
+            if r.status_code in THROTTLE_STATUS_CODES or is_bot_blocked(r.text):
+                return None
+            if r.status_code == 200:
                 return r.text
         except Exception:
             pass
         if attempt < retries - 1:
-            time.sleep(1.5 * (attempt + 1))
+            time.sleep(2.0 * (attempt + 1))
     return None
