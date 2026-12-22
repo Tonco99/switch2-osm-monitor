@@ -19,19 +19,17 @@ USER_AGENTS = [
     "Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0",
 ]
 
-STORE_LANGS = {
+DEFAULT_STORE_LANGS = {
     "IT": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
     "FR": "fr-FR,fr;q=0.9,it;q=0.8,en;q=0.7",
     "DE": "de-DE,de;q=0.9,it;q=0.8,en;q=0.7",
     "ES": "es-ES,es;q=0.9,it;q=0.8,en;q=0.7",
 }
 
-EXCLUDE_TITLE_WORDS = [
+DEFAULT_EXCLUDE_WORDS = [
     "solo custodia",
     "custodia per",
     "cover per",
-    "copri levette",
-    "thumb grip",
     "pellicola per",
     "vetro temperato",
     "screen protector",
@@ -39,24 +37,9 @@ EXCLUDE_TITLE_WORDS = [
     "travel case",
     "hard case",
     "schutzhülle",
-    "docking station",
-    "charging dock",
-    "joy-con charging",
-    "alimentatore",
-    "caricatore",
-    "cavo hdmi",
-    "impugnatura",
-    "volante per",
-    "amiibo",
     "codice download",
-    "gioco venduto",
     "compatible with",
     "compatibile con",
-    "per nintendo switch",
-    "for switch 2",
-    "für switch 2",
-    "mic bundle",
-    "let's sing",
     "version ksa",
     "version jp",
     "hong kong",
@@ -93,7 +76,7 @@ USED_TITLE_RE = re.compile(
 )
 
 AMAZON_NAME_RE = re.compile(
-    r"^amazon(\.(it|fr|de|es))?( eu( s\.? ?[aà] ?r\.? ?l\.?)?)?\.?$",
+    r"^amazon(\.(it|fr|de|es|co\.uk|nl|pl|se|be))?( eu( s\.? ?[aà] ?r\.? ?l\.?)?)?\.?$",
     re.IGNORECASE,
 )
 
@@ -109,9 +92,10 @@ def is_bot_blocked(html: str) -> bool:
     return any(marker in low for marker in BOT_BLOCK_MARKERS)
 
 
-def make_headers(domain: str, store_code: str = "IT") -> dict:
+def make_headers(domain: str, store_code: str = "IT", accept_language: str | None = None) -> dict:
+    lang = accept_language or DEFAULT_STORE_LANGS.get(store_code, DEFAULT_STORE_LANGS["IT"])
     headers = {
-        "Accept-Language": STORE_LANGS.get(store_code, STORE_LANGS["IT"]),
+        "Accept-Language": lang,
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
         "Referer": f"https://www.{domain}/",
         "Upgrade-Insecure-Requests": "1",
@@ -157,10 +141,12 @@ def _post_glow_address(sess, domain: str, html_text: str, payload: dict) -> bool
     )
 
 
-def create_italian_shipping_session(store_code: str, domain: str):
+def create_italian_shipping_session(
+    store_code: str, domain: str, accept_language: str | None = None
+):
     """Configura una sessione HTTP con destinazione di consegna generica in Italia."""
     sess = _new_session()
-    sess.headers.update(make_headers(domain, store_code))
+    sess.headers.update(make_headers(domain, store_code, accept_language))
     sess.cookies.set("i18n-prefs", "EUR", domain=f".{domain}")
 
     confirmed_italy = False
