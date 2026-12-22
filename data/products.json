@@ -1,9 +1,9 @@
 {
  "settings": {
-  "max_products": 5,
+  "max_products": 0,
   "max_asins": 8,
-  "dead_scan_limit": 15,
-  "price_drop_step": 5
+  "max_pages_per_run": 32,
+  "dead_scan_limit": 15
  },
  "stores": {
   "IT": {
@@ -83,7 +83,7 @@
    "metroid",
    "donkey kong"
   ],
-  "help": "/lista  /offerte  /stato  /scansiona\n/scopri ID (cerca nuovi ASIN)\n/aggiungi Nome | soglia | soglia bundle\n/soglia ID [variante] solo [bundle] | variante del\n/min ID valore|auto\n/regola ID nome +kw1,kw2 | -kw3 | on|tag|off|del | trust|notrust\n/pausa ID  /riprendi ID  /rimuovi ID\n/includi ID kw1,kw2  /escludi ID parola\n/negozi ID IT,FR,DE,ES\n/segui ID ASIN\n/riepilogo on|off\nFiltri:\n/filtro ID venditore amazon|fba|tutti\n/filtro ID formato console|bundle|tutti\n/filtro ID verificati on|off\n/filtro ID <regola> on|tag|off"
+  "help": "/lista  /info ID  /offerte  /stato\n/scansiona  /scopri ID  /syncmenu\n/aggiungi Nome | soglia | soglia bundle\n/soglia ID [variante] solo [bundle] | variante del\n/min ID valore|auto\n/regola ID nome +kw1,kw2 | -kw3 | on|tag|off|del | trust|notrust\n/pausa ID  /riprendi ID  /rimuovi ID\n/includi ID kw1,kw2  /escludi ID kw1,kw2\n/negozi ID IT,FR,DE,ES\n/segui ID ASIN  /ignora ID ASIN\n/riepilogo on|off\nFiltri:\n/filtro ID venditore amazon|fba|tutti\n/filtro ID formato console|bundle|tutti\n/filtro ID verificati on|off\n/filtro ID <regola> on|tag|off"
  },
  "products": [
   {
@@ -175,7 +175,8 @@
     "B0HKZK1HF5",
     "B0HNPC5QQ3",
     "B0HK2C5R1M"
-   ]
+   ],
+   "ignored_asins": []
   },
   {
    "id": "ps5",
@@ -210,7 +211,8 @@
     "laufwerk",
     "unidad de disco",
     "ps4",
-    "hdd,graugear"
+    "hdd",
+    "graugear"
    ],
    "stores": [
     "IT",
@@ -220,12 +222,12 @@
    ],
    "soglie": {
     "base": [
-     1299,
-     1299
+     500,
+     540
     ],
     "digital": [
-     529,
-     549
+     450,
+     480
     ]
    },
    "labels": {
@@ -235,6 +237,9 @@
    "regole": {},
    "asins": [
     "B0CQMPN7DY"
+   ],
+   "ignored_asins": [
+    "B0BSLTXBPP"
    ]
   }
  ]
