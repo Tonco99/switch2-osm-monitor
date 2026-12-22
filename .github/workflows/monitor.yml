@@ -1,39 +1,45 @@
 name: Monitor prezzi
+
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: "17 * * * *"
   workflow_dispatch:
-permissions: {}
+  repository_dispatch:
+    types: [telegram_command]
+
+permissions:
+  contents: write
+
 concurrency:
-  group: price-monitor
+  group: monitor-prezzi
   cancel-in-progress: false
+
 jobs:
-  monitor:
+  run:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: write
-    env:
-      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
+          cache: pip
+
       - run: pip install -r requirements.txt
-      - run: python src/monitor.py
+
+      - name: Esegui monitor
         env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           KEEPA_API_KEY: ${{ secrets.KEEPA_API_KEY }}
-      - name: Salva
+          TELEGRAM_COMMAND_TEXT: ${{ github.event.client_payload.text }}
+          TELEGRAM_COMMAND_CHAT_ID: ${{ github.event.client_payload.chat_id }}
+        run: python src/monitor.py
+
+      - name: Salva dati
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          for f in data/products.json data/bot_state.json docs/data.json; do [ -f $f ] && git add $f; done
-          git diff --staged --quiet || git commit -m "Aggiorna dati"
-          git pull --rebase --autostash
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ docs/
+          git diff --cached --quiet || git commit -m "Aggiorna monitor prezzi"
           git push
-      - name: Avvisa errore
-        if: failure()
-        run: |
-          curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" -d chat_id="$TELEGRAM_CHAT_ID" --data-urlencode "text=Ricerca fallita: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
