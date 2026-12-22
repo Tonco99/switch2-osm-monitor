@@ -17,6 +17,8 @@ STORES = {
 }
 PRODUCTS, STATE, DATA = "data/products.json", "data/bot_state.json", "docs/data.json"
 FMT = "%Y-%m-%d %H:%M UTC"
+MAX_ASINS = 8
+DEAD_SCAN_LIMIT = 15
 
 OSM_RE = re.compile(
     r"batteria (sostituibile|rimovibile)|batterie rempla[cç]able|austauschbare[rmn]? akku|"
@@ -39,6 +41,7 @@ BUNDLE_RE = re.compile(
 RETAIL_CENTS = (0.0, 0.9, 0.95, 0.99)
 
 HELP = """/lista  /offerte  /scansiona
+/scopri ID (cerca nuovi ASIN)
 /aggiungi Nome | soglia | soglia bundle
 /soglia ID solo [bundle] [digital]
 /pausa ID  /riprendi ID  /rimuovi ID
@@ -122,6 +125,7 @@ def command(text, cfg, state, data):
         return (
             "\n".join(
                 f"{p['id']}: {p['name']} | {p['soglie']} | {','.join(p['stores'])} | "
+                f"ASIN ({len(p.get('asins', []))}/{MAX_ASINS}): {','.join(p.get('asins', [])) or '-'} | "
                 f"{', '.join(f'{k}={v}' for k, v in filters(p).items())}"
                 f"{' (in pausa)' if p.get('paused') else ''}"
                 for p in products
@@ -176,6 +180,10 @@ def command(text, cfg, state, data):
         products.remove(p)
     elif cmd in ("/pausa", "/riprendi"):
         p["paused"] = cmd == "/pausa"
+    elif cmd == "/scopri":
+        state["discover"] = p["id"]
+        state["force"] = True
+        return f"Ricerca nuovi ASIN avviata per {p['id']} ({p['name']})"
     elif cmd == "/filtro":
         name, value = (args[1].lower(), args[2].lower()) if len(args) > 2 else ("", "")
         if value not in FILTERS.get(name, ()):
@@ -205,7 +213,8 @@ def command(text, cfg, state, data):
             return "Negozi validi: IT,FR,DE,ES"
         p["stores"] = chosen
     elif cmd == "/segui" and len(args) > 1 and re.fullmatch(r"[A-Z0-9]{10}", args[1].upper()):
-        p["asins"] = (p["asins"] + [args[1].upper()])[-8:]
+        asin = args[1].upper()
+        p["asins"] = list(dict.fromkeys(p.get("asins", []) + [asin]))[-MAX_ASINS:]
     else:
         return HELP
     return f"Salvato: {p['id']} {p['name']}"
@@ -285,8 +294,17 @@ def price_of(soup):
     return None
 
 
-def search(sess, domain, p):
-    html = c.fetch_html_with_retry(sess, f"https://www.{domain}/s?k={quote_plus(p['name'])}")
+def discovery_queries(p) -> list[str]:
+    base = p["name"]
+    inc = " ".join(p.get("include", [])).lower()
+    if "playstation" in inc and "5" in inc:
+        return [base, "PlayStation 5 Slim", "PlayStation 5 Digital Edition", "PlayStation 5 Pro"]
+    return [base]
+
+
+def search(sess, domain, p, query: str | None = None):
+    q = query or p["name"]
+    html = c.fetch_html_with_retry(sess, f"https://www.{domain}/s?k={quote_plus(q)}")
     found = []
     for el in BeautifulSoup(html or "", "html.parser").select("[data-component-type='s-search-result']"):
         h = el.select_one("h2")
@@ -392,10 +410,20 @@ def age_hours(x):
     return (datetime.now(timezone.utc) - seen).total_seconds() / 3600
 
 
+def _is_valid_asin_item(item: dict) -> bool:
+    return (
+        item.get("condition") != "used"
+        and (item.get("price") is not None or item.get("seller_type") in ("amazon", "fba"))
+    )
+
+
 def scan(cfg, state, data):
     old = {(x["product"], x["store"], x["asin"]): x for x in data.get("items", [])}
+    missing_counts = state.setdefault("missing_counts", {})
+    force_discover_pid = state.get("discover")
     items, pages, read = [], 0, 0
     active = [p for p in cfg["products"] if not p.get("paused")]
+    discovered_notes = []
 
     for store, (domain, keepa_id, _) in STORES.items():
         wanted = [p for p in active if store in p["stores"]]
@@ -404,9 +432,19 @@ def scan(cfg, state, data):
         sess, _ = c.create_italian_shipping_session(store, domain)
         blocked = 0
         for p in wanted:
+            saved_asins = p.setdefault("asins", [])
+            needs_discovery = len(saved_asins) < MAX_ASINS or force_discover_pid == p["id"]
             previous = [k[2] for k in old if k[:2] == (p["id"], store)]
-            found = search(sess, domain, p)[:6] if blocked < 3 else []
-            candidates = list(dict.fromkeys(p["asins"][:6] + found + previous))
+
+            found = []
+            if needs_discovery and blocked < 3:
+                queries = discovery_queries(p)
+                q_idx = state.setdefault("query_idx", {}).get(f"{p['id']}_{store}", 0)
+                chosen_query = queries[q_idx % len(queries)]
+                state["query_idx"][f"{p['id']}_{store}"] = (q_idx + 1) % len(queries)
+                found = search(sess, domain, p, chosen_query)[:6]
+
+            candidates = list(dict.fromkeys(saved_asins[:MAX_ASINS] + found + previous))
             asins = sorted(
                 candidates,
                 key=lambda a: old.get((p["id"], store, a), {}).get("checked_at", ""),
@@ -422,6 +460,13 @@ def scan(cfg, state, data):
                     time.sleep(random.uniform(4, 7))
                 if item:
                     items.append(item)
+                    if (
+                        asin not in p["asins"]
+                        and len(p["asins"]) < MAX_ASINS
+                        and _is_valid_asin_item(item)
+                    ):
+                        p["asins"].append(asin)
+                        discovered_notes.append(f"{p['id']}: +{asin} ({item['title'][:45]})")
                 elif item is None:
                     x = old.get((p["id"], store, asin))
                     if x and age_hours(x) <= 24:
@@ -431,6 +476,24 @@ def scan(cfg, state, data):
         for x in items:
             if x["store"] == store and x["asin"] in keepa:
                 x["keepa"] = keepa[x["asin"]]
+
+    # Aggiorna contatori assenza e ruota eventuali ASIN morti da troppi giri consecutivi
+    for p in active:
+        live_items = [x for x in items if x["product"] == p["id"] and not x["stale"]]
+        if not live_items:
+            continue
+        for asin in list(p.get("asins", [])):
+            asin_checks = [x for x in live_items if x["asin"] == asin]
+            if not asin_checks:
+                continue
+            mkey = f"{p['id']}_{asin}"
+            if any(x["price"] is not None or x["seller_type"] != "unknown" for x in asin_checks):
+                missing_counts.pop(mkey, None)
+            else:
+                missing_counts[mkey] = missing_counts.get(mkey, 0) + 1
+                if missing_counts[mkey] >= DEAD_SCAN_LIMIT:
+                    p["asins"].remove(asin)
+                    missing_counts.pop(mkey, None)
 
     alerted = state.setdefault("alerted", {})
     for x in items:
@@ -452,9 +515,12 @@ def scan(cfg, state, data):
             summary_body = "Scansione bloccata dall'anti-bot Amazon (0 pagine lette)."
         else:
             summary_body = "\n".join(
-                f"{p['name']}: {sum(x['alert'] for x in items if x['product'] == p['id'])} offerte sotto soglia"
+                f"{p['name']}: {sum(x['alert'] for x in items if x['product'] == p['id'])} offerte sotto soglia "
+                f"(ASIN salvati: {len(p.get('asins', []))}/{MAX_ASINS})"
                 for p in active
             )
+            if discovered_notes:
+                summary_body += "\nNuovi ASIN salvati:\n" + "\n".join(discovered_notes[:5])
         telegram(
             f"Ricerca completata {now.strftime('%H:%M')} UTC\n{summary_body}\nPagine prodotto lette: {read} su {pages}",
             silent=True,
@@ -466,7 +532,7 @@ def scan(cfg, state, data):
         items=items,
         products=[{"id": p["id"], "name": p["name"]} for p in cfg["products"]],
     )
-    state.update(last_scan=now.timestamp(), force=False)
+    state.update(last_scan=now.timestamp(), force=False, discover=None)
 
 
 def main():
@@ -482,6 +548,7 @@ def main():
         or time.time() - state.get("last_scan", 0) > 55 * 60
     ):
         scan(cfg, state, data)
+        save(PRODUCTS, cfg)
         save(DATA, data)
     save(STATE, state)
 
