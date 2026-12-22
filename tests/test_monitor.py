@@ -16,16 +16,20 @@ PAGE = (
 )
 PRODUCT = {
     "id": "switch",
+    "name": "Nintendo Switch 2",
     "include": ["switch 2"],
     "exclude": [],
+    "stores": ["IT"],
     "soglie": {"base": [450, 470]},
     "battery": True,
     "asins": ["B0HCPTNRZJ"],
 }
 PS5_PRODUCT = {
     "id": "ps5",
+    "name": "PlayStation 5 console",
     "include": ["playstation", "5"],
     "exclude": ["disc drive"],
+    "stores": ["IT"],
     "soglie": {"base": [579, 599], "digital": [529, 549]},
     "asins": [],
 }
@@ -34,9 +38,17 @@ PS5_PRODUCT = {
 class MonitorTest(unittest.TestCase):
     def setUp(self):
         self._orig_fetch = m.c.fetch_html_with_retry
+        self._orig_sess = m.c.create_italian_shipping_session
+        self._orig_keepa = m.c.fetch_keepa_prices
+        self._orig_tg = m.telegram
+        self._orig_sleep = m.time.sleep
 
     def tearDown(self):
         m.c.fetch_html_with_retry = self._orig_fetch
+        m.c.create_italian_shipping_session = self._orig_sess
+        m.c.fetch_keepa_prices = self._orig_keepa
+        m.telegram = self._orig_tg
+        m.time.sleep = self._orig_sleep
 
     def _run_check(
         self,
@@ -94,6 +106,43 @@ class MonitorTest(unittest.TestCase):
         self.assertFalse(res["bundle"])
         self.assertEqual(res["target"], 529)
         self.assertTrue(res["alert"])
+
+    def test_auto_discovery_saves_valid_ps5_asin_to_config(self):
+        cfg = {"products": [copy.deepcopy(PS5_PRODUCT)]}
+        state = {"summary": False}
+        data = {}
+
+        search_html = '''
+        <div data-component-type="s-search-result" data-asin="B0CLTBHXWQ">
+            <h2>PlayStation 5 Console Slim</h2>
+            <span class="a-price"><span class="a-offscreen">549,99 €</span></span>
+        </div>
+        '''
+        product_html = PAGE.format(
+            title="PlayStation 5 Console Slim",
+            geo="<div id=glow-ingress-block>Italia</div>",
+            price='<span class="a-price"><span class=a-offscreen>549,99 €</span></span>',
+            details="",
+            seller="<a id=sellerProfileTriggerId>Amazon</a>",
+            buybox="<input id=add-to-cart-button>",
+        )
+
+        m.c.create_italian_shipping_session = lambda store, domain: (None, True)
+        m.c.fetch_html_with_retry = lambda s, u: search_html if "/s?" in u else product_html
+        m.c.fetch_keepa_prices = lambda asins, kid: {}
+        m.telegram = lambda text, silent=False: True
+        m.time.sleep = lambda sec: None
+
+        m.scan(cfg, state, data)
+        self.assertIn("B0CLTBHXWQ", cfg["products"][0]["asins"])
+
+    def test_scopri_command_sets_discover_flag(self):
+        cfg = {"products": [copy.deepcopy(PS5_PRODUCT)]}
+        state = {}
+        reply = m.command("/scopri ps5", cfg, state, {})
+        self.assertEqual(state.get("discover"), "ps5")
+        self.assertTrue(state.get("force"))
+        self.assertIn("ps5", reply)
 
     def test_bee_001_model_does_not_mark_battery_as_no(self):
         res = self._run_check(
