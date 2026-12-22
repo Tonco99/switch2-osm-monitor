@@ -25,12 +25,12 @@ Cerca fino a 3 prodotti su Amazon IT, FR, DE, ES. Si configura dal bot; il sito 
 ## Da sapere
 - Il bot risponde quando gira il workflow: ogni 5 minuti sulla carta, ma GitHub può ritardare molto.
 - Batteria Switch 2: dichiarata, probabile (ASIN in lista), no, non verificata. Fa fede solo la scatola (codice OSM, seriale HLE).
-- "Da verificare": consegna in Italia, condizione o venditore non confermati.
+- "Consegna IT da verificare": il prezzo resta visibile sul sito ma le notifiche push attendono conferma della consegna in Italia.
 - Amazon può bloccare le richieste e non consente lo scraping.
 - Repository pubblico: prodotti e soglie sono visibili.
 
 ## Struttura
 - `src/`: monitor.py (bot e ricerca), amazon.py (sessione consegna Italia e lettura pagine)
-- `docs/`: sito PWA (GitHub Pages: Settings > Pages > branch main, cartella /docs)
+- `docs/`: sito PWA con tema adattivo (GitHub Pages: Settings > Pages > branch main, cartella /docs)
 - `data/`: prodotti e stato del bot
 - `tests/`: `python -m unittest discover tests`
