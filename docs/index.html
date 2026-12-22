@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>Monitor Prezzi • Amazon EU</title>
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" id="meta-theme-light" media="(prefers-color-scheme: light)" content="#f4f6f9">
@@ -84,7 +87,7 @@
     }
 
     .container {
-      max-width: 1120px;
+      max-width: 1140px;
       margin: 0 auto;
       padding: 18px 14px 48px;
     }
@@ -128,10 +131,23 @@
       margin: 2px 0 0;
       font-size: 0.82rem;
       color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+    .dot.warn { background: var(--warn); }
 
     .header-actions {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
     }
@@ -143,7 +159,7 @@
       padding: 8px 12px;
       border-radius: 10px;
       font: inherit;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
@@ -188,7 +204,7 @@
 
     .stats {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 10px;
       margin-bottom: 14px;
     }
@@ -199,7 +215,12 @@
       border-radius: var(--radius);
       padding: 12px 14px;
       box-shadow: var(--shadow);
+      transition: border-color 0.15s, transform 0.1s;
     }
+
+    .stat-card.clickable { cursor: pointer; }
+    .stat-card.clickable:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .stat-card.active-kpi { border-color: var(--accent); background: linear-gradient(180deg, var(--accent-soft) 0%, var(--surface) 100%); }
 
     .stat-label {
       font-size: 0.72rem;
@@ -211,9 +232,15 @@
 
     .stat-value {
       margin-top: 3px;
-      font-size: 1.35rem;
+      font-size: 1.32rem;
       font-weight: 800;
       letter-spacing: -0.02em;
+    }
+
+    .stat-sub {
+      margin-top: 2px;
+      font-size: 0.75rem;
+      color: var(--muted);
     }
 
     .stat-value.accent { color: var(--accent-dark); }
@@ -221,6 +248,60 @@
       :root:not([data-theme="light"]) .stat-value.accent { color: var(--accent); }
     }
     [data-theme="dark"] .stat-value.accent { color: var(--accent); }
+
+    .store-health {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+
+    .health-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .health-pill.ok { background: var(--accent-soft); color: var(--accent-dark); border-color: transparent; }
+    .health-pill.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+    .health-pill.blocked { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .health-pill.ok { color: var(--accent); }
+    }
+    [data-theme="dark"] .health-pill.ok { color: var(--accent); }
+
+    .hidden-deals-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .hidden-deals-banner.hidden { display: none; }
+
+    .btn-banner {
+      background: var(--accent-dark);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
 
     .filters-wrapper {
       display: flex;
@@ -275,7 +356,7 @@
 
     .filters-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
       gap: 9px;
     }
 
@@ -284,8 +365,6 @@
       flex-direction: column;
       gap: 4px;
     }
-
-    .field.hidden { display: none; }
 
     .field label {
       font-size: 0.72rem;
@@ -330,7 +409,7 @@
 
     .card.deal {
       border: 2px solid var(--accent);
-      background: linear-gradient(180deg, var(--accent-soft) 0%, var(--surface) 90px);
+      background: linear-gradient(180deg, var(--accent-soft) 0%, var(--surface) 95px);
     }
 
     .card.stale { opacity: 0.8; }
@@ -352,6 +431,14 @@
       border: 1px solid var(--border);
       padding: 3px 9px;
       border-radius: 999px;
+    }
+
+    .flag-svg {
+      width: 16px;
+      height: 11px;
+      border-radius: 2px;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.12);
+      flex-shrink: 0;
     }
 
     .asin {
@@ -414,6 +501,14 @@
       :root:not([data-theme="light"]) .delta.good { color: var(--accent); }
     }
     [data-theme="dark"] .delta.good { color: var(--accent); }
+
+    .trend-line {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
 
     .raw-note {
       margin: 0;
@@ -531,6 +626,7 @@
         </div>
       </div>
       <div class="header-actions">
+        <button class="btn-ghost" id="export-csv" type="button" title="Esporta vista in CSV">⬇ CSV</button>
         <button class="btn-ghost" id="theme-toggle" type="button" title="Cambia tema">Tema: Auto</button>
         <button class="btn-ghost" id="refresh" type="button">↻ Aggiorna</button>
       </div>
@@ -539,35 +635,39 @@
     <nav class="product-tabs" id="product-tabs" aria-label="Selezione rapida prodotto"></nav>
 
     <section class="stats">
-      <div class="stat-card">
+      <div class="stat-card clickable" id="kpi-deals-card" title="Clicca per filtrare solo le offerte">
         <div class="stat-label">Offerte sotto soglia</div>
         <div class="stat-value accent" id="kpi-deals">—</div>
+        <div class="stat-sub" id="kpi-deals-sub">Clicca per filtrare</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Miglior prezzo</div>
         <div class="stat-value" id="kpi-best">—</div>
+        <div class="stat-sub" id="kpi-best-sub">—</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Inserzioni trovate</div>
+        <div class="stat-label">Inserzioni / Pagine</div>
         <div class="stat-value" id="kpi-total">—</div>
+        <div class="stat-sub" id="kpi-pages">—</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Pagine lette</div>
-        <div class="stat-value" id="kpi-pages">—</div>
+        <div class="stat-label">Salute store</div>
+        <div class="store-health" id="kpi-health">—</div>
       </div>
     </section>
+
+    <div class="hidden-deals-banner hidden" id="hidden-deals-banner">
+      <span id="hidden-deals-text">Ci sono offerte attive nascoste dai filtri selezionati.</span>
+      <button type="button" class="btn-banner" id="show-all-deals">Mostra offerte</button>
+    </div>
 
     <section class="filters-wrapper">
       <div class="filters-card" id="global-filters">
         <div class="filters-header">
-          <span>Filtri generali</span>
+          <span id="global-filters-title">Filtri generali</span>
           <button type="button" class="reset-link" id="reset-global">Reimposta filtri</button>
         </div>
         <div class="filters-grid">
-          <div class="field">
-            <label for="product">Prodotto</label>
-            <select id="product"><option value="">Tutti i prodotti</option></select>
-          </div>
           <div class="field">
             <label for="store">Store Amazon</label>
             <select id="store"><option value="">Tutti gli store</option></select>
@@ -646,12 +746,20 @@
       DE: { domain: 'amazon.de', vat: 1.19, flag: '🇩🇪' },
       ES: { domain: 'amazon.es', vat: 1.21, flag: '🇪🇸' },
     };
+    const FLAG_SVGS = {
+      IT: '<svg class="flag-svg" viewBox="0 0 3 2"><rect width="1" height="2" x="0" fill="#009246"/><rect width="1" height="2" x="1" fill="#fff"/><rect width="1" height="2" x="2" fill="#ce2b37"/></svg>',
+      FR: '<svg class="flag-svg" viewBox="0 0 3 2"><rect width="1" height="2" x="0" fill="#002395"/><rect width="1" height="2" x="1" fill="#fff"/><rect width="1" height="2" x="2" fill="#ed2939"/></svg>',
+      DE: '<svg class="flag-svg" viewBox="0 0 5 3"><rect width="5" height="1" y="0" fill="#000"/><rect width="5" height="1" y="1" fill="#dd0000"/><rect width="5" height="1" y="2" fill="#ffce00"/></svg>',
+      ES: '<svg class="flag-svg" viewBox="0 0 3 2"><rect width="3" height="2" fill="#aa151b"/><rect width="3" height="1" y="0.5" fill="#f1bf00"/></svg>',
+    };
     const SELLERS = { amazon: 'Amazon', fba: 'FBA (Sped. Amazon)', third: 'Terzi', unknown: 'Venditore n.d.' };
     const THEME_MODES = ['auto', 'light', 'dark'];
     const THEME_LABELS = { auto: 'Tema: Auto', light: 'Tema: Chiaro', dark: 'Tema: Scuro' };
-    const GLOBAL_FILTER_IDS = ['product', 'store', 'only', 'seller', 'format', 'quality', 'sort'];
-    let data = { items: [], products: [], stores: FALLBACK_STORES };
+    const GLOBAL_FILTER_IDS = ['store', 'only', 'seller', 'format', 'quality', 'sort'];
+    let data = { items: [], products: [], stores: FALLBACK_STORES, store_status: {} };
+    let selectedProduct = '';
     let activeRuleFilters = {};
+    let lastRenderedRows = [];
 
     function storesMeta() {
       return (data.stores && Object.keys(data.stores).length) ? data.stores : FALLBACK_STORES;
@@ -659,6 +767,10 @@
 
     function productMeta(pid) {
       return (data.products || []).find(p => p.id === pid) || null;
+    }
+
+    function flagHtml(code, fallbackEmoji = '') {
+      return FLAG_SVGS[code] || esc(fallbackEmoji);
     }
 
     function applyTheme(mode) {
@@ -688,7 +800,7 @@
     }
 
     function saveGlobalFilters() {
-      const state = {};
+      const state = { product: selectedProduct };
       GLOBAL_FILTER_IDS.forEach(id => { state[id] = $(id).value; });
       localStorage.setItem('ui-global-filters', JSON.stringify(state));
     }
@@ -696,6 +808,9 @@
     function restoreGlobalFilters() {
       try {
         const saved = JSON.parse(localStorage.getItem('ui-global-filters') || '{}');
+        if (saved.product && data.products.some(p => p.id === saved.product)) {
+          selectedProduct = saved.product;
+        }
         GLOBAL_FILTER_IDS.forEach(id => {
           if (saved[id] !== undefined && [...$(id).options].some(o => o.value === saved[id])) {
             $(id).value = saved[id];
@@ -724,10 +839,6 @@
 
     function getItemTags(item) {
       if (item.tags && typeof item.tags === 'object') return item.tags;
-      if (item.battery) {
-        const map = { dichiarata: 'ok', probabile: 'probabile', no: 'no', 'non verificata': 'n.d.' };
-        return { batteria: map[item.battery] || item.battery };
-      }
       return {};
     }
 
@@ -744,9 +855,20 @@
       $('store').value = codes.includes(prev) ? prev : '';
     }
 
+    function renderStoreHealth() {
+      const smap = storesMeta();
+      const st = data.store_status || {};
+      const labels = { ok: 'OK', warn: '1 blocco', blocked: 'Bloccato', skipped: 'Saltato' };
+      $('kpi-health').innerHTML = Object.keys(smap).map(code => {
+        const s = st[code] || '';
+        const cls = s === 'ok' ? 'ok' : (s === 'warn' ? 'warn' : (s ? 'blocked' : ''));
+        const txt = s ? `${code}: ${labels[s] || s}` : code;
+        return `<span class="health-pill ${cls}">${esc(txt)}</span>`;
+      }).join('');
+    }
+
     function syncFormatLabels() {
-      const selected = $('product').value;
-      const pmeta = selected ? productMeta(selected) : null;
+      const pmeta = selectedProduct ? productMeta(selectedProduct) : null;
       const soloLbl = pmeta?.labels?.solo || 'Solo singolo';
       const bundleLbl = pmeta?.labels?.bundle || 'Solo bundle';
       const prev = $('format').value;
@@ -764,9 +886,8 @@
       }
       syncFormatLabels();
 
-      const selected = $('product').value;
-      const pmeta = selected ? productMeta(selected) : null;
-      const scope = selected ? data.items.filter(x => x.product === selected) : data.items;
+      const pmeta = selectedProduct ? productMeta(selectedProduct) : null;
+      const scope = selectedProduct ? data.items.filter(x => x.product === selectedProduct) : data.items;
 
       const variants = [...new Set([
         ...(pmeta?.variants || []),
@@ -826,25 +947,21 @@
         : 'Filtri specifici catalogo';
 
       document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.pid === selected);
+        btn.classList.toggle('active', btn.dataset.pid === selectedProduct);
       });
     }
 
     function renderProductControls() {
-      const prev = $('product').value;
-      $('product').innerHTML = '<option value="">Tutti i prodotti</option>' +
-        data.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
-      $('product').value = data.products.some(p => p.id === prev) ? prev : '';
-
+      if (!data.products.some(p => p.id === selectedProduct)) selectedProduct = '';
       const tabs = [{ id: '', name: 'Tutti i prodotti' }, ...data.products];
       $('product-tabs').innerHTML = tabs.map(p =>
-        `<button type="button" class="tab-btn ${$('product').value === p.id ? 'active' : ''}" data-pid="${esc(p.id)}">${esc(p.name)}</button>`
+        `<button type="button" class="tab-btn ${selectedProduct === p.id ? 'active' : ''}" data-pid="${esc(p.id)}">${esc(p.name)}</button>`
       ).join('');
 
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.onclick = () => {
-          const changed = $('product').value !== btn.dataset.pid;
-          $('product').value = btn.dataset.pid;
+          const changed = selectedProduct !== btn.dataset.pid;
+          selectedProduct = btn.dataset.pid;
           saveGlobalFilters();
           syncCustomControls(changed);
           draw();
@@ -870,6 +987,20 @@
       return badges.join('');
     }
 
+    function renderTrendLine(item) {
+      const hist = Array.isArray(item.history) ? item.history : [];
+      if (hist.length < 2 || typeof item.price !== 'number') return '';
+      const prices = hist.map(h => h.p).filter(v => typeof v === 'number');
+      if (prices.length < 2) return '';
+      const minP = Math.min(...prices);
+      const prevP = prices[prices.length - 2];
+      const diffPrev = item.price - prevP;
+      const diffTxt = diffPrev < 0
+        ? `↓ ${eur(Math.abs(diffPrev))} vs precedente`
+        : (diffPrev > 0 ? `↑ +${eur(diffPrev)} vs precedente` : '');
+      return `<div class="trend-line"><span>Min rilevato: <strong>${eur(minP)}</strong></span><span>${esc(diffTxt)}</span></div>`;
+    }
+
     function sortItems(list, mode) {
       return list.sort((a, b) => {
         if (mode === 'price_asc') return (a.price ?? 1e9) - (b.price ?? 1e9);
@@ -879,12 +1010,36 @@
       });
     }
 
+    function exportCsv() {
+      const headers = ['product', 'store', 'asin', 'title', 'price', 'target', 'alert', 'seller_type', 'bundle', 'verified', 'url', 'checked_at'];
+      const lines = [headers.join(',')];
+      for (const r of lastRenderedRows) {
+        const vals = headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`);
+        lines.push(vals.join(','));
+      }
+      const blob = new Blob([lines.join('
+')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `monitor-prezzi-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
     function draw() {
-      const selectedProduct = $('product').value;
       const onlyMode = $('only').value;
       const qualityMode = $('quality').value;
       const selectedVariant = $('variant').value;
       const smap = storesMeta();
+
+      const activeFilterCount =
+        (selectedProduct ? 1 : 0) +
+        GLOBAL_FILTER_IDS.filter(id => id !== 'sort' && $(id).value !== '').length +
+        (selectedVariant ? 1 : 0) +
+        Object.values(activeRuleFilters).filter(Boolean).length;
+      $('global-filters-title').textContent = activeFilterCount
+        ? `Filtri generali (${activeFilterCount} attivi)`
+        : 'Filtri generali';
+      $('kpi-deals-card').classList.toggle('active-kpi', onlyMode === '1');
 
       const filtered = data.items.filter(x => {
         if (selectedProduct && x.product !== selectedProduct) return false;
@@ -909,26 +1064,38 @@
       });
 
       const rows = sortItems(filtered, $('sort').value);
+      lastRenderedRows = rows;
       const deals = rows.filter(x => x.alert);
+      const totalDealsAll = data.items.filter(x => x.alert).length;
       const priced = rows.filter(x => typeof x.price === 'number');
-      const best = priced.length ? Math.min(...priced.map(x => x.price)) : null;
+      const bestItem = priced.reduce((best, cur) => (!best || cur.price < best.price ? cur : best), null);
 
       $('kpi-deals').textContent = deals.length;
-      $('kpi-best').textContent = best !== null ? eur(best) : '—';
+      $('kpi-deals-sub').textContent = onlyMode === '1' ? 'Filtro attivo (clicca per tutti)' : 'Clicca per filtrare';
+      $('kpi-best').textContent = bestItem ? eur(bestItem.price) : '—';
+      $('kpi-best-sub').textContent = bestItem ? `Amazon.${bestItem.store.toLowerCase()} · ${bestItem.asin}` : 'Nessun prezzo';
       $('kpi-total').textContent = rows.length;
+
+      const hiddenDeals = totalDealsAll - deals.length;
+      if (hiddenDeals > 0 && onlyMode !== '1') {
+        $('hidden-deals-text').textContent = `${hiddenDeals} ${hiddenDeals === 1 ? 'offerta sotto soglia è nascosta' : 'offerte sotto soglia sono nascoste'} dai filtri salvati.`;
+        $('hidden-deals-banner').classList.remove('hidden');
+      } else {
+        $('hidden-deals-banner').classList.add('hidden');
+      }
 
       $('list').innerHTML = rows.map(x => {
         const pmeta = productMeta(x.product);
         const sinfo = smap[x.store] || {};
-        const flag = x.flag || sinfo.flag || '';
         const domain = sinfo.domain ? cap(sinfo.domain) : `Amazon.${esc(x.store.toLowerCase())}`;
         const hasPrice = typeof x.price === 'number';
         const isVatExcluded = Boolean(x.vat_excluded) && hasPrice;
         const vatMult = x.vat_rate ? (1 + x.vat_rate / 100) : (sinfo.vat || 1.22);
         const vatPct = x.vat_rate || Math.round((vatMult - 1) * 100);
         const diff = hasPrice && !isVatExcluded && typeof x.target === 'number' ? x.price - x.target : null;
+        const pct = diff !== null && x.target > 0 ? Math.abs((diff / x.target) * 100).toFixed(1) : null;
         const deltaHtml = diff !== null
-          ? `<span class="delta ${diff <= 0 ? 'good' : 'bad'}">${diff <= 0 ? '' : '+'}${eur(diff)} vs soglia</span>`
+          ? `<span class="delta ${diff <= 0 ? 'good' : 'bad'}">${diff <= 0 ? '' : '+'}${eur(diff)}${diff <= 0 && pct ? ` (-${pct}%)` : ' vs soglia'}</span>`
           : '';
         const formatBadge = x.bundle
           ? (pmeta?.labels?.bundle || 'Bundle')
@@ -937,7 +1104,7 @@
         return `
           <article class="card ${x.alert ? 'deal' : ''} ${x.stale ? 'stale' : ''}">
             <div class="card-top">
-              <span class="store-pill">${esc(flag)} ${esc(domain)}</span>
+              <span class="store-pill">${flagHtml(x.store, x.flag || sinfo.flag)} ${esc(domain)}</span>
               <span class="asin" title="Clicca per copiare ASIN" onclick="copyAsin(this, '${esc(x.asin)}')">${esc(x.asin)}</span>
             </div>
 
@@ -951,6 +1118,7 @@
               </div>
             </div>
 
+            ${renderTrendLine(x)}
             ${isVatExcluded ? `<p class="raw-note">Listino export USA senza IVA (stima con IVA ${vatPct}%: ~${eur(x.price * vatMult)}).</p>` : ''}
 
             <div class="badges">
@@ -980,8 +1148,8 @@
     }
 
     function loadData() {
-      $('status').textContent = 'Aggiornamento in corso…';
-      fetch('data.json?t=' + Date.now())
+      $('status').innerHTML = '<span class="dot warn"></span> Aggiornamento in corso…';
+      fetch(`data.json?t=${Date.now()}`, { cache: 'no-store' })
         .then(r => {
           if (r.status === 404) return null;
           if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -989,9 +1157,10 @@
         })
         .then(d => {
           if (!d || !d.products) {
-            $('status').textContent = 'In attesa della prima ricerca del bot';
-            $('kpi-pages').textContent = '0/0';
+            $('status').innerHTML = '<span class="dot warn"></span> In attesa della prima ricerca del bot';
+            $('kpi-pages').textContent = 'Pagine: 0/0';
             renderStoreOptions();
+            renderStoreHealth();
             renderProductControls();
             restoreGlobalFilters();
             syncCustomControls(false);
@@ -999,33 +1168,44 @@
             return;
           }
           data = d;
-          $('status').textContent = `Ultimo aggiornamento: ${d.updated_at}${formatRelativeAge(d.updated_at)}`;
-          $('kpi-pages').textContent = `${d.read ?? 0}/${d.pages ?? 0}`;
+          $('status').innerHTML = `<span class="dot"></span> Aggiornato: ${esc(d.updated_at)}${esc(formatRelativeAge(d.updated_at))}`;
+          $('kpi-pages').textContent = `Pagine lette: ${d.read ?? 0}/${d.pages ?? 0}`;
           renderStoreOptions();
+          renderStoreHealth();
           renderProductControls();
           restoreGlobalFilters();
           syncCustomControls(false);
           draw();
         })
         .catch(() => {
-          $('status').textContent = 'Impossibile caricare data.json';
+          $('status').innerHTML = '<span class="dot warn"></span> Impossibile caricare data.json';
         });
     }
 
     initTheme();
     $('refresh').onclick = loadData;
+    $('export-csv').onclick = exportCsv;
+    $('kpi-deals-card').onclick = () => {
+      $('only').value = $('only').value === '1' ? '' : '1';
+      saveGlobalFilters();
+      draw();
+    };
+    $('show-all-deals').onclick = () => {
+      selectedProduct = '';
+      GLOBAL_FILTER_IDS.forEach(id => { $(id).value = id === 'sort' ? 'deals' : ''; });
+      $('only').value = '1';
+      saveGlobalFilters();
+      syncCustomControls(true);
+      draw();
+    };
     $('reset-global').onclick = () => {
+      selectedProduct = '';
       GLOBAL_FILTER_IDS.forEach(id => { $(id).value = id === 'sort' ? 'deals' : ''; });
       saveGlobalFilters();
       syncCustomControls(true);
       draw();
     };
     $('reset-custom').onclick = () => {
-      syncCustomControls(true);
-      draw();
-    };
-    $('product').onchange = () => {
-      saveGlobalFilters();
       syncCustomControls(true);
       draw();
     };
