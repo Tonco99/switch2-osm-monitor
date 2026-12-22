@@ -187,6 +187,34 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(res["vat_rate"], 22)
         self.assertFalse(res["alert"])
 
+    def test_cross_border_fr_ht_price_399_99_detected_without_tva_incluse(self):
+        prod_fr = copy.deepcopy(PRODUCT)
+        prod_fr["stores"] = ["FR"]
+        res_ht = self._run_check(
+            geo="<div id=glow-ingress-block>Livrer en Italie</div>",
+            price='<span class="a-price"><span class=a-offscreen>399,99 €</span></span>',
+            details="<div id=taxInclusiveMessage>Prix HT</div>",
+            prod=prod_fr,
+            store="FR",
+        )
+        self.assertTrue(res_ht["vat_excluded"])
+        self.assertEqual(res_ht["vat_rate"], 20)
+        self.assertFalse(res_ht["alert"])
+
+        res_ttc = self._run_check(
+            geo="<div id=glow-ingress-block>Livrer en Italie</div>",
+            price='<span class="a-price"><span class=a-offscreen>399,99 €</span></span>',
+            details="<div id=taxInclusiveMessage>Tous les prix incluent la TVA</div>",
+            prod=prod_fr,
+            store="FR",
+        )
+        self.assertFalse(res_ttc["vat_excluded"])
+        self.assertTrue(res_ttc["alert"])
+
+    def test_keepa_postcheck_catches_net_price(self):
+        self.assertTrue(m.is_net_eu_price(399.99, False, "FR", keepa_amazon=479.99))
+        self.assertFalse(m.is_net_eu_price(399.99, False, "FR", keepa_amazon=399.99))
+
     def test_dynamic_rule_commands_and_evaluation(self):
         cfg = {"products": [copy.deepcopy(PS5_PRODUCT)]}
         state = {}
