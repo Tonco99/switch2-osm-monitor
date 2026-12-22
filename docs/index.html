@@ -512,7 +512,7 @@
       </div>
     </section>
 
-    <section class="filters-panel">
+    <section class="filters-panel" id="filters-panel">
       <div class="field">
         <label for="product">Prodotto</label>
         <select id="product"><option value="">Tutti i prodotti</option></select>
@@ -544,24 +544,11 @@
           <option value="recent">Più recenti</option>
         </select>
       </div>
-      <div class="field hidden" id="filter-battery-wrap">
-        <label for="battery">Batteria Switch 2</label>
-        <select id="battery">
-          <option value="">Tutte</option>
-          <option value="si">Removibile (OSM)</option>
-          <option value="no">Non removibile (BEE)</option>
-          <option value="unk">Non verificata</option>
-        </select>
+      <div class="field hidden" id="variant-wrap">
+        <label for="variant">Variante</label>
+        <select id="variant"><option value="">Tutte le varianti</option></select>
       </div>
-      <div class="field hidden" id="filter-ps5-wrap">
-        <label for="ps5-edition">Edizione PS5</label>
-        <select id="ps5-edition">
-          <option value="">Tutte le edizioni</option>
-          <option value="standard">Standard / Disco</option>
-          <option value="digital">Digital Edition</option>
-          <option value="pro">PS5 Pro</option>
-        </select>
-      </div>
+      <div id="dynamic-rules-container" style="display:contents"></div>
       <div class="field">
         <label for="seller">Venditore</label>
         <select id="seller">
@@ -587,20 +574,21 @@
   <script>
     const $ = id => document.getElementById(id);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+    const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
     const eur = v => typeof v === 'number' ? v.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : 'n.d.';
     const FLAGS = { IT: '🇮🇹', FR: '🇫🇷', DE: '🇩🇪', ES: '🇪🇸' };
+    const VAT_RATES = { IT: 1.22, ES: 1.21, FR: 1.20, DE: 1.19 };
     const SELLERS = { amazon: 'Amazon', fba: 'FBA (Sped. Amazon)', third: 'Terzi', unknown: 'Venditore n.d.' };
     const THEME_MODES = ['auto', 'light', 'dark'];
     const THEME_LABELS = { auto: 'Tema: Auto', light: 'Tema: Chiaro', dark: 'Tema: Scuro' };
+    const STATIC_FILTER_IDS = ['product', 'store', 'only', 'sort', 'seller', 'format'];
     let data = { items: [], products: [] };
+    let activeRuleFilters = {};
 
     function applyTheme(mode) {
       const root = document.documentElement;
-      if (mode === 'auto') {
-        root.removeAttribute('data-theme');
-      } else {
-        root.setAttribute('data-theme', mode);
-      }
+      if (mode === 'auto') root.removeAttribute('data-theme');
+      else root.setAttribute('data-theme', mode);
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       const effectiveDark = mode === 'dark' || (mode === 'auto' && prefersDark);
       const color = effectiveDark ? '#0b1120' : '#f4f6f9';
@@ -623,52 +611,94 @@
       });
     }
 
+    function saveFiltersState() {
+      const state = {};
+      STATIC_FILTER_IDS.forEach(id => { state[id] = $(id).value; });
+      state.variant = $('variant').value;
+      localStorage.setItem('ui-filters', JSON.stringify(state));
+    }
+
+    function restoreFiltersState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('ui-filters') || '{}');
+        STATIC_FILTER_IDS.forEach(id => {
+          if (saved[id] !== undefined && [...$(id).options].some(o => o.value === saved[id])) {
+            $(id).value = saved[id];
+          }
+        });
+      } catch (_) {}
+    }
+
+    function formatRelativeAge(utcStr) {
+      if (!utcStr) return '';
+      const iso = utcStr.replace(' UTC', 'Z').replace(' ', 'T');
+      const dt = new Date(iso);
+      if (isNaN(dt.getTime())) return '';
+      const mins = Math.max(0, Math.round((Date.now() - dt.getTime()) / 60000));
+      if (mins < 1) return ' (adesso)';
+      if (mins < 60) return ` (${mins} min fa)`;
+      const hrs = Math.floor(mins / 60);
+      return ` (${hrs}h ${mins % 60}m fa)`;
+    }
+
     function copyAsin(el, asin) {
       navigator.clipboard?.writeText(asin);
       el.textContent = 'Copiato!';
       setTimeout(() => { el.textContent = asin; }, 1000);
     }
 
-    function getProductFamily(productId) {
-      if (!productId) return 'all';
-      const prod = data.products.find(p => p.id === productId);
-      const label = `${productId} ${prod?.name || ''}`.toLowerCase();
-      const prodItems = data.items.filter(x => x.product === productId);
-
-      if (/switch/.test(label) || prodItems.some(x => Boolean(x.battery))) return 'switch';
-      if (/ps5|playstation/.test(label)) return 'ps5';
-      return 'generic';
+    function getItemTags(item) {
+      if (item.tags && typeof item.tags === 'object') return item.tags;
+      if (item.battery) {
+        const map = { dichiarata: 'ok', probabile: 'probabile', no: 'no', 'non verificata': 'n.d.' };
+        return { batteria: map[item.battery] || item.battery };
+      }
+      return {};
     }
 
-    function getItemFamily(item) {
-      if (item.battery) return 'switch';
-      const prod = data.products.find(p => p.id === item.product);
-      const text = `${item.product} ${prod?.name || ''} ${item.title || ''}`.toLowerCase();
-      if (/switch/.test(text)) return 'switch';
-      if (/ps5|playstation/.test(text)) return 'ps5';
-      return 'generic';
-    }
-
-    function getPs5Edition(title) {
-      const t = (title || '').toLowerCase();
-      if (/\bpro\b/.test(t)) return 'pro';
-      if (/\bdigital[ei]?\b/.test(t)) return 'digital';
-      if (/\b(ps5|playstation\s*5)\b/.test(t)) return 'standard';
-      return '';
-    }
-
-    function syncContextualUI() {
+    function syncDynamicControls() {
       const selected = $('product').value;
-      const family = getProductFamily(selected);
+      const scope = selected ? data.items.filter(x => x.product === selected) : data.items;
 
-      const showSwitch = family === 'switch';
-      const showPs5 = family === 'ps5';
+      const variants = [...new Set(scope.map(x => x.variant).filter(Boolean))];
+      const prevVar = $('variant').value;
+      if (variants.length > 1) {
+        $('variant').innerHTML = '<option value="">Tutte le varianti</option>' +
+          variants.map(v => `<option value="${esc(v)}">${esc(v === 'base' ? 'Standard / Base' : cap(v))}</option>`).join('');
+        $('variant').value = variants.includes(prevVar) ? prevVar : '';
+        $('variant-wrap').classList.remove('hidden');
+      } else {
+        $('variant').value = '';
+        $('variant-wrap').classList.add('hidden');
+      }
 
-      $('filter-battery-wrap').classList.toggle('hidden', !showSwitch);
-      $('filter-ps5-wrap').classList.toggle('hidden', !showPs5);
+      const ruleNames = [...new Set(scope.flatMap(x => Object.keys(getItemTags(x))))];
+      const container = $('dynamic-rules-container');
+      const nextRuleFilters = {};
 
-      if (!showSwitch) $('battery').value = '';
-      if (!showPs5) $('ps5-edition').value = '';
+      container.innerHTML = ruleNames.map(rname => {
+        const prevVal = activeRuleFilters[rname] || '';
+        nextRuleFilters[rname] = prevVal;
+        return `
+          <div class="field">
+            <label for="rule-${esc(rname)}">${esc(cap(rname))}</label>
+            <select id="rule-${esc(rname)}" data-rule="${esc(rname)}">
+              <option value="">Tutti</option>
+              <option value="si" ${prevVal === 'si' ? 'selected' : ''}>Confermato / Probabile</option>
+              <option value="no" ${prevVal === 'no' ? 'selected' : ''}>Escluso (No)</option>
+              <option value="nd" ${prevVal === 'nd' ? 'selected' : ''}>Non verificato</option>
+            </select>
+          </div>
+        `;
+      }).join('');
+
+      activeRuleFilters = nextRuleFilters;
+      container.querySelectorAll('select').forEach(sel => {
+        sel.onchange = () => {
+          activeRuleFilters[sel.dataset.rule] = sel.value;
+          draw();
+        };
+      });
 
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.pid === selected);
@@ -689,28 +719,29 @@
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.onclick = () => {
           $('product').value = btn.dataset.pid;
-          syncContextualUI();
+          saveFiltersState();
+          syncDynamicControls();
           draw();
         };
       });
 
-      syncContextualUI();
+      syncDynamicControls();
     }
 
-    function batteryBadge(b) {
-      if (!b) return '';
-      if (b === 'dichiarata') return '<span class="badge ok">Batteria OSM dichiarata</span>';
-      if (b === 'probabile') return '<span class="badge info">Batteria OSM probabile</span>';
-      if (b === 'no') return '<span class="badge danger">Batteria fissa (BEE)</span>';
-      return '<span class="badge warn">Batteria non verificata</span>';
-    }
-
-    function ps5EditionBadge(title) {
-      const ed = getPs5Edition(title);
-      if (ed === 'pro') return '<span class="badge info">PS5 Pro</span>';
-      if (ed === 'digital') return '<span class="badge">Digital Edition</span>';
-      if (ed === 'standard') return '<span class="badge info">Standard / Disco</span>';
-      return '';
+    function renderDynamicBadges(item) {
+      const badges = [];
+      if (item.variant && item.variant !== 'base') {
+        badges.push(`<span class="badge info">${esc(cap(item.variant))}</span>`);
+      }
+      const tags = getItemTags(item);
+      for (const [key, val] of Object.entries(tags)) {
+        const label = cap(key);
+        if (val === 'ok') badges.push(`<span class="badge ok">${esc(label)}: ok</span>`);
+        else if (val === 'probabile') badges.push(`<span class="badge info">${esc(label)}: probabile</span>`);
+        else if (val === 'no') badges.push(`<span class="badge danger">${esc(label)}: no</span>`);
+        else badges.push(`<span class="badge warn">${esc(label)}: n.d.</span>`);
+      }
+      return badges.join('');
     }
 
     function sortItems(list, mode) {
@@ -725,8 +756,7 @@
     function draw() {
       const selectedProduct = $('product').value;
       const onlyMode = $('only').value;
-      const batteryFilter = $('battery').value;
-      const ps5Filter = $('ps5-edition').value;
+      const selectedVariant = $('variant').value;
 
       const filtered = data.items.filter(x => {
         if (selectedProduct && x.product !== selectedProduct) return false;
@@ -735,15 +765,16 @@
         if (onlyMode === 'priced' && typeof x.price !== 'number') return false;
         if ($('seller').value && x.seller_type !== $('seller').value) return false;
         if ($('format').value && Number(x.bundle) !== Number($('format').value)) return false;
+        if (selectedVariant && (x.variant || 'base') !== selectedVariant) return false;
 
-        if (batteryFilter) {
-          if (batteryFilter === 'si' && !['dichiarata', 'probabile'].includes(x.battery)) return false;
-          if (batteryFilter === 'no' && x.battery !== 'no') return false;
-          if (batteryFilter === 'unk' && x.battery !== 'non verificata') return false;
+        const tags = getItemTags(x);
+        for (const [rname, rval] of Object.entries(activeRuleFilters)) {
+          if (!rval) continue;
+          const status = tags[rname];
+          if (rval === 'si' && !['ok', 'probabile'].includes(status)) return false;
+          if (rval === 'no' && status !== 'no') return false;
+          if (rval === 'nd' && status !== 'n.d.') return false;
         }
-
-        if (ps5Filter && getPs5Edition(x.title) !== ps5Filter) return false;
-
         return true;
       });
 
@@ -759,16 +790,12 @@
       $('list').innerHTML = rows.map(x => {
         const hasPrice = typeof x.price === 'number';
         const isVatExcluded = Boolean(x.vat_excluded) && hasPrice;
+        const vatMult = x.vat_rate ? (1 + x.vat_rate / 100) : (VAT_RATES[x.store] || 1.22);
+        const vatPct = x.vat_rate || Math.round((vatMult - 1) * 100);
         const diff = hasPrice && !isVatExcluded && typeof x.target === 'number' ? x.price - x.target : null;
         const deltaHtml = diff !== null
           ? `<span class="delta ${diff <= 0 ? 'good' : 'bad'}">${diff <= 0 ? '' : '+'}${eur(diff)} vs soglia</span>`
           : '';
-        const itemFamily = getItemFamily(x);
-        const specificBadge = itemFamily === 'switch'
-          ? batteryBadge(x.battery)
-          : itemFamily === 'ps5'
-            ? ps5EditionBadge(x.title)
-            : '';
 
         return `
           <article class="card ${x.alert ? 'deal' : ''} ${x.stale ? 'stale' : ''}">
@@ -787,14 +814,14 @@
               </div>
             </div>
 
-            ${isVatExcluded ? `<p class="raw-note">Listino export USA senza IVA (stima con IVA 22%: ~${eur(x.price * 1.22)}).</p>` : ''}
+            ${isVatExcluded ? `<p class="raw-note">Listino export USA senza IVA (stima con IVA ${vatPct}%: ~${eur(x.price * vatMult)}).</p>` : ''}
 
             <div class="badges">
               ${x.alert ? '<span class="badge ok">★ Offerta valida</span>' : ''}
               <span class="badge ${x.verified ? 'ok' : 'warn'}">${x.verified ? '✓ Consegna IT ok' : 'Consegna IT da verificare'}</span>
               <span class="badge ${x.seller_type === 'amazon' ? 'info' : ''}">${esc(SELLERS[x.seller_type] || x.seller_type)}</span>
               <span class="badge">${x.bundle ? 'Bundle' : 'Solo console'}</span>
-              ${specificBadge}
+              ${renderDynamicBadges(x)}
               ${x.stale ? '<span class="badge warn">Dato precedente</span>' : ''}
             </div>
 
@@ -828,13 +855,16 @@
             $('status').textContent = 'In attesa della prima ricerca del bot';
             $('kpi-pages').textContent = '0/0';
             renderProductControls();
+            restoreFiltersState();
             draw();
             return;
           }
           data = d;
-          $('status').textContent = `Ultimo aggiornamento: ${d.updated_at}`;
+          $('status').textContent = `Ultimo aggiornamento: ${d.updated_at}${formatRelativeAge(d.updated_at)}`;
           $('kpi-pages').textContent = `${d.read ?? 0}/${d.pages ?? 0}`;
           renderProductControls();
+          restoreFiltersState();
+          syncDynamicControls();
           draw();
         })
         .catch(() => {
@@ -845,10 +875,16 @@
     initTheme();
     $('refresh').onclick = loadData;
     $('product').onchange = () => {
-      syncContextualUI();
+      saveFiltersState();
+      syncDynamicControls();
       draw();
     };
-    ['store', 'only', 'sort', 'battery', 'ps5-edition', 'seller', 'format'].forEach(id => $(id).onchange = draw);
+    ['store', 'only', 'sort', 'variant', 'seller', 'format'].forEach(id => {
+      $(id).onchange = () => {
+        saveFiltersState();
+        draw();
+      };
+    });
     loadData();
   </script>
 </body>
