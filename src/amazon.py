@@ -64,6 +64,16 @@ US_GEO_MARKERS = [
     "cannot be dispatched to your selected delivery location",
 ]
 
+BOT_BLOCK_MARKERS = (
+    "type the characters you see",
+    "api-services-support@amazon.com",
+    "inserisci i caratteri",
+    "saisissez les caractères",
+    "geben sie die zeichen ein",
+    "introduzca los caracteres",
+    "validatecaptcha",
+)
+
 USED_TITLE_RE = re.compile(
     r"\b(usato|usata|ricondizionat\w*|renewed|refurbished|reconditionn\w*|d'occasion|"
     r"gebraucht\w*|generalüberholt\w*|reacondicionad\w*|segunda mano|seconda mano|seconde main)\b",
@@ -82,6 +92,11 @@ SOLD_BY_RE = re.compile(
 )
 
 
+def is_bot_blocked(html: str) -> bool:
+    low = html.lower()
+    return any(marker in low for marker in BOT_BLOCK_MARKERS)
+
+
 def make_headers(domain: str, store_code: str = "IT") -> dict:
     return {
         "User-Agent": random.choice(USER_AGENTS),
@@ -90,6 +105,38 @@ def make_headers(domain: str, store_code: str = "IT") -> dict:
         "Referer": f"https://www.{domain}/",
         "Upgrade-Insecure-Requests": "1",
     }
+
+
+def _post_glow_address(
+    sess: requests.Session, domain: str, html_text: str, payload: dict
+) -> bool:
+    csrf_match = re.search(
+        r'anti-csrftoken-a2z["\']?\s*(?:value=|content=|:)\s*["\']([^"\']+)["\']',
+        html_text,
+    )
+    ajax_headers = {
+        "Accept": "application/json, text/javascript, */*; q=0.01",
+        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+        "X-Requested-With": "XMLHttpRequest",
+        "Origin": f"https://www.{domain}",
+        "Referer": f"https://www.{domain}/",
+    }
+    if csrf_match:
+        ajax_headers["anti-csrftoken-a2z"] = csrf_match.group(1)
+
+    resp = sess.post(
+        f"https://www.{domain}/portal-migration/hz/glow/address-change?actionSource=glow",
+        data=payload,
+        headers=ajax_headers,
+        timeout=12,
+    )
+    if resp.status_code != 200:
+        return False
+    low_resp = resp.text.lower()
+    return any(
+        k in low_resp
+        for k in ("10121", "torino", '"isvalidaddress":true', '"countrycode":"it"')
+    )
 
 
 def create_italian_shipping_session(
@@ -101,60 +148,40 @@ def create_italian_shipping_session(
     sess.cookies.set("i18n-prefs", "EUR", domain=f".{domain}")
 
     confirmed_italy = False
+    country_payload = {
+        "locationType": "COUNTRY",
+        "district": "IT",
+        "countryCode": "IT",
+        "storeContext": "generic",
+        "deviceType": "web",
+        "pageType": "Gateway",
+        "actionSource": "glow",
+    }
+    zip_payload = {
+        "locationType": "LOCATION_INPUT",
+        "zipCode": postal_code,
+        "storeContext": "generic",
+        "deviceType": "web",
+        "pageType": "Gateway",
+        "actionSource": "glow",
+    }
+
     try:
         home = sess.get(f"https://www.{domain}/", timeout=15)
-        if home.status_code != 200 or "Type the characters you see" in home.text:
+        if home.status_code != 200 or is_bot_blocked(home.text):
             return sess, False
 
-        csrf_match = re.search(
-            r'anti-csrftoken-a2z["\']?\s*(?:value=|content=|:)\s*["\']([^"\']+)["\']',
-            home.text,
-        )
-        ajax_headers = {
-            "Accept": "application/json, text/javascript, */*; q=0.01",
-            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-            "X-Requested-With": "XMLHttpRequest",
-            "Origin": f"https://www.{domain}",
-            "Referer": f"https://www.{domain}/",
-        }
-        if csrf_match:
-            ajax_headers["anti-csrftoken-a2z"] = csrf_match.group(1)
+        primary = zip_payload if store_code == "IT" else country_payload
+        confirmed_italy = _post_glow_address(sess, domain, home.text, primary)
 
-        if store_code == "IT":
-            payload = {
-                "locationType": "LOCATION_INPUT",
-                "zipCode": postal_code,
-                "storeContext": "generic",
-                "deviceType": "web",
-                "pageType": "Gateway",
-                "actionSource": "glow",
-            }
-        else:
-            payload = {
-                "locationType": "COUNTRY",
-                "district": "IT",
-                "countryCode": "IT",
-                "storeContext": "generic",
-                "deviceType": "web",
-                "pageType": "Gateway",
-                "actionSource": "glow",
-            }
-
-        resp = sess.post(
-            f"https://www.{domain}/portal-migration/hz/glow/address-change?actionSource=glow",
-            data=payload,
-            headers=ajax_headers,
-            timeout=12,
-        )
-        if resp.status_code == 200:
-            low_resp = resp.text.lower()
-            if (
-                "10121" in low_resp
-                or "torino" in low_resp
-                or '"isvalidaddress":true' in low_resp
-                or '"countrycode":"it"' in low_resp
-            ):
-                confirmed_italy = True
+        # Warm-up dei cookie di sessione e ripiego su COUNTRY=IT se il primo tentativo fallisce
+        if not confirmed_italy:
+            time.sleep(1.0)
+            warm = sess.get(f"https://www.{domain}/gp/goldbox", timeout=15)
+            ref_html = warm.text if warm.status_code == 200 else home.text
+            confirmed_italy = _post_glow_address(sess, domain, ref_html, primary)
+            if not confirmed_italy and store_code == "IT":
+                confirmed_italy = _post_glow_address(sess, domain, ref_html, country_payload)
     except requests.RequestException:
         pass
 
@@ -272,11 +299,7 @@ def fetch_html_with_retry(sess: requests.Session, url: str, retries: int = 2) ->
     for attempt in range(retries):
         try:
             r = sess.get(url, timeout=15)
-            if (
-                r.status_code == 200
-                and "Type the characters you see" not in r.text
-                and "api-services-support@amazon.com" not in r.text
-            ):
+            if r.status_code == 200 and not is_bot_blocked(r.text):
                 return r.text
         except requests.RequestException:
             pass
