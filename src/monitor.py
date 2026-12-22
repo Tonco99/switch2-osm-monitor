@@ -1,0 +1,273 @@
+import json, os, random, re, time
+from datetime import datetime, timezone
+from urllib.parse import quote_plus
+import requests
+from bs4 import BeautifulSoup
+import amazon as c
+
+STORES = {"IT": ("amazon.it", 8, "it"), "FR": ("amazon.fr", 4, "fr"), "DE": ("amazon.de", 3, "de"), "ES": ("amazon.es", 9, "es")}
+PRODUCTS, STATE, DATA = "data/products.json", "data/bot_state.json", "docs/data.json"
+FMT = "%Y-%m-%d %H:%M UTC"
+OSM_RE = re.compile(r"batteria (sostituibile|rimovibile)|batterie rempla[cç]able|austauschbare[rmn]? akku|bater[ií]a (reemplazable|extra[ií]ble)|replaceable battery|BEE-001\s?\(-01\)|\bOSM\b", re.I)
+BUNDLE_RE = re.compile(r"\+|bundle|pack|\bset\b|edizione", re.I)
+HELP = """/lista  /offerte  /scansiona
+/aggiungi Nome | soglia | soglia bundle
+/soglia ID solo bundle [digital]
+/pausa ID  /riprendi ID  /rimuovi ID
+/escludi ID parola
+/negozi ID IT,FR,DE,ES
+/segui ID ASIN
+/riepilogo on|off
+Filtri:
+/filtro ID batteria on|off
+/filtro ID venditore amazon|fba|tutti
+/filtro ID formato console|bundle|tutti
+/filtro ID verificati on|off"""
+
+FILTERS = {"batteria": ("on", "off"), "venditore": ("amazon", "fba", "tutti"), "formato": ("console", "bundle", "tutti"), "verificati": ("on", "off")}
+SELLERS = {"amazon": ("amazon", "unknown"), "fba": ("amazon", "fba", "unknown"), "tutti": ("amazon", "fba", "third", "unknown")}
+
+def filters(p):
+    base = {"batteria": "on" if p.get("battery") else "off", "venditore": "amazon", "formato": "tutti", "verificati": "off"}
+    return {**base, **p.get("filters", {})}
+
+def load(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return default
+
+def save(path, data):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+
+def telegram(text, silent=False):
+    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+    if not token or not chat:
+        print("Telegram non configurato")
+        return False
+    try:
+        r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage", timeout=20,
+                          json={"chat_id": chat, "text": text[:4000], "disable_notification": silent, "disable_web_page_preview": True})
+        return r.status_code == 200
+    except requests.RequestException as e:
+        print(f"Errore Telegram: {type(e).__name__}")
+        return False
+
+def command(text, cfg, state, data):
+    cmd, _, arg = text.strip().partition(" ")
+    cmd, args = cmd.split("@")[0].lower(), arg.split()
+    products = cfg["products"]
+    if cmd == "/lista":
+        return "\n".join(f"{p['id']}: {p['name']} | {p['soglie']} | {','.join(p['stores'])} | {', '.join(f'{k}={v}' for k, v in filters(p).items())}{' (in pausa)' if p.get('paused') else ''}" for p in products) or "Nessun prodotto"
+    if cmd == "/offerte":
+        return "\n\n".join(line(x) for x in data.get("items", []) if x.get("alert")) or "Nessuna offerta nell'ultima ricerca"
+    if cmd == "/scansiona":
+        state["force"] = True
+        return "Ricerca in avvio"
+    if cmd == "/riepilogo" and args and args[0] in ("on", "off"):
+        state["summary"] = args[0] == "on"
+        return f"Riepilogo {args[0]}"
+    if cmd == "/aggiungi":
+        parts = [x.strip() for x in arg.split("|")]
+        if len(products) >= 3:
+            return "Massimo 3 prodotti: usa prima /rimuovi"
+        try:
+            name, solo = parts[0], float(parts[1])
+            bundle = float(parts[2]) if len(parts) > 2 else solo
+        except (IndexError, ValueError):
+            return "Uso: /aggiungi Nome | soglia | soglia bundle"
+        words = re.findall(r"\w+", name.lower())[:8]
+        if not words or solo <= 0 or bundle <= 0:
+            return "Nome o soglia non validi"
+        pid = next(i for i in ("p1", "p2", "p3", "p4") if i not in [p["id"] for p in products])
+        products.append({"id": pid, "name": name[:80], "include": words, "exclude": [], "stores": list(STORES), "soglie": {"base": [solo, bundle]}, "min": solo / 2, "asins": []})
+        state["force"] = True
+        return f"Aggiunto {pid}: {name[:80]} ({solo:g} / {bundle:g} €)"
+    p = next((p for p in products if args and p["id"] == args[0].lower()), None)
+    if not p:
+        return HELP
+    if cmd == "/rimuovi":
+        products.remove(p)
+    elif cmd in ("/pausa", "/riprendi"):
+        p["paused"] = cmd == "/pausa"
+    elif cmd == "/filtro":
+        name, value = (args[1].lower(), args[2].lower()) if len(args) > 2 else ("", "")
+        if value not in FILTERS.get(name, ()):
+            return HELP
+        p.setdefault("filters", {})[name] = value
+        state["force"] = True
+    elif cmd == "/soglia":
+        try:
+            values = [float(args[1]), float(args[2])]
+        except (IndexError, ValueError):
+            return "Uso: /soglia ID solo bundle [digital]"
+        p["soglie"]["digital" if args[-1].lower() == "digital" else "base"] = values
+    elif cmd == "/escludi" and len(args) > 1:
+        p["exclude"].append(" ".join(args[1:]).lower()[:40])
+    elif cmd == "/negozi" and len(args) > 1:
+        chosen = [s for s in "".join(args[1:]).upper().split(",") if s in STORES]
+        if not chosen:
+            return "Negozi validi: IT,FR,DE,ES"
+        p["stores"] = chosen
+    elif cmd == "/segui" and len(args) > 1 and re.fullmatch(r"[A-Z0-9]{10}", args[1].upper()):
+        p["asins"] = (p["asins"] + [args[1].upper()])[-8:]
+    else:
+        return HELP
+    return f"Salvato: {p['id']} {p['name']}"
+
+def read_commands(cfg, state, data):
+    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+    if not token or not chat:
+        return
+    try:
+        r = requests.get(f"https://api.telegram.org/bot{token}/getUpdates", params={"offset": state.get("offset", 0)}, timeout=20)
+        updates = r.json().get("result", [])
+    except (requests.RequestException, ValueError) as e:
+        print(f"Errore Telegram: {type(e).__name__}")
+        return
+    for u in updates:
+        state["offset"] = u["update_id"] + 1
+        m = u.get("message") or {}
+        # solo la chat autorizzata
+        if str(m.get("chat", {}).get("id")) == chat and m.get("text"):
+            telegram(command(m["text"], cfg, state, data))
+
+def title_ok(title, p):
+    t = title.lower()
+    return all(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", t) for w in p["include"]) and not any(w in t for w in p["exclude"])
+
+def price_of(soup):
+    el = soup.select_one("#corePriceDisplay_desktop_feature_div .a-price .a-offscreen, #corePrice_feature_div .a-price .a-offscreen")
+    digits = re.sub(r"[^\d,.]", "", el.get_text() if el else "")
+    m = re.fullmatch(r"([\d.]*\d)(?:,(\d\d))?", digits)
+    return float(m[1].replace(".", "") + "." + (m[2] or "0")) if m else None
+
+def search(sess, domain, p):
+    html = c.fetch_html_with_retry(sess, f"https://www.{domain}/s?k={quote_plus(p['name'])}")
+    found = []
+    for el in BeautifulSoup(html or "", "html.parser").select("[data-component-type='s-search-result']"):
+        h = el.select_one("h2")
+        if h and el.get("data-asin") and title_ok(h.get_text(" ", strip=True), p):
+            cost = el.select_one(".a-price .a-offscreen")
+            digits = re.sub(r"\D", "", cost.get_text().split(",")[0]) if cost else ""
+            if not digits or int(digits) >= p.get("min", 0):  # salta giochi e accessori
+                found.append(el["data-asin"])
+    return found
+
+def check(sess, store, p, asin):
+    domain = STORES[store][0]
+    html = c.fetch_html_with_retry(sess, f"https://www.{domain}/dp/{asin}")
+    if not html:
+        return None
+    soup = BeautifulSoup(html, "html.parser")
+    t = soup.select_one("#productTitle")
+    if not t:
+        return None
+    title = t.get_text(strip=True)
+    if asin not in p["asins"] and not title_ok(title, p):
+        return False
+    details = " ".join(e.get_text(" ", strip=True) for e in soup.select("#productTitle, #feature-bullets, #detailBullets_feature_div, #productDetails_techSpec_section_1"))
+    condition = c.detect_condition(soup, title)
+    amazon, seller, _ = c.detect_amazon_seller(soup, html)
+    price = None if condition == "used" else price_of(soup)
+    italy = c.is_italian_delivery(soup) and not any(m in html.lower() for m in c.US_GEO_MARKERS)
+    if price is not None and price < p.get("min", 0):  # giochi e accessori
+        return False
+    battery = ""
+    if p.get("battery"):
+        battery = "dichiarata" if OSM_RE.search(details) else "no" if "BEE-" in details else "probabile" if asin in p["asins"] else "non verificata"
+    bundle = bool(BUNDLE_RE.search(title))
+    digital = "digital" in p["soglie"] and "digital" in title.lower()
+    target = p["soglie"]["digital" if digital else "base"][int(bundle)]
+    seller_type = c.classify_seller(soup, amazon, seller)
+    f = filters(p)
+    raw_price = None
+    if not italy:  # prezzo per altra destinazione: spesso senza IVA, non confrontabile
+        raw_price, price = price, None
+    verified = italy and condition == "new" and (amazon or (f["venditore"] != "amazon" and seller_type != "unknown"))
+    ok = (price is not None and price <= target
+          and (f["batteria"] == "off" or not p.get("battery") or battery in ("dichiarata", "probabile"))
+          and seller_type in SELLERS[f["venditore"]]
+          and f["formato"] in ("tutti", "bundle" if bundle else "console")
+          and (f["verificati"] == "off" or verified))
+    return {"product": p["id"], "store": store, "asin": asin, "title": title[:140], "price": price, "raw_price": raw_price, "target": target, "bundle": bundle,
+            "condition": condition, "seller_type": seller_type, "battery": battery, "verified": verified,
+            "alert": ok, "url": f"https://www.{domain}/dp/{asin}", "checked_at": datetime.now(timezone.utc).strftime(FMT), "stale": False}
+
+def line(x):
+    head = "OFFERTA" if x["verified"] else "DA VERIFICARE"
+    battery = f"\nBatteria removibile: {x['battery']}" if x["battery"] else ""
+    return f"{head}: {x['price']:.2f} € Amazon {x['store']}\n{x['title']}{battery}\n{x['url']}"
+
+def age_hours(x):
+    seen = datetime.strptime(x["checked_at"], FMT).replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - seen).total_seconds() / 3600
+
+def scan(cfg, state, data):
+    old = {(x["product"], x["store"], x["asin"]): x for x in data.get("items", [])}
+    items, pages, read = [], 0, 0
+    active = [p for p in cfg["products"] if not p.get("paused")]
+    for store, (domain, keepa_id, _) in STORES.items():
+        wanted = [p for p in active if store in p["stores"]]
+        if not wanted:
+            continue
+        sess, _ = c.create_italian_shipping_session(store, domain)
+        blocked = 0
+        for p in wanted:
+            previous = [k[2] for k in old if k[:2] == (p["id"], store)]
+            found = search(sess, domain, p)[:6] if blocked < 3 else []
+            asins = list(dict.fromkeys(p["asins"][:6] + found + previous))[:10]
+            for asin in asins:
+                item = None
+                if blocked < 3:
+                    pages += 1
+                    item = check(sess, store, p, asin)
+                    blocked = blocked + 1 if item is None else 0
+                    read += item is not None
+                    time.sleep(random.uniform(4, 7))
+                if item:
+                    items.append(item)
+                elif item is None:
+                    x = old.get((p["id"], store, asin))
+                    if x and age_hours(x) <= 6:
+                        items.append({**x, "stale": True, "alert": False})
+        keepa = c.fetch_keepa_prices([x["asin"] for x in items if x["store"] == store], keepa_id)
+        for x in items:
+            if x["store"] == store and x["asin"] in keepa:
+                x["keepa"] = keepa[x["asin"]]
+
+    alerted = state.setdefault("alerted", {})
+    for x in items:
+        if x["stale"]:
+            continue
+        key = f"{x['product']}_{x['store']}_{x['asin']}_{int(x['verified'])}"
+        if not x["alert"]:
+            if x["price"] is not None and x["price"] > x["target"]:
+                alerted.pop(key, None)
+        elif (key not in alerted or x["price"] <= alerted[key] - 5) and telegram(line(x)):
+            alerted[key] = x["price"]
+
+    now = datetime.now(timezone.utc)
+    if state.get("summary", True):
+        rows = "\n".join(f"{p['name']}: {sum(x['alert'] for x in items if x['product'] == p['id'])} offerte sotto soglia" for p in active)
+        telegram(f"Ricerca completata {now.strftime('%H:%M')} UTC\n{rows}\nPagine prodotto lette: {read} su {pages}", silent=True)
+    data.update(updated_at=now.strftime(FMT), read=read, pages=pages, items=items,
+                products=[{"id": p["id"], "name": p["name"]} for p in cfg["products"]])
+    state.update(last_scan=now.timestamp(), force=False)
+
+def main():
+    cfg, state = load(PRODUCTS, {"products": []}), load(STATE, {})
+    data = load(DATA, {})
+    if "products" not in data:  # formato della versione precedente
+        data = {}
+    read_commands(cfg, state, data)
+    save(PRODUCTS, cfg)
+    if state.get("force") or os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch" or time.time() - state.get("last_scan", 0) > 55 * 60:
+        scan(cfg, state, data)
+        save(DATA, data)
+    save(STATE, state)
+
+if __name__ == "__main__":
+    main()

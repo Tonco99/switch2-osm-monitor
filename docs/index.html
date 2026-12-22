@@ -1,0 +1,22 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Monitor prezzi</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2a8a57"><link rel="apple-touch-icon" href="icon-192.png">
+<style>:root{color-scheme:light dark}body{font:16px system-ui;max-width:640px;margin:auto;padding:12px}article{border:1px solid #8886;border-radius:12px;padding:12px;margin:10px 0}.ok{border:2px solid #2a8a57}select{font:inherit;padding:6px;margin-right:6px}img{max-width:100%}small{opacity:.7}</style>
+<h1>Monitor prezzi</h1><p id="status">Caricamento…</p><select id="product"></select><select id="store"><option value="">Tutti i negozi</option><option>IT</option><option>FR</option><option>DE</option><option>ES</option></select><select id="only"><option value="">Tutti</option><option value="1">Solo offerte</option></select><select id="battery"><option value="">Batteria: tutte</option><option value="si">Removibile</option><option value="no">Non removibile</option></select><select id="seller"><option value="">Venditore: tutti</option><option value="amazon">Amazon</option><option value="fba">Altri, spedito da Amazon</option><option value="third">Altri</option></select><select id="format"><option value="">Console e bundle</option><option value="0">Solo console</option><option value="1">Solo bundle</option></select><div id="list"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const eur=v=>typeof v==='number'?v.toFixed(2)+' €':'n.d.';
+let data={items:[],products:[]};
+function draw(){
+  const rows=data.items.filter(x=>(!$('product').value||x.product===$('product').value)&&(!$('store').value||x.store===$('store').value)&&(!$('only').value||x.alert)
+    &&(!$('battery').value||($('battery').value==='no'?x.battery==='no':['dichiarata','probabile'].includes(x.battery)))
+    &&(!$('seller').value||x.seller_type===$('seller').value)
+    &&(!$('format').value||Number(x.bundle)===Number($('format').value))).sort((a,b)=>(b.alert-a.alert)||((a.price??1e9)-(b.price??1e9)));
+  $('list').innerHTML=rows.map(x=>`<article class="${x.alert?'ok':''}"><small>${esc(x.store)} • ${esc(x.asin)}</small><br><b>${esc(x.title)}</b><h2>${eur(x.price)}</h2>${x.raw_price?`<p>Letto ${eur(x.raw_price)} senza consegna in Italia confermata (probabile prezzo senza IVA)</p>`:''}Soglia ${eur(x.target)} • ${x.verified?'verificato':'da verificare'}${x.battery?' • batteria: '+esc(x.battery):''}<br><small>Letto ${esc(x.checked_at)}${x.stale?' (vecchio)':''}${x.keepa?' • Keepa: '+eur(x.keepa.amazon):''}</small><br><a href="${esc(x.url)}" rel="noopener" target="_blank">Apri su Amazon</a><details><summary>Storico Keepa</summary><img loading="lazy" alt="Grafico Keepa" src="https://graph.keepa.com/pricehistory.png?asin=${encodeURIComponent(x.asin)}&domain=${esc(x.store.toLowerCase())}&amazon=1&new=1&used=0&range=90"></details></article>`).join('')||'<p>Nessun risultato.</p>';
+}
+fetch('data.json?t='+Date.now()).then(r=>r.json()).then(d=>{
+  if(!d.products){$('status').textContent='In attesa della prima ricerca';return;}
+  data=d;$('status').textContent=`Ultima ricerca ${d.updated_at} • pagine lette ${d.read}/${d.pages}`;
+  $('product').innerHTML='<option value="">Tutti i prodotti</option>'+d.products.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');draw();
+}).catch(()=>$('status').textContent='Dati non disponibili');
+['product','store','only','battery','seller','format'].forEach(i=>$(i).onchange=draw);
+</script></html>

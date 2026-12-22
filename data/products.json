@@ -1,0 +1,81 @@
+{
+ "products": [
+  {
+   "id": "switch",
+   "name": "Nintendo Switch 2",
+   "min": 300,
+   "include": [
+    "switch 2"
+   ],
+   "exclude": [
+    "custodia per",
+    "cover",
+    "pellicola per",
+    "controller per",
+    "hülle",
+    "étui",
+    "funda",
+    "schutzfolie",
+    "lite",
+    "oled"
+   ],
+   "stores": [
+    "IT",
+    "FR",
+    "DE",
+    "ES"
+   ],
+   "soglie": {
+    "base": [
+     450,
+     470
+    ]
+   },
+   "battery": true,
+   "asins": [
+    "B0HCPTNRZJ",
+    "B0HKWTR3W4",
+    "B0HKZGTQTH",
+    "B0HN295JR9",
+    "B0HKZK1HF5",
+    "B0HNPC5QQ3"
+   ]
+  },
+  {
+   "id": "ps5",
+   "name": "PlayStation 5 console",
+   "min": 300,
+   "include": [
+    "playstation",
+    "5"
+   ],
+   "exclude": [
+    "controller per",
+    "custodia",
+    "cover",
+    "base di ricarica",
+    "portal",
+    "unità disco",
+    "lettore disco per",
+    "ps4"
+   ],
+   "stores": [
+    "IT",
+    "FR",
+    "DE",
+    "ES"
+   ],
+   "soglie": {
+    "base": [
+     579,
+     599
+    ],
+    "digital": [
+     529,
+     549
+    ]
+   },
+   "asins": []
+  }
+ ]
+}
