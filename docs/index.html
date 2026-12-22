@@ -1,22 +1,620 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Monitor prezzi</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2a8a57"><link rel="apple-touch-icon" href="icon-192.png">
-<style>:root{color-scheme:light dark}body{font:16px system-ui;max-width:640px;margin:auto;padding:12px}article{border:1px solid #8886;border-radius:12px;padding:12px;margin:10px 0}.ok{border:2px solid #2a8a57}select{font:inherit;padding:6px;margin-right:6px}img{max-width:100%}small{opacity:.7}</style>
-<h1>Monitor prezzi</h1><p id="status">Caricamento…</p><select id="product"></select><select id="store"><option value="">Tutti i negozi</option><option>IT</option><option>FR</option><option>DE</option><option>ES</option></select><select id="only"><option value="">Tutti</option><option value="1">Solo offerte</option></select><select id="battery"><option value="">Batteria: tutte</option><option value="si">Removibile</option><option value="no">Non removibile</option></select><select id="seller"><option value="">Venditore: tutti</option><option value="amazon">Amazon</option><option value="fba">Altri, spedito da Amazon</option><option value="third">Altri</option></select><select id="format"><option value="">Console e bundle</option><option value="0">Solo console</option><option value="1">Solo bundle</option></select><div id="list"></div>
-<script>
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const eur=v=>typeof v==='number'?v.toFixed(2)+' €':'n.d.';
-let data={items:[],products:[]};
-function draw(){
-  const rows=data.items.filter(x=>(!$('product').value||x.product===$('product').value)&&(!$('store').value||x.store===$('store').value)&&(!$('only').value||x.alert)
-    &&(!$('battery').value||($('battery').value==='no'?x.battery==='no':['dichiarata','probabile'].includes(x.battery)))
-    &&(!$('seller').value||x.seller_type===$('seller').value)
-    &&(!$('format').value||Number(x.bundle)===Number($('format').value))).sort((a,b)=>(b.alert-a.alert)||((a.price??1e9)-(b.price??1e9)));
-  $('list').innerHTML=rows.map(x=>`<article class="${x.alert?'ok':''}"><small>${esc(x.store)} • ${esc(x.asin)}</small><br><b>${esc(x.title)}</b><h2>${eur(x.price)}</h2>${x.raw_price?`<p>Letto ${eur(x.raw_price)} senza consegna in Italia confermata (probabile prezzo senza IVA)</p>`:''}Soglia ${eur(x.target)} • ${x.verified?'verificato':'da verificare'}${x.battery?' • batteria: '+esc(x.battery):''}<br><small>Letto ${esc(x.checked_at)}${x.stale?' (vecchio)':''}${x.keepa?' • Keepa: '+eur(x.keepa.amazon):''}</small><br><a href="${esc(x.url)}" rel="noopener" target="_blank">Apri su Amazon</a><details><summary>Storico Keepa</summary><img loading="lazy" alt="Grafico Keepa" src="https://graph.keepa.com/pricehistory.png?asin=${encodeURIComponent(x.asin)}&domain=${esc(x.store.toLowerCase())}&amazon=1&new=1&used=0&range=90"></details></article>`).join('')||'<p>Nessun risultato.</p>';
-}
-fetch('data.json?t='+Date.now()).then(r=>r.json()).then(d=>{
-  if(!d.products){$('status').textContent='In attesa della prima ricerca';return;}
-  data=d;$('status').textContent=`Ultima ricerca ${d.updated_at} • pagine lette ${d.read}/${d.pages}`;
-  $('product').innerHTML='<option value="">Tutti i prodotti</option>'+d.products.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');draw();
-}).catch(()=>$('status').textContent='Dati non disponibili');
-['product','store','only','battery','seller','format'].forEach(i=>$(i).onchange=draw);
-</script></html>
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitor Prezzi • Amazon EU</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#10b981">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --accent-soft: rgba(16, 185, 129, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --danger: #dc2626;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --info: #2563eb;
+      --info-soft: rgba(37, 99, 235, 0.12);
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #111827;
+        --surface-2: #1e293b;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #1f2937;
+        --accent: #34d399;
+        --accent-dark: #10b981;
+        --accent-soft: rgba(52, 211, 153, 0.14);
+        --warn: #fbbf24;
+        --warn-soft: rgba(251, 191, 36, 0.15);
+        --danger: #f87171;
+        --danger-soft: rgba(248, 113, 113, 0.15);
+        --info: #60a5fa;
+        --info-soft: rgba(96, 165, 250, 0.15);
+        --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent-dark), #047857);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .btn-refresh {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+
+    .btn-refresh:hover { border-color: var(--accent); }
+    .btn-refresh:active { transform: scale(0.98); }
+
+    /* KPI Summary */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .stat-value {
+      margin-top: 4px;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-value.accent { color: var(--accent-dark); }
+    @media (prefers-color-scheme: dark) {
+      .stat-value.accent { color: var(--accent); }
+    }
+
+    /* Filter bar */
+    .filters-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    select {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 0.875rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select:focus { border-color: var(--accent); }
+
+    /* Cards grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .card:hover { transform: translateY(-2px); }
+
+    .card.deal {
+      border: 2px solid var(--accent);
+      background: linear-gradient(180deg, var(--accent-soft) 0%, var(--surface) 90px);
+    }
+
+    .card.stale { opacity: 0.78; }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .store-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .asin {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .asin:hover { color: var(--text); text-decoration: underline; }
+
+    .title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 600;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 2.7em;
+    }
+
+    .price-box {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border-radius: 10px;
+    }
+
+    .price {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .price.na {
+      font-size: 1.1rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .target-info {
+      text-align: right;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .delta {
+      display: block;
+      font-weight: 700;
+    }
+
+    .delta.good { color: var(--accent-dark); }
+    .delta.bad { color: var(--danger); }
+    @media (prefers-color-scheme: dark) {
+      .delta.good { color: var(--accent); }
+    }
+
+    .raw-note {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--warn);
+      background: var(--warn-soft);
+      padding: 7px 10px;
+      border-radius: 8px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .badge.ok { background: var(--accent-soft); color: var(--accent-dark); border-color: transparent; }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+    .badge.info { background: var(--info-soft); color: var(--info); border-color: transparent; }
+    @media (prefers-color-scheme: dark) {
+      .badge.ok { color: var(--accent); }
+    }
+
+    .meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: auto;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-amazon {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      background: var(--text);
+      color: var(--surface);
+      font-weight: 700;
+      font-size: 0.875rem;
+      padding: 9px 12px;
+      border-radius: 9px;
+      transition: opacity 0.15s;
+    }
+
+    .card.deal .btn-amazon {
+      background: var(--accent-dark);
+      color: #fff;
+    }
+
+    .btn-amazon:hover { opacity: 0.9; }
+
+    details {
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      font-size: 0.82rem;
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 600;
+      user-select: none;
+    }
+
+    summary:hover { color: var(--text); }
+
+    details img {
+      margin-top: 8px;
+      width: 100%;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 16px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">€</div>
+        <div>
+          <h1>Monitor Prezzi Amazon EU</h1>
+          <p class="subtitle" id="status">Caricamento dati…</p>
+        </div>
+      </div>
+      <button class="btn-refresh" id="refresh" type="button">↻ Aggiorna</button>
+    </header>
+
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Offerte sotto soglia</div>
+        <div class="stat-value accent" id="kpi-deals">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Miglior prezzo</div>
+        <div class="stat-value" id="kpi-best">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Inserzioni trovate</div>
+        <div class="stat-value" id="kpi-total">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pagine lette</div>
+        <div class="stat-value" id="kpi-pages">—</div>
+      </div>
+    </section>
+
+    <section class="filters-panel">
+      <div class="field">
+        <label for="product">Prodotto</label>
+        <select id="product"><option value="">Tutti i prodotti</option></select>
+      </div>
+      <div class="field">
+        <label for="store">Store Amazon</label>
+        <select id="store">
+          <option value="">Tutti (IT, FR, DE, ES)</option>
+          <option value="IT">🇮🇹 Amazon.it</option>
+          <option value="FR">🇫🇷 Amazon.fr</option>
+          <option value="DE">🇩🇪 Amazon.de</option>
+          <option value="ES">🇪🇸 Amazon.es</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="only">Stato offerta</label>
+        <select id="only">
+          <option value="">Tutte le inserzioni</option>
+          <option value="1">Solo offerte sotto soglia</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="battery">Batteria Switch 2</label>
+        <select id="battery">
+          <option value="">Tutte</option>
+          <option value="si">Removibile (OSM)</option>
+          <option value="no">Non removibile (BEE)</option>
+          <option value="unk">Non verificata</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="seller">Venditore</label>
+        <select id="seller">
+          <option value="">Tutti i venditori</option>
+          <option value="amazon">Venduto da Amazon</option>
+          <option value="fba">Spedito da Amazon (FBA)</option>
+          <option value="third">Venditori terzi</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="format">Formato</label>
+        <select id="format">
+          <option value="">Console e bundle</option>
+          <option value="0">Solo console</option>
+          <option value="1">Solo bundle</option>
+        </select>
+      </div>
+    </section>
+
+    <main class="grid" id="list"></main>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+    const eur = v => typeof v === 'number' ? v.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : 'n.d.';
+    const FLAGS = { IT: '🇮🇹', FR: '🇫🇷', DE: '🇩🇪', ES: '🇪🇸' };
+    const SELLERS = { amazon: 'Amazon', fba: 'FBA (Sped. Amazon)', third: 'Terzi', unknown: 'Venditore n.d.' };
+    let data = { items: [], products: [] };
+
+    function batteryBadge(b) {
+      if (!b) return '';
+      if (b === 'dichiarata') return '<span class="badge ok">Batteria OSM dichiarata</span>';
+      if (b === 'probabile') return '<span class="badge info">Batteria OSM probabile</span>';
+      if (b === 'no') return '<span class="badge danger">Batteria fissa (BEE)</span>';
+      return '<span class="badge warn">Batteria non verificata</span>';
+    }
+
+    function draw() {
+      const rows = data.items
+        .filter(x =>
+          (!$('product').value || x.product === $('product').value) &&
+          (!$('store').value || x.store === $('store').value) &&
+          (!$('only').value || x.alert) &&
+          (!$('battery').value ||
+            ($('battery').value === 'si' && ['dichiarata', 'probabile'].includes(x.battery)) ||
+            ($('battery').value === 'no' && x.battery === 'no') ||
+            ($('battery').value === 'unk' && x.battery === 'non verificata')) &&
+          (!$('seller').value || x.seller_type === $('seller').value) &&
+          (!$('format').value || Number(x.bundle) === Number($('format').value))
+        )
+        .sort((a, b) => (b.alert - a.alert) || ((a.price ?? 1e9) - (b.price ?? 1e9)));
+
+      const deals = rows.filter(x => x.alert);
+      const priced = rows.filter(x => typeof x.price === 'number');
+      const best = priced.length ? Math.min(...priced.map(x => x.price)) : null;
+
+      $('kpi-deals').textContent = deals.length;
+      $('kpi-best').textContent = best !== null ? eur(best) : '—';
+      $('kpi-total').textContent = rows.length;
+
+      $('list').innerHTML = rows.map(x => {
+        const hasPrice = typeof x.price === 'number';
+        const diff = hasPrice && typeof x.target === 'number' ? x.price - x.target : null;
+        const deltaHtml = diff !== null
+          ? `<span class="delta ${diff <= 0 ? 'good' : 'bad'}">${diff <= 0 ? '' : '+'}${eur(diff)} vs soglia</span>`
+          : '';
+
+        return `
+          <article class="card ${x.alert ? 'deal' : ''} ${x.stale ? 'stale' : ''}">
+            <div class="card-top">
+              <span class="store-pill">${FLAGS[x.store] || ''} Amazon.${esc(x.store.toLowerCase())}</span>
+              <span class="asin" title="Clicca per copiare ASIN" onclick="navigator.clipboard?.writeText('${esc(x.asin)}')">${esc(x.asin)}</span>
+            </div>
+
+            <h2 class="title" title="${esc(x.title)}">${esc(x.title)}</h2>
+
+            <div class="price-box">
+              <div class="price ${hasPrice ? '' : 'na'}">${hasPrice ? eur(x.price) : 'Non disponibile'}</div>
+              <div class="target-info">
+                Soglia: <strong>${eur(x.target)}</strong>
+                ${deltaHtml}
+              </div>
+            </div>
+
+            ${x.raw_price ? `<p class="raw-note">Prezzo rilevato ${eur(x.raw_price)} senza consegna in Italia confermata (possibile importo senza IVA).</p>` : ''}
+
+            <div class="badges">
+              ${x.alert ? '<span class="badge ok">★ Offerta valida</span>' : ''}
+              <span class="badge ${x.verified ? 'ok' : 'warn'}">${x.verified ? '✓ Verificato' : 'Da verificare'}</span>
+              <span class="badge ${x.seller_type === 'amazon' ? 'info' : ''}">${esc(SELLERS[x.seller_type] || x.seller_type)}</span>
+              <span class="badge">${x.bundle ? 'Bundle' : 'Solo console'}</span>
+              ${batteryBadge(x.battery)}
+              ${x.stale ? '<span class="badge warn">Dato precedente</span>' : ''}
+            </div>
+
+            <div class="meta">
+              Letto: ${esc(x.checked_at)}${x.keepa?.amazon ? ' • Keepa Amazon: ' + eur(x.keepa.amazon) : ''}
+            </div>
+
+            <div class="actions">
+              <a class="btn-amazon" href="${esc(x.url)}" rel="noopener" target="_blank">Apri su Amazon ↗</a>
+            </div>
+
+            <details>
+              <summary>Storico prezzi Keepa (90 giorni)</summary>
+              <img loading="lazy" alt="Grafico Keepa" src="https://graph.keepa.com/pricehistory.png?asin=${encodeURIComponent(x.asin)}&domain=${esc(x.store.toLowerCase())}&amazon=1&new=1&used=0&range=90">
+            </details>
+          </article>
+        `;
+      }).join('') || '<div class="empty">Nessun risultato con i filtri selezionati.</div>';
+    }
+
+    function loadData() {
+      $('status').textContent = 'Aggiornamento in corso…';
+      fetch('data.json?t=' + Date.now())
+        .then(r => {
+          if (r.status === 404) return null;
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(d => {
+          if (!d || !d.products) {
+            $('status').textContent = 'In attesa della prima ricerca del bot';
+            $('kpi-pages').textContent = '0/0';
+            draw();
+            return;
+          }
+          data = d;
+          $('status').textContent = `Ultimo aggiornamento: ${d.updated_at}`;
+          $('kpi-pages').textContent = `${d.read ?? 0}/${d.pages ?? 0}`;
+          const prev = $('product').value;
+          $('product').innerHTML = '<option value="">Tutti i prodotti</option>' +
+            d.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+          $('product').value = prev;
+          draw();
+        })
+        .catch(() => {
+          $('status').textContent = 'Impossibile caricare data.json';
+        });
+    }
+
+    $('refresh').onclick = loadData;
+    ['product', 'store', 'only', 'battery', 'seller', 'format'].forEach(id => $(id).onchange = draw);
+    loadData();
+  </script>
+</body>
+</html>
