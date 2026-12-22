@@ -34,6 +34,7 @@ jobs:
           KEEPA_API_KEY: ${{ secrets.KEEPA_API_KEY }}
           TELEGRAM_COMMAND_TEXT: ${{ github.event.client_payload.text }}
           TELEGRAM_COMMAND_CHAT_ID: ${{ github.event.client_payload.chat_id }}
+          TELEGRAM_UPDATE_ID: ${{ github.event.client_payload.update_id }}
         run: python src/monitor.py
 
       - name: Salva dati
