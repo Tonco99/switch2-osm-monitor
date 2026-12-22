@@ -73,7 +73,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .brand {
@@ -126,6 +126,38 @@
     .btn-refresh:hover { border-color: var(--accent); }
     .btn-refresh:active { transform: scale(0.98); }
 
+    /* Product Tabs */
+    .product-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-dark);
+      color: #fff;
+      border-color: var(--accent-dark);
+    }
+
     /* KPI Summary */
     .stats {
       display: grid;
@@ -171,7 +203,7 @@
       margin-bottom: 20px;
       box-shadow: var(--shadow);
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 10px;
     }
 
@@ -179,6 +211,10 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
+    }
+
+    .field.hidden {
+      display: none;
     }
 
     .field label {
@@ -420,6 +456,8 @@
       <button class="btn-refresh" id="refresh" type="button">↻ Aggiorna</button>
     </header>
 
+    <nav class="product-tabs" id="product-tabs" aria-label="Selezione rapida prodotto"></nav>
+
     <section class="stats">
       <div class="stat-card">
         <div class="stat-label">Offerte sotto soglia</div>
@@ -461,13 +499,22 @@
           <option value="1">Solo offerte sotto soglia</option>
         </select>
       </div>
-      <div class="field">
+      <div class="field hidden" id="filter-battery-wrap">
         <label for="battery">Batteria Switch 2</label>
         <select id="battery">
           <option value="">Tutte</option>
           <option value="si">Removibile (OSM)</option>
           <option value="no">Non removibile (BEE)</option>
           <option value="unk">Non verificata</option>
+        </select>
+      </div>
+      <div class="field hidden" id="filter-ps5-wrap">
+        <label for="ps5-edition">Edizione PS5</label>
+        <select id="ps5-edition">
+          <option value="">Tutte le edizioni</option>
+          <option value="standard">Standard / Disco</option>
+          <option value="digital">Digital Edition</option>
+          <option value="pro">PS5 Pro</option>
         </select>
       </div>
       <div class="field">
@@ -500,6 +547,77 @@
     const SELLERS = { amazon: 'Amazon', fba: 'FBA (Sped. Amazon)', third: 'Terzi', unknown: 'Venditore n.d.' };
     let data = { items: [], products: [] };
 
+    function getProductFamily(productId) {
+      if (!productId) return 'all';
+      const prod = data.products.find(p => p.id === productId);
+      const label = `${productId} ${prod?.name || ''}`.toLowerCase();
+      const prodItems = data.items.filter(x => x.product === productId);
+
+      if (/switch/.test(label) || prodItems.some(x => Boolean(x.battery))) {
+        return 'switch';
+      }
+      if (/ps5|playstation/.test(label)) {
+        return 'ps5';
+      }
+      return 'generic';
+    }
+
+    function getItemFamily(item) {
+      if (item.battery) return 'switch';
+      const prod = data.products.find(p => p.id === item.product);
+      const text = `${item.product} ${prod?.name || ''} ${item.title || ''}`.toLowerCase();
+      if (/switch/.test(text)) return 'switch';
+      if (/ps5|playstation/.test(text)) return 'ps5';
+      return 'generic';
+    }
+
+    function getPs5Edition(title) {
+      const t = (title || '').toLowerCase();
+      if (/\bpro\b/.test(t)) return 'pro';
+      if (/\bdigital\b/.test(t)) return 'digital';
+      return 'standard';
+    }
+
+    function syncContextualUI() {
+      const selected = $('product').value;
+      const family = getProductFamily(selected);
+
+      const showSwitch = family === 'switch';
+      const showPs5 = family === 'ps5';
+
+      $('filter-battery-wrap').classList.toggle('hidden', !showSwitch);
+      $('filter-ps5-wrap').classList.toggle('hidden', !showPs5);
+
+      if (!showSwitch) $('battery').value = '';
+      if (!showPs5) $('ps5-edition').value = '';
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.pid === selected);
+      });
+    }
+
+    function renderProductControls() {
+      const prev = $('product').value;
+      $('product').innerHTML = '<option value="">Tutti i prodotti</option>' +
+        data.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+      $('product').value = data.products.some(p => p.id === prev) ? prev : '';
+
+      const tabs = [{ id: '', name: 'Tutti i prodotti' }, ...data.products];
+      $('product-tabs').innerHTML = tabs.map(p =>
+        `<button type="button" class="tab-btn ${$('product').value === p.id ? 'active' : ''}" data-pid="${esc(p.id)}">${esc(p.name)}</button>`
+      ).join('');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.onclick = () => {
+          $('product').value = btn.dataset.pid;
+          syncContextualUI();
+          draw();
+        };
+      });
+
+      syncContextualUI();
+    }
+
     function batteryBadge(b) {
       if (!b) return '';
       if (b === 'dichiarata') return '<span class="badge ok">Batteria OSM dichiarata</span>';
@@ -508,19 +626,36 @@
       return '<span class="badge warn">Batteria non verificata</span>';
     }
 
+    function ps5EditionBadge(title) {
+      const ed = getPs5Edition(title);
+      if (ed === 'pro') return '<span class="badge info">PS5 Pro</span>';
+      if (ed === 'digital') return '<span class="badge">Digital Edition</span>';
+      return '<span class="badge info">Standard / Disco</span>';
+    }
+
     function draw() {
+      const selectedProduct = $('product').value;
+      const batteryFilter = $('battery').value;
+      const ps5Filter = $('ps5-edition').value;
+
       const rows = data.items
-        .filter(x =>
-          (!$('product').value || x.product === $('product').value) &&
-          (!$('store').value || x.store === $('store').value) &&
-          (!$('only').value || x.alert) &&
-          (!$('battery').value ||
-            ($('battery').value === 'si' && ['dichiarata', 'probabile'].includes(x.battery)) ||
-            ($('battery').value === 'no' && x.battery === 'no') ||
-            ($('battery').value === 'unk' && x.battery === 'non verificata')) &&
-          (!$('seller').value || x.seller_type === $('seller').value) &&
-          (!$('format').value || Number(x.bundle) === Number($('format').value))
-        )
+        .filter(x => {
+          if (selectedProduct && x.product !== selectedProduct) return false;
+          if ($('store').value && x.store !== $('store').value) return false;
+          if ($('only').value && !x.alert) return false;
+          if ($('seller').value && x.seller_type !== $('seller').value) return false;
+          if ($('format').value && Number(x.bundle) !== Number($('format').value)) return false;
+
+          if (batteryFilter) {
+            if (batteryFilter === 'si' && !['dichiarata', 'probabile'].includes(x.battery)) return false;
+            if (batteryFilter === 'no' && x.battery !== 'no') return false;
+            if (batteryFilter === 'unk' && x.battery !== 'non verificata') return false;
+          }
+
+          if (ps5Filter && getPs5Edition(x.title) !== ps5Filter) return false;
+
+          return true;
+        })
         .sort((a, b) => (b.alert - a.alert) || ((a.price ?? 1e9) - (b.price ?? 1e9)));
 
       const deals = rows.filter(x => x.alert);
@@ -537,6 +672,12 @@
         const deltaHtml = diff !== null
           ? `<span class="delta ${diff <= 0 ? 'good' : 'bad'}">${diff <= 0 ? '' : '+'}${eur(diff)} vs soglia</span>`
           : '';
+        const itemFamily = getItemFamily(x);
+        const specificBadge = itemFamily === 'switch'
+          ? batteryBadge(x.battery)
+          : itemFamily === 'ps5'
+            ? ps5EditionBadge(x.title)
+            : '';
 
         return `
           <article class="card ${x.alert ? 'deal' : ''} ${x.stale ? 'stale' : ''}">
@@ -562,7 +703,7 @@
               <span class="badge ${x.verified ? 'ok' : 'warn'}">${x.verified ? '✓ Verificato' : 'Da verificare'}</span>
               <span class="badge ${x.seller_type === 'amazon' ? 'info' : ''}">${esc(SELLERS[x.seller_type] || x.seller_type)}</span>
               <span class="badge">${x.bundle ? 'Bundle' : 'Solo console'}</span>
-              ${batteryBadge(x.battery)}
+              ${specificBadge}
               ${x.stale ? '<span class="badge warn">Dato precedente</span>' : ''}
             </div>
 
@@ -595,16 +736,14 @@
           if (!d || !d.products) {
             $('status').textContent = 'In attesa della prima ricerca del bot';
             $('kpi-pages').textContent = '0/0';
+            renderProductControls();
             draw();
             return;
           }
           data = d;
           $('status').textContent = `Ultimo aggiornamento: ${d.updated_at}`;
           $('kpi-pages').textContent = `${d.read ?? 0}/${d.pages ?? 0}`;
-          const prev = $('product').value;
-          $('product').innerHTML = '<option value="">Tutti i prodotti</option>' +
-            d.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
-          $('product').value = prev;
+          renderProductControls();
           draw();
         })
         .catch(() => {
@@ -613,7 +752,11 @@
     }
 
     $('refresh').onclick = loadData;
-    ['product', 'store', 'only', 'battery', 'seller', 'format'].forEach(id => $(id).onchange = draw);
+    $('product').onchange = () => {
+      syncContextualUI();
+      draw();
+    };
+    ['store', 'only', 'battery', 'ps5-edition', 'seller', 'format'].forEach(id => $(id).onchange = draw);
     loadData();
   </script>
 </body>
