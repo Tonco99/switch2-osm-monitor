@@ -5,6 +5,14 @@ import time
 from bs4 import BeautifulSoup
 import requests
 
+try:
+    from curl_cffi import requests as http_client
+
+    HAS_CURL_CFFI = True
+except ImportError:
+    http_client = requests
+    HAS_CURL_CFFI = False
+
 USER_AGENTS = [
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36",
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7_4) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15",
@@ -54,14 +62,18 @@ EXCLUDE_TITLE_WORDS = [
     "hong kong",
 ]
 
-US_GEO_MARKERS = [
+US_EXPORT_MARKERS = [
     "deliver to united states",
     "il tuo indirizzo di consegna: stati uniti",
     "livrer en états-unis",
     "lieferung nach vereinigte staaten",
     "enviar a estados unidos",
     "dispatching to united states",
+]
+
+NON_US_SHIPPABLE_MARKERS = [
     "cannot be dispatched to your selected delivery location",
+    "non può essere spedito all'indirizzo di consegna selezionato",
 ]
 
 BOT_BLOCK_MARKERS = (
@@ -98,18 +110,24 @@ def is_bot_blocked(html: str) -> bool:
 
 
 def make_headers(domain: str, store_code: str = "IT") -> dict:
-    return {
-        "User-Agent": random.choice(USER_AGENTS),
+    headers = {
         "Accept-Language": STORE_LANGS.get(store_code, STORE_LANGS["IT"]),
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
         "Referer": f"https://www.{domain}/",
         "Upgrade-Insecure-Requests": "1",
     }
+    if not HAS_CURL_CFFI:
+        headers["User-Agent"] = random.choice(USER_AGENTS)
+    return headers
 
 
-def _post_glow_address(
-    sess: requests.Session, domain: str, html_text: str, payload: dict
-) -> bool:
+def _new_session():
+    if HAS_CURL_CFFI:
+        return http_client.Session(impersonate="chrome")
+    return requests.Session()
+
+
+def _post_glow_address(sess, domain: str, html_text: str, payload: dict) -> bool:
     csrf_match = re.search(
         r'anti-csrftoken-a2z["\']?\s*(?:value=|content=|:)\s*["\']([^"\']+)["\']',
         html_text,
@@ -135,15 +153,13 @@ def _post_glow_address(
     low_resp = resp.text.lower()
     return any(
         k in low_resp
-        for k in ("10121", "torino", '"isvalidaddress":true', '"countrycode":"it"')
+        for k in ("italia", "italie", "italien", "italy", '"isvalidaddress":true', '"countrycode":"it"')
     )
 
 
-def create_italian_shipping_session(
-    store_code: str, domain: str, postal_code: str = "10121"
-) -> tuple[requests.Session, bool]:
-    """Configura una sessione HTTP con destinazione di consegna in Italia (Torino 10121)."""
-    sess = requests.Session()
+def create_italian_shipping_session(store_code: str, domain: str):
+    """Configura una sessione HTTP con destinazione di consegna generica in Italia."""
+    sess = _new_session()
     sess.headers.update(make_headers(domain, store_code))
     sess.cookies.set("i18n-prefs", "EUR", domain=f".{domain}")
 
@@ -157,32 +173,20 @@ def create_italian_shipping_session(
         "pageType": "Gateway",
         "actionSource": "glow",
     }
-    zip_payload = {
-        "locationType": "LOCATION_INPUT",
-        "zipCode": postal_code,
-        "storeContext": "generic",
-        "deviceType": "web",
-        "pageType": "Gateway",
-        "actionSource": "glow",
-    }
 
     try:
         home = sess.get(f"https://www.{domain}/", timeout=15)
         if home.status_code != 200 or is_bot_blocked(home.text):
             return sess, False
 
-        primary = zip_payload if store_code == "IT" else country_payload
-        confirmed_italy = _post_glow_address(sess, domain, home.text, primary)
+        confirmed_italy = _post_glow_address(sess, domain, home.text, country_payload)
 
-        # Warm-up dei cookie di sessione e ripiego su COUNTRY=IT se il primo tentativo fallisce
         if not confirmed_italy:
             time.sleep(1.0)
             warm = sess.get(f"https://www.{domain}/gp/goldbox", timeout=15)
             ref_html = warm.text if warm.status_code == 200 else home.text
-            confirmed_italy = _post_glow_address(sess, domain, ref_html, primary)
-            if not confirmed_italy and store_code == "IT":
-                confirmed_italy = _post_glow_address(sess, domain, ref_html, country_payload)
-    except requests.RequestException:
+            confirmed_italy = _post_glow_address(sess, domain, ref_html, country_payload)
+    except Exception:
         pass
 
     return sess, confirmed_italy
@@ -194,7 +198,15 @@ def is_italian_delivery(soup: BeautifulSoup) -> bool:
     if not el:
         return False
     text = el.get_text(" ", strip=True).lower()
-    return any(m in text for m in ("italia", "italie", "italien", "italy", "torino", "10121"))
+    return any(m in text for m in ("italia", "italie", "italien", "italy"))
+
+
+def is_us_vat_excluded(html: str) -> bool:
+    """True se Amazon mostra listino export extra-UE senza IVA italiana."""
+    low = html.lower()
+    if any(m in low for m in NON_US_SHIPPABLE_MARKERS):
+        return False
+    return any(m in low for m in US_EXPORT_MARKERS)
 
 
 def detect_condition(soup: BeautifulSoup, title: str) -> str:
@@ -209,8 +221,8 @@ def detect_condition(soup: BeautifulSoup, title: str) -> str:
 
 
 def detect_amazon_seller(soup: BeautifulSoup, html: str) -> tuple[bool, str, bool]:
-    """Ritorna (sold_by_amazon, seller_text, is_geo_or_bot_blocked)."""
-    is_us_geo = any(m in html.lower() for m in US_GEO_MARKERS)
+    """Ritorna (sold_by_amazon, seller_text, is_us_geo)."""
+    is_us_geo = any(m in html.lower() for m in US_EXPORT_MARKERS)
 
     el = soup.select_one(
         "#sellerProfileTriggerId, "
@@ -295,13 +307,13 @@ def fetch_keepa_prices(asins: list, keepa_id: int) -> dict:
         return {}
 
 
-def fetch_html_with_retry(sess: requests.Session, url: str, retries: int = 2) -> str | None:
+def fetch_html_with_retry(sess, url: str, retries: int = 2) -> str | None:
     for attempt in range(retries):
         try:
             r = sess.get(url, timeout=15)
             if r.status_code == 200 and not is_bot_blocked(r.text):
                 return r.text
-        except requests.RequestException:
+        except Exception:
             pass
         if attempt < retries - 1:
             time.sleep(1.5 * (attempt + 1))
