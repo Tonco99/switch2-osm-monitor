@@ -1,44 +1,8 @@
 {
- "updated_at": "2026-12-22 11:50 UTC",
+ "updated_at": "2026-12-22 12:07 UTC",
  "read": 21,
  "pages": 30,
  "items": [
-  {
-   "product": "switch",
-   "store": "IT",
-   "asin": "B0F2J4SYJ2",
-   "title": "Nintendo Console Switch 2",
-   "price": 459.5,
-   "vat_excluded": false,
-   "target": 450,
-   "bundle": false,
-   "condition": "new",
-   "seller_type": "unknown",
-   "battery": "no",
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0F2J4SYJ2",
-   "checked_at": "2026-12-22 11:46 UTC",
-   "stale": false
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "asin": "B0F2JCL3NZ",
-   "title": "Console Nintendo Switch 2 + Mario Kart World (Gioco digitale incluso)",
-   "price": null,
-   "vat_excluded": false,
-   "target": 470,
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "battery": "non verificata",
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0F2JCL3NZ",
-   "checked_at": "2026-12-22 11:46 UTC",
-   "stale": false
-  },
   {
    "product": "switch",
    "store": "IT",
@@ -54,7 +18,7 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HCPTNRZJ",
-   "checked_at": "2026-12-22 11:46 UTC",
+   "checked_at": "2026-12-22 12:03 UTC",
    "stale": false
   },
   {
@@ -72,7 +36,7 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HKWTR3W4",
-   "checked_at": "2026-12-22 11:46 UTC",
+   "checked_at": "2026-12-22 12:03 UTC",
    "stale": false
   },
   {
@@ -90,7 +54,43 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HKZGTQTH",
-   "checked_at": "2026-12-22 11:46 UTC",
+   "checked_at": "2026-12-22 12:04 UTC",
+   "stale": false
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "asin": "B0F2J4SYJ2",
+   "title": "Nintendo Console Switch 2",
+   "price": 459.5,
+   "vat_excluded": false,
+   "target": 450,
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "unknown",
+   "battery": "no",
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0F2J4SYJ2",
+   "checked_at": "2026-12-22 12:04 UTC",
+   "stale": false
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "asin": "B0F2JCL3NZ",
+   "title": "Console Nintendo Switch 2 + Mario Kart World (Gioco digitale incluso)",
+   "price": null,
+   "vat_excluded": false,
+   "target": 470,
+   "bundle": true,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "battery": "non verificata",
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0F2JCL3NZ",
+   "checked_at": "2026-12-22 12:04 UTC",
    "stale": false
   },
   {
@@ -108,7 +108,7 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HN295JR9",
-   "checked_at": "2026-12-22 11:47 UTC",
+   "checked_at": "2026-12-22 12:04 UTC",
    "stale": false
   },
   {
@@ -126,7 +126,7 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HKZK1HF5",
-   "checked_at": "2026-12-22 11:47 UTC",
+   "checked_at": "2026-12-22 12:04 UTC",
    "stale": false
   },
   {
@@ -144,7 +144,7 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
-   "checked_at": "2026-12-22 11:47 UTC",
+   "checked_at": "2026-12-22 12:04 UTC",
    "stale": false
   },
   {
@@ -162,7 +162,7 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HK2C5R1M",
-   "checked_at": "2026-12-22 11:47 UTC",
+   "checked_at": "2026-12-22 12:04 UTC",
    "stale": false
   },
   {
@@ -180,25 +180,7 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HGHFXB7T",
-   "checked_at": "2026-12-22 11:47 UTC",
-   "stale": false
-  },
-  {
-   "product": "ps5",
-   "store": "IT",
-   "asin": "B0H7R8YC44",
-   "title": "EA SPORTS FC 27 Edizione Standard PlayStation 5 | Disco | Videogiochi | Italiano",
-   "price": null,
-   "vat_excluded": false,
-   "target": 599,
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "battery": "",
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0H7R8YC44",
-   "checked_at": "2026-12-22 11:47 UTC",
+   "checked_at": "2026-12-22 12:04 UTC",
    "stale": false
   },
   {
@@ -216,7 +198,7 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.it/dp/B08H93ZRK9",
-   "checked_at": "2026-12-22 11:47 UTC",
+   "checked_at": "2026-12-22 12:05 UTC",
    "stale": false
   },
   {
@@ -234,25 +216,25 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0FN7ZG39D",
-   "checked_at": "2026-12-22 11:47 UTC",
+   "checked_at": "2026-12-22 12:05 UTC",
    "stale": false
   },
   {
    "product": "ps5",
    "store": "IT",
-   "asin": "B0BN48Z569",
-   "title": "SONY Console PlayStation 5 Edition Digital",
+   "asin": "B0H7R8YC44",
+   "title": "EA SPORTS FC 27 Edizione Standard PlayStation 5 | Disco | Videogiochi | Italiano",
    "price": null,
    "vat_excluded": false,
-   "target": 529,
-   "bundle": false,
+   "target": 599,
+   "bundle": true,
    "condition": "unknown",
    "seller_type": "unknown",
    "battery": "",
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.it/dp/B0BN48Z569",
-   "checked_at": "2026-12-22 11:48 UTC",
+   "url": "https://www.amazon.it/dp/B0H7R8YC44",
+   "checked_at": "2026-12-22 12:05 UTC",
    "stale": false
   },
   {
@@ -270,7 +252,7 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0CQMPN7DY",
-   "checked_at": "2026-12-22 11:48 UTC",
+   "checked_at": "2026-12-22 12:05 UTC",
    "stale": false
   },
   {
@@ -288,7 +270,7 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0CLTBHXWQ",
-   "checked_at": "2026-12-22 11:48 UTC",
+   "checked_at": "2026-12-22 12:05 UTC",
    "stale": false
   },
   {
@@ -306,7 +288,25 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0CLT54ZNZ",
-   "checked_at": "2026-12-22 11:48 UTC",
+   "checked_at": "2026-12-22 12:05 UTC",
+   "stale": false
+  },
+  {
+   "product": "ps5",
+   "store": "IT",
+   "asin": "B0BN48Z569",
+   "title": "SONY Console PlayStation 5 Edition Digital",
+   "price": null,
+   "vat_excluded": false,
+   "target": 529,
+   "bundle": false,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "battery": "",
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0BN48Z569",
+   "checked_at": "2026-12-22 12:05 UTC",
    "stale": false
   },
   {
@@ -324,7 +324,7 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0BRQCBK2W",
-   "checked_at": "2026-12-22 11:48 UTC",
+   "checked_at": "2026-12-22 12:05 UTC",
    "stale": false
   },
   {
@@ -342,7 +342,25 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0BYDTWYQ2",
-   "checked_at": "2026-12-22 11:48 UTC",
+   "checked_at": "2026-12-22 12:06 UTC",
+   "stale": false
+  },
+  {
+   "product": "switch",
+   "store": "FR",
+   "asin": "B0HKWTR3W4",
+   "title": "Nintendo Switch 2 (batterie remplaçable par l'utilisateur) + Pochette de transport et protection d’écran",
+   "price": 468.9,
+   "vat_excluded": false,
+   "target": 470,
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "battery": "dichiarata",
+   "verified": true,
+   "alert": true,
+   "url": "https://www.amazon.fr/dp/B0HKWTR3W4",
+   "checked_at": "2026-12-22 12:06 UTC",
    "stale": false
   },
   {
@@ -366,6 +384,24 @@
   {
    "product": "switch",
    "store": "DE",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2 (2026)",
+   "price": 469.0,
+   "vat_excluded": false,
+   "target": 450,
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "amazon",
+   "battery": "probabile",
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B0HCPTNRZJ",
+   "checked_at": "2026-12-22 12:06 UTC",
+   "stale": false
+  },
+  {
+   "product": "switch",
+   "store": "DE",
    "asin": "B0HKWTR3W4",
    "title": "Nintendo Switch 2 (2026) + Tasche & -Schutzfolie",
    "price": null,
@@ -379,7 +415,7 @@
    "alert": false,
    "url": "https://www.amazon.de/dp/B0HKWTR3W4",
    "checked_at": "2026-12-22 11:49 UTC",
-   "stale": false
+   "stale": true
   },
   {
    "product": "switch",
