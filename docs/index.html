@@ -412,10 +412,91 @@
 
     select:focus, input[type="search"]:focus { border-color: var(--accent); }
 
+    /* === OPTION B CLEAN UI === */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
       gap: 14px;
+    }
+
+    .card.estimated {
+      border: 1.5px dashed color-mix(in srgb, var(--warn) 55%, var(--border));
+    }
+
+    .price.est {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .spec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .spec-k {
+      font-size: 0.67rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .spec-v {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .spec-v.ok { color: var(--accent-dark); }
+    .spec-v.info { color: var(--info); }
+    .spec-v.danger { color: var(--danger); }
+    .spec-v.warn { color: var(--warn); }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .spec-v.ok { color: var(--accent); }
+    }
+    [data-theme="dark"] .spec-v.ok { color: var(--accent); }
+
+    .ocr-drawer {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+
+    .ocr-drawer.hidden { display: none; }
+
+    .ocr-drawer > summary {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .ocr-drawer .grid {
+      margin-top: 12px;
     }
 
     .card {
@@ -705,9 +786,9 @@
           <div class="field">
             <label for="condition">Condizione</label>
             <select id="condition">
-              <option value="">Tutte</option>
-              <option value="new">Nuovo</option>
-              <option value="used">Usato / Ricondizionato</option>
+              <option value="new" selected>Solo Nuovo</option>
+              <option value="">Nuovo e Usato</option>
+              <option value="used">Solo Usato / Ricondizionato</option>
             </select>
           </div>
           <div class="field">
@@ -771,6 +852,11 @@
     </section>
 
     <main class="grid" id="list"></main>
+
+    <details class="ocr-drawer hidden" id="ocr-drawer">
+      <summary id="ocr-drawer-summary">Senza buybox attiva · Solo riferimento Keepa OCR</summary>
+      <div class="grid" id="ocr-list"></div>
+    </details>
   </div>
 
   <script>
@@ -1064,22 +1150,23 @@
       });
     }
 
-    function renderDynamicBadges(item, pmeta) {
-      const badges = [];
+    function renderSpecsGrid(item, pmeta, formatBadge) {
+      const specs = [
+        { k: 'Venditore', v: SELLERS[item.seller_type] || item.seller_type || 'n.d.', cls: item.seller_type === 'amazon' ? 'info' : '' },
+        { k: 'Formato', v: formatBadge, cls: '' },
+      ];
       if (item.variant && item.variant !== 'base') {
-        badges.push(`<span class="badge info">${esc(cap(item.variant))}</span>`);
+        specs.push({ k: 'Variante', v: cap(item.variant), cls: 'info' });
       }
       const tags = getItemTags(item);
       for (const [key, val] of Object.entries(tags)) {
-        const label = cap(key);
         const customText = pmeta?.labels?.rules?.[key]?.[val];
-        const text = customText ? `${label}: ${customText}` : `${label}: ${val}`;
-        if (val === 'ok') badges.push(`<span class="badge ok">${esc(text)}</span>`);
-        else if (val === 'probabile') badges.push(`<span class="badge info">${esc(text)}</span>`);
-        else if (val === 'no') badges.push(`<span class="badge danger">${esc(text)}</span>`);
-        else badges.push(`<span class="badge warn">${esc(text)}</span>`);
+        const cls = val === 'ok' ? 'ok' : (val === 'probabile' ? 'info' : (val === 'no' ? 'danger' : 'warn'));
+        specs.push({ k: cap(key), v: customText || val, cls });
       }
-      return badges.join('');
+      return `<div class="specs-grid">${specs.map(s =>
+        `<div class="spec-item"><span class="spec-k">${esc(s.k)}</span><span class="spec-v ${s.cls}">${esc(s.v)}</span></div>`
+      ).join('')}</div>`;
     }
 
     function renderTrendLine(item) {
@@ -1109,6 +1196,10 @@
       return Boolean(item.alert && item.price_status === 'confirmed');
     }
 
+    function isOcrOnlyRef(item) {
+      return item.price_source === 'keepa_ocr' && item.seller_type === 'unknown';
+    }
+
     function exportCsv() {
       const headers = ['product', 'store', 'asin', 'title', 'price', 'target', 'alert', 'condition', 'seller_type', 'bundle', 'verified', 'url', 'checked_at'];
       const lines = [headers.join(',')];
@@ -1133,7 +1224,8 @@
 
       const activeFilterCount =
         (selectedProduct ? 1 : 0) +
-        GLOBAL_FILTER_IDS.filter(id => id !== 'sort' && $(id).value !== '').length +
+        GLOBAL_FILTER_IDS.filter(id => id !== 'sort' && id !== 'condition' && $(id).value !== '').length +
+        (condFilter !== 'new' ? 1 : 0) +
         (selectedVariant ? 1 : 0) +
         Object.values(activeRuleFilters).filter(Boolean).length;
       $('global-filters-title').textContent = activeFilterCount
@@ -1166,16 +1258,28 @@
 
       const rows = sortItems(filtered, $('sort').value);
       lastRenderedRows = rows;
+      const liveRows = rows.filter(x => !isOcrOnlyRef(x));
+      const ocrRows = rows.filter(x => isOcrOnlyRef(x));
       const deals = rows.filter(x => isValidDeal(x));
       const totalDealsAll = data.items.filter(x => isValidDeal(x)).length;
-      const priced = rows.filter(x => typeof x.price === 'number' && x.price_status === 'confirmed');
-      const bestItem = priced.reduce((best, cur) => (!best || cur.price < best.price ? cur : best), null);
+      const confirmedPriced = liveRows.filter(x => typeof x.price === 'number' && x.price_status === 'confirmed');
+      const estimatedPriced = liveRows.filter(x => typeof x.price === 'number' && x.price_status === 'estimated');
+      const bestConfirmed = confirmedPriced.reduce((best, cur) => (!best || cur.price < best.price ? cur : best), null);
+      const bestEstimated = estimatedPriced.reduce((best, cur) => (!best || cur.price < best.price ? cur : best), null);
 
       $('kpi-deals').textContent = deals.length;
       $('kpi-deals-sub').textContent = onlyMode === '1' ? 'Filtro attivo (clicca per tutti)' : 'Clicca per filtrare';
-      $('kpi-best').textContent = bestItem ? eur(bestItem.price) : '—';
-      $('kpi-best-sub').textContent = bestItem ? `Amazon.${bestItem.store.toLowerCase()} · ${bestItem.asin}` : 'Nessun prezzo';
-      $('kpi-total').textContent = rows.length;
+      if (bestConfirmed) {
+        $('kpi-best').textContent = eur(bestConfirmed.price);
+        $('kpi-best-sub').textContent = `Amazon.${bestConfirmed.store.toLowerCase()} · ${bestConfirmed.asin}`;
+      } else if (bestEstimated) {
+        $('kpi-best').textContent = '~' + eur(bestEstimated.price);
+        $('kpi-best-sub').textContent = `Stima IVA · Amazon.${bestEstimated.store.toLowerCase()}`;
+      } else {
+        $('kpi-best').textContent = '—';
+        $('kpi-best-sub').textContent = 'Nessun prezzo attivo';
+      }
+      $('kpi-total').textContent = liveRows.length;
 
       const hiddenDeals = totalDealsAll - deals.length;
       if (hiddenDeals > 0 && onlyMode !== '1') {
@@ -1185,13 +1289,14 @@
         $('hidden-deals-banner').classList.add('hidden');
       }
 
-      $('list').innerHTML = rows.map(x => {
+      const renderCard = x => {
         const pmeta = productMeta(x.product);
         const sinfo = smap[x.store] || {};
         const domain = sinfo.domain ? cap(sinfo.domain) : `Amazon.${esc(x.store.toLowerCase())}`;
         const hasPrice = typeof x.price === 'number';
         const status = x.price_status || 'unconfirmed';
         const confirmed = hasPrice && status === 'confirmed';
+        const estimated = hasPrice && status === 'estimated';
         const diff = confirmed && typeof x.target === 'number' ? x.price - x.target : null;
         const pct = diff !== null && x.target > 0 ? Math.abs((diff / x.target) * 100).toFixed(1) : null;
         const deltaHtml = diff !== null
@@ -1201,12 +1306,31 @@
           ? (pmeta?.labels?.bundle || 'Bundle')
           : (pmeta?.labels?.solo || 'Singolo');
         const validDeal = isValidDeal(x);
+
+        let statusBadge = '';
+        if (validDeal) {
+          statusBadge = '<span class="badge ok">★ Offerta valida</span>';
+        } else if (confirmed && x.verified) {
+          statusBadge = '<span class="badge ok">✓ Consegna IT ok</span>';
+        } else if (estimated) {
+          const vatPct = Number(x.vat_rate) || Math.round(((sinfo.vat || 1.22) - 1) * 100);
+          const lbl = x.price_source === 'keepa_ocr'
+            ? 'Riferimento Keepa OCR · Senza buybox'
+            : `Stima IVA ${vatPct}% · Consegna da verificare`;
+          statusBadge = `<span class="badge warn">${esc(lbl)}</span>`;
+        } else if (hasPrice) {
+          statusBadge = '<span class="badge warn">Consegna IT da verificare</span>';
+        }
+
         const condBadge = x.condition === 'used'
           ? '<span class="badge warn">Usato / Ricondizionato</span>'
-          : (x.condition === 'new' ? '<span class="badge ok">Nuovo</span>' : '');
+          : '';
+        const staleBadge = x.stale
+          ? '<span class="badge">Dato precedente</span>'
+          : '';
 
         return `
-          <article class="card ${validDeal ? 'deal' : ''} ${x.stale ? 'stale' : ''}">
+          <article class="card ${validDeal ? 'deal' : ''} ${estimated ? 'estimated' : ''} ${x.stale ? 'stale' : ''}">
             <div class="card-top">
               <span class="store-pill">${flagHtml(x.store, x.flag || sinfo.flag)} ${esc(domain)}</span>
               <span class="asin" title="Clicca per copiare ASIN" onclick="copyAsin(this, '${esc(x.asin)}')">${esc(x.asin)}</span>
@@ -1215,7 +1339,7 @@
             <h2 class="title" title="${esc(x.title)}">${esc(x.title)}</h2>
 
             <div class="price-box">
-              <div class="price ${hasPrice ? '' : 'na'}">${!hasPrice ? 'Non disponibile' : status === 'estimated' ? '~' + eur(x.price) : eur(x.price)}</div>
+              <div class="price ${!hasPrice ? 'na' : (estimated ? 'est' : '')}">${!hasPrice ? 'Non disponibile' : estimated ? '~' + eur(x.price) : eur(x.price)}</div>
               <div class="target-info">
                 Soglia: <strong>${eur(x.target)}</strong>
                 ${deltaHtml}
@@ -1223,17 +1347,14 @@
             </div>
 
             ${renderTrendLine(x)}
-            ${hasPrice && !confirmed ? `<p class="raw-note">${status === 'estimated' ? (x.price_source === 'keepa_ocr' ? 'Stima OCR da grafico Keepa (non verificata).' : `Stima con IVA ${Number(x.vat_rate) || Math.round(((storesMeta()[x.store]?.vat || 1.22) - 1) * 100)}%, spedizione esclusa.`) : 'Prezzo rilevato senza conferma consegna IT: verifica su Amazon.'}</p>` : ''}
 
-            <div class="badges">
-              ${validDeal ? '<span class="badge ok">★ Offerta valida</span>' : ''}
-              <span class="badge ${x.verified ? 'ok' : 'warn'}">${x.verified ? '✓ Consegna IT ok' : 'Consegna IT da verificare'}</span>
+            <div class="status-strip">
+              ${statusBadge}
               ${condBadge}
-              <span class="badge ${x.seller_type === 'amazon' ? 'info' : ''}">${esc(SELLERS[x.seller_type] || x.seller_type)}</span>
-              <span class="badge">${esc(formatBadge)}</span>
-              ${renderDynamicBadges(x, pmeta)}
-              ${x.stale ? '<span class="badge warn">Dato precedente</span>' : ''}
+              ${staleBadge}
             </div>
+
+            ${renderSpecsGrid(x, pmeta, formatBadge)}
 
             <div class="meta">
               Letto: ${esc(x.checked_at)}${x.keepa?.amazon ? ' • Keepa Amazon: ' + eur(x.keepa.amazon) : ''}
@@ -1249,7 +1370,19 @@
             </details>
           </article>
         `;
-      }).join('') || '<div class="empty">Nessun risultato con i filtri selezionati.</div>';
+      };
+
+      $('list').innerHTML = liveRows.map(renderCard).join('') || '<div class="empty">Nessuna inserzione attiva con i filtri selezionati.</div>';
+
+      const drawer = $('ocr-drawer');
+      if (ocrRows.length > 0) {
+        $('ocr-drawer-summary').textContent = `Senza buybox attiva · Solo riferimento Keepa OCR (${ocrRows.length})`;
+        $('ocr-list').innerHTML = ocrRows.map(renderCard).join('');
+        drawer.classList.remove('hidden');
+      } else {
+        drawer.classList.add('hidden');
+        $('ocr-list').innerHTML = '';
+      }
     }
 
     function loadData() {
@@ -1305,7 +1438,9 @@
     };
     $('reset-global').onclick = () => {
       selectedProduct = '';
-      GLOBAL_FILTER_IDS.forEach(id => { $(id).value = id === 'sort' ? 'deals' : ''; });
+      GLOBAL_FILTER_IDS.forEach(id => {
+        $(id).value = id === 'sort' ? 'deals' : (id === 'condition' ? 'new' : '');
+      });
       saveGlobalFilters();
       syncCustomControls(true);
       draw();
