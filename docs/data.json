@@ -1,0 +1,180 @@
+{
+ "processed_updates": [
+  332101326
+ ],
+ "updated_at": "2026-12-23 16:39 UTC",
+ "read": 6,
+ "pages": 17,
+ "store_status": {
+  "IT": "blocked",
+  "FR": "blocked",
+  "DE": "skipped",
+  "ES": "skipped"
+ },
+ "stores": {
+  "IT": {
+   "domain": "amazon.it",
+   "vat": 1.22,
+   "flag": "🇮🇹"
+  },
+  "FR": {
+   "domain": "amazon.fr",
+   "vat": 1.2,
+   "flag": "🇫🇷"
+  },
+  "DE": {
+   "domain": "amazon.de",
+   "vat": 1.19,
+   "flag": "🇩🇪"
+  },
+  "ES": {
+   "domain": "amazon.es",
+   "vat": 1.21,
+   "flag": "🇪🇸"
+  }
+ },
+ "items": [
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2",
+   "price": 481.0,
+   "price_status": "estimated",
+   "net_price": 394.26,
+   "vat_excluded": true,
+   "vat_rate": 22,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HCPTNRZJ",
+   "checked_at": "2026-12-23 16:37 UTC",
+   "stale": false,
+   "history": []
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HKZK1HF5",
+   "title": "Nintendo Switch 2 + Pokémon Pokopia Switch 2 - Ed. Italiana - Versione su scheda",
+   "price": 540.9,
+   "price_status": "unconfirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HKZK1HF5",
+   "checked_at": "2026-12-23 16:38 UTC",
+   "stale": false,
+   "history": []
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HNPC5QQ3",
+   "title": "Nintendo Switch 2 Switch Sports Resort",
+   "price": 499.99,
+   "price_status": "estimated",
+   "net_price": 409.83,
+   "vat_excluded": true,
+   "vat_rate": 22,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
+   "checked_at": "2026-12-23 16:38 UTC",
+   "stale": false,
+   "history": []
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HK2C5R1M",
+   "title": "Nintendo Switch 2 + Mario Kart World",
+   "price": 523.99,
+   "price_status": "estimated",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HK2C5R1M",
+   "checked_at": "2026-12-23 16:38 UTC",
+   "stale": false,
+   "history": [],
+   "price_source": "keepa_ocr"
+  }
+ ],
+ "products": [
+  {
+   "id": "switch",
+   "name": "Nintendo Switch 2",
+   "labels": {
+    "solo": "Solo console",
+    "bundle": "Bundle",
+    "rules": {
+     "batteria": {
+      "ok": "OSM verificata",
+      "probabile": "OSM probabile",
+      "no": "BEE esclusa",
+      "n.d.": "Non verificata"
+     }
+    }
+   },
+   "variants": [
+    "base"
+   ],
+   "rules": [
+    "batteria"
+   ]
+  },
+  {
+   "id": "ps5",
+   "name": "PlayStation 5",
+   "labels": {
+    "solo": "Solo console",
+    "bundle": "Bundle"
+   },
+   "variants": [
+    "base",
+    "digital"
+   ],
+   "rules": []
+  }
+ ]
+}
