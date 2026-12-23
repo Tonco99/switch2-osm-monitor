@@ -388,5 +388,55 @@ class MonitorTest(unittest.TestCase):
             self.assertEqual(m.price_of(soup), expected)
 
 
+    def test_export_soglie_and_multi_product_stale_on_no_buybox(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            prod_path = os.path.join(tmpdir, "products.json")
+            m.PRODUCTS = prod_path
+            p1 = copy.deepcopy(PRODUCT)
+            p1["stores"] = ["DE"]
+            p1["asins"] = ["B000000011", "B000000012", "B000000013"]
+            p2 = copy.deepcopy(PS5_PRODUCT)
+            p2["stores"] = ["DE"]
+            p2["asins"] = ["B000000021"]
+            cfg = {"settings": {"max_asins": 8, "no_buybox_limit": 3}, "products": [p1, p2]}
+            m.save(prod_path, cfg)
+            state = {"summary": False, "store_rot": 0, "prod_rot": 0}
+            data = {
+                "items": [
+                    {
+                        "product": "ps5",
+                        "store": "DE",
+                        "asin": "B000000021",
+                        "title": "PlayStation 5 Slim",
+                        "price": 499.0,
+                        "price_status": "confirmed",
+                        "target": 500.0,
+                        "condition": "new",
+                        "seller_type": "amazon",
+                        "checked_at": "2099-01-01 00:00 UTC",
+                    }
+                ]
+            }
+
+            m.c.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
+            m.c.fetch_html_with_retry = lambda s, u, referer=None: PAGE.format(
+                title="Nintendo Switch 2",
+                geo="<div id=glow-ingress-block>Italia</div>",
+                price="",
+                details="",
+                seller="",
+                buybox="",
+            )
+            m.c.fetch_keepa_prices = lambda asins, kid: {}
+            m.c.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: None
+            m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: True
+            m.time.sleep = lambda sec: None
+
+            m.scan(cfg, state, data)
+            by_id = {p["id"]: p for p in data["products"]}
+            self.assertEqual(by_id["ps5"]["soglie"], {"base": [500, 540], "digital": [450, 480]})
+            self.assertTrue(any(x["product"] == "ps5" and x["asin"] == "B000000021" and x["stale"] for x in data["items"]))
+
+
 if __name__ == "__main__":
     unittest.main()

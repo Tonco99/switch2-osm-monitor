@@ -926,12 +926,12 @@
     function saveGlobalFilters() {
       const state = { product: selectedProduct };
       GLOBAL_FILTER_IDS.forEach(id => { state[id] = $(id).value; });
-      localStorage.setItem('ui-global-filters', JSON.stringify(state));
+      localStorage.setItem('ui-global-filters-v2', JSON.stringify(state));
     }
 
     function restoreGlobalFilters() {
       try {
-        const saved = JSON.parse(localStorage.getItem('ui-global-filters') || '{}');
+        const saved = JSON.parse(localStorage.getItem('ui-global-filters-v2') || '{}');
         if (saved.product && data.products.some(p => p.id === saved.product)) {
           selectedProduct = saved.product;
         }
@@ -1237,7 +1237,7 @@
         if (selectedProduct && x.product !== selectedProduct) return false;
         if (searchQuery && !String(x.title || '').toLowerCase().includes(searchQuery) && !String(x.asin || '').toLowerCase().includes(searchQuery)) return false;
         if ($('store').value && x.store !== $('store').value) return false;
-        if (condFilter === 'new' && x.condition !== 'new') return false;
+        if (condFilter === 'new' && x.condition !== 'new' && !isOcrOnlyRef(x)) return false;
         if (condFilter === 'used' && x.condition !== 'used') return false;
         if (onlyMode === '1' && !isValidDeal(x)) return false;
         if (onlyMode === 'priced' && typeof x.price !== 'number') return false;

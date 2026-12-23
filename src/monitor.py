@@ -337,14 +337,14 @@ def format_help_html() -> str:
         "• /segui <code>ID ASIN</code> · /ignora <code>ID ASIN</code>\n"
         "• /rimuovi <code>ID</code> — Elimina prodotto\n\n"
         "<blockquote expandable><b>Comandi avanzati ed esempi</b>\n"
-        "• <code>/filtro ID condizione nuovo|usato|tutti</code>\n"
-        "• <code>/filtro ID venditore amazon|fba|tutti</code>\n"
-        "• <code>/filtro ID formato console|bundle|tutti</code>\n"
-        "• <code>/filtro ID verificati on|off</code>\n"
-        "• <code>/regola ID nome +kw1,kw2 | -kw3 | on|tag|off|del | trust|notrust</code>\n"
-        "• <code>/includi ID kw1,kw2</code> · <code>/escludi ID kw1,kw2</code>\n"
-        "• <code>/negozi ID IT,FR,DE,ES</code> · <code>/min ID valore|auto</code>\n"
-        "• <code>/pausa ID</code> · <code>/riprendi ID</code> · <code>/riepilogo on|off</code></blockquote>"
+        "• /filtro <code>ID condizione nuovo|usato|tutti</code>\n"
+        "• /filtro <code>ID venditore amazon|fba|tutti</code>\n"
+        "• /filtro <code>ID formato console|bundle|tutti</code>\n"
+        "• /filtro <code>ID verificati on|off</code>\n"
+        "• /regola <code>ID nome +kw1,kw2 | -kw3 | on|tag|off|del | trust|notrust</code>\n"
+        "• /includi <code>ID kw1,kw2</code> · /escludi <code>ID kw1,kw2</code>\n"
+        "• /negozi <code>ID IT,FR,DE,ES</code> · /min <code>ID valore|auto</code>\n"
+        "• /pausa <code>ID</code> · /riprendi <code>ID</code> · /riepilogo <code>on|off</code></blockquote>"
     )
 
 
@@ -1247,8 +1247,6 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         store_priced = 0
         store_trip_no_buybox = False
         for p in wanted:
-            if store_trip_no_buybox:
-                break
             saved_asins = [a for a in p.get("asins", []) if a not in ignored_by_pid.get(p["id"], set())]
             needs_discovery = len(saved_asins) < max_asins or force_discover_pid == p["id"]
             previous = [
@@ -1261,7 +1259,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
 
             found = []
             search_referer = None
-            if needs_discovery and global_blocked < 4 and (max_pages <= 0 or pages < max_pages):
+            if needs_discovery and not store_trip_no_buybox and global_blocked < 4 and (max_pages <= 0 or pages < max_pages):
                 queries = discovery_queries(p)
                 q_idx = state.setdefault("query_idx", {}).get(f"{p['id']}_{store}", 0)
                 chosen_query = queries[q_idx % len(queries)]
@@ -1523,6 +1521,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             "id": p["id"],
             "name": p["name"],
             "labels": p.get("labels") or {},
+            "soglie": p.get("soglie") or {},
             "variants": list((p.get("soglie") or {}).keys()),
             "rules": list((p.get("regole") or {}).keys()),
         }
