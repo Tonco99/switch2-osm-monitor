@@ -104,7 +104,21 @@
     "funda",
     "schutzfolie",
     "lite",
-    "oled"
+    "oled",
+    "pro controller",
+    "joy-con",
+    "joycon",
+    "super mario",
+    "custodia",
+    "pellicola",
+    "grip",
+    "dock",
+    "alimentatore",
+    "caricabatterie",
+    "telecamera",
+    "camera",
+    "volante",
+    "custodia da trasporto"
    ],
    "stores": [
     "IT",
@@ -175,7 +189,10 @@
     "B0HNPC5QQ3",
     "B0HK2C5R1M"
    ],
-   "ignored_asins": []
+   "ignored_asins": [],
+   "filters": {
+    "condizione": "nuovo"
+   }
   },
   {
    "id": "ps5",
@@ -211,7 +228,19 @@
     "unidad de disco",
     "ps4",
     "hdd",
-    "graugear"
+    "graugear",
+    "nintendo",
+    "switch 2",
+    "dualsense",
+    "controller",
+    "mando",
+    "manette",
+    "codice",
+    "código",
+    "pulse",
+    "ricarica",
+    "telecomando",
+    "station de recharge"
    ],
    "stores": [
     "IT",
@@ -239,7 +268,10 @@
    ],
    "ignored_asins": [
     "B0BSLTXBPP"
-   ]
+   ],
+   "filters": {
+    "condizione": "nuovo"
+   }
   }
  ]
 }

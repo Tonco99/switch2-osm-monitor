@@ -115,8 +115,94 @@ class MonitorTest(unittest.TestCase):
     def test_italian_price_alerts(self):
         res = self._run_check()
         self.assertEqual(res["price"], 449.99)
+        self.assertEqual(res["price_status"], "confirmed")
         self.assertTrue(res["verified"])
         self.assertTrue(res["alert"])
+
+    def test_estimated_price_never_alerts(self):
+        res = self._run_check(
+            geo="<div id=glow-ingress-block>Deliver to United States</div>",
+            price='<span class="a-price"><span class=a-offscreen>368,84 €</span></span>',
+            store="IT",
+        )
+        self.assertEqual(res["price"], 449.98)
+        self.assertEqual(res["price_status"], "estimated")
+        self.assertFalse(res["alert"])
+
+    def test_amazon_warehouse_detected_as_used(self):
+        res = self._run_check(
+            seller='<div id="merchant-info">Venduto e spedito da Amazon Warehouse</div>',
+            buybox="",
+        )
+        self.assertEqual(res["condition"], "used")
+        self.assertFalse(res["alert"])
+
+    def test_filtro_condizione_and_html_help_no_pre(self):
+        cfg = {"products": [copy.deepcopy(PRODUCT)]}
+        msg = m.command("/filtro switch condizione usato", cfg, {}, {})
+        self.assertIn("condizione=usato", msg)
+        self.assertEqual(cfg["products"][0]["filters"]["condizione"], "usato")
+
+        help_html = m.command("/aiuto", cfg, {}, {})
+        self.assertNotIn("<pre>", help_html)
+        self.assertIn("<blockquote expandable>", help_html)
+
+    def test_dedup_and_drop_empty_cards_and_circuit_breaker(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            prod_path = os.path.join(tmpdir, "products.json")
+            m.PRODUCTS = prod_path
+            p = copy.deepcopy(PS5_PRODUCT)
+            p["stores"] = ["DE"]
+            p["asins"] = ["B000000001", "B000000002", "B000000003", "B000000004"]
+            cfg = {"settings": {"max_asins": 8, "no_buybox_limit": 3}, "products": [p]}
+            m.save(prod_path, cfg)
+            state = {"summary": False}
+            data = {
+                "items": [
+                    {
+                        "product": "ps5",
+                        "store": "DE",
+                        "asin": "B000000001",
+                        "title": "PlayStation 5",
+                        "price": 499.0,
+                        "price_status": "confirmed",
+                        "target": 500.0,
+                        "condition": "new",
+                        "seller_type": "amazon",
+                        "checked_at": "2099-01-01 00:00 UTC",
+                    }
+                ]
+            }
+
+            calls = []
+
+            def fake_fetch(s, u, referer=None):
+                calls.append(u)
+                return PAGE.format(
+                    title="PlayStation 5",
+                    geo="<div id=glow-ingress-block>Italia</div>",
+                    price="",
+                    details="",
+                    seller="",
+                    buybox="",
+                )
+
+            m.c.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
+            m.c.fetch_html_with_retry = fake_fetch
+            m.c.fetch_keepa_prices = lambda asins, kid: {}
+            m.c.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: None
+            m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: True
+            m.time.sleep = lambda sec: None
+
+            m.scan(cfg, state, data)
+            self.assertEqual(data["store_status"]["DE"], "skipped")
+            # Circuit-breaker interrotto dopo 3 ASIN senza buybox (non chiama il 4°)
+            dp_calls = [u for u in calls if "/dp/" in u]
+            self.assertEqual(len(dp_calls), 3)
+            # Le card senza prezzo e seller unknown sono scartate; resta solo 1 voce deduplicata
+            self.assertEqual(len(data["items"]), 1)
+            self.assertEqual(data["items"][0]["asin"], "B000000001")
+            self.assertEqual(data["items"][0]["url"], "https://www.amazon.de/dp/B000000001")
 
     def test_not_found_and_waf_detection(self):
         m.c.fetch_html_with_retry = lambda s, u, referer=None: "NOT_FOUND"
@@ -157,7 +243,6 @@ class MonitorTest(unittest.TestCase):
         self.assertIn(999, data["processed_updates"])
         self.assertEqual(len(sent), 1)
 
-        # Simula Re-run con state resettato ma data.processed_updates presente
         state = {}
         os.environ["TELEGRAM_COMMAND_TEXT"] = "/soglia ps5 400 420"
         m.read_commands(cfg, state, data)
@@ -187,6 +272,7 @@ class MonitorTest(unittest.TestCase):
             self.assertEqual(res["vat_rate"], exp_vat)
             self.assertEqual(res["price_status"], "estimated")
             self.assertFalse(res["verified"])
+            self.assertFalse(res["alert"])
 
     def test_retail_gross_price_with_us_geo_is_not_inflated_by_vat(self):
         res = self._run_check(
@@ -225,6 +311,7 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(res["price_status"], "estimated")
         self.assertEqual(res["vat_rate"], 20)
         self.assertEqual(res["price"], 479.99)
+        self.assertFalse(res["alert"])
 
     def test_glow_html_entity_csrf_and_used_title_boundaries(self):
         html_encoded = 'data-a-modal="{&quot;ajaxHeaders&quot;:{&quot;anti-csrftoken-a2z&quot;:&quot;tok123&quot;}}"'
@@ -281,7 +368,6 @@ class MonitorTest(unittest.TestCase):
             m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: True
             m.time.sleep = lambda sec: None
 
-            # Simula modifica concorrente del Worker su disco durante la scansione
             disk_cfg = m.load(prod_path, {})
             disk_cfg["products"][0]["soglie"]["base"] = [480, 510]
             m.save(prod_path, disk_cfg)

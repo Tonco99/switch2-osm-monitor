@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>PriceTracker • Amazon EU</title>
+  <title>PriceTracker</title>
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" id="meta-theme-light" media="(prefers-color-scheme: light)" content="#f4f6f9">
   <meta name="theme-color" id="meta-theme-dark" media="(prefers-color-scheme: dark)" content="#0b1120">
@@ -202,6 +202,31 @@
       border-color: var(--accent-dark);
     }
 
+    .thresholds-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 13px;
+      margin-bottom: 14px;
+      font-size: 0.8rem;
+      box-shadow: var(--shadow);
+    }
+    .thresholds-bar.hidden { display: none; }
+    .thresholds-label { color: var(--muted); font-weight: 700; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.04em; }
+    .threshold-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px 9px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .threshold-pill strong { color: var(--accent-dark); }
+
     .stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
@@ -372,7 +397,7 @@
       color: var(--muted);
     }
 
-    select {
+    select, input[type="search"] {
       width: 100%;
       background: var(--surface-2);
       color: var(--text);
@@ -382,10 +407,10 @@
       font: inherit;
       font-size: 0.85rem;
       outline: none;
-      cursor: pointer;
     }
+    select { cursor: pointer; }
 
-    select:focus { border-color: var(--accent); }
+    select:focus, input[type="search"]:focus { border-color: var(--accent); }
 
     .grid {
       display: grid;
@@ -621,7 +646,7 @@
       <div class="brand">
         <div class="logo">€</div>
         <div>
-          <h1>PriceTracker Amazon EU</h1>
+          <h1>PriceTracker</h1>
           <p class="subtitle" id="status">Caricamento dati…</p>
         </div>
       </div>
@@ -633,6 +658,7 @@
     </header>
 
     <nav class="product-tabs" id="product-tabs" aria-label="Selezione rapida prodotto"></nav>
+    <div class="thresholds-bar hidden" id="thresholds-bar"></div>
 
     <section class="stats">
       <div class="stat-card clickable" id="kpi-deals-card" title="Clicca per filtrare solo le offerte">
@@ -669,8 +695,20 @@
         </div>
         <div class="filters-grid">
           <div class="field">
+            <label for="search">Cerca titolo / ASIN</label>
+            <input type="search" id="search" placeholder="Titolo o ASIN…">
+          </div>
+          <div class="field">
             <label for="store">Store Amazon</label>
             <select id="store"><option value="">Tutti gli store</option></select>
+          </div>
+          <div class="field">
+            <label for="condition">Condizione</label>
+            <select id="condition">
+              <option value="">Tutte</option>
+              <option value="new">Nuovo</option>
+              <option value="used">Usato / Ricondizionato</option>
+            </select>
           </div>
           <div class="field">
             <label for="only">Disponibilità</label>
@@ -755,7 +793,7 @@
     const SELLERS = { amazon: 'Amazon', fba: 'FBA (Sped. Amazon)', third: 'Terzi', unknown: 'Venditore n.d.' };
     const THEME_MODES = ['auto', 'light', 'dark'];
     const THEME_LABELS = { auto: 'Tema: Auto', light: 'Tema: Chiaro', dark: 'Tema: Scuro' };
-    const GLOBAL_FILTER_IDS = ['store', 'only', 'seller', 'format', 'quality', 'sort'];
+    const GLOBAL_FILTER_IDS = ['search', 'store', 'condition', 'only', 'seller', 'format', 'quality', 'sort'];
     let data = { items: [], products: [], stores: FALLBACK_STORES, store_status: {} };
     let selectedProduct = '';
     let activeRuleFilters = {};
@@ -812,7 +850,10 @@
           selectedProduct = saved.product;
         }
         GLOBAL_FILTER_IDS.forEach(id => {
-          if (saved[id] !== undefined && [...$(id).options].some(o => o.value === saved[id])) {
+          const el = $(id);
+          if (saved[id] === undefined || !el) return;
+          if (el.tagName === 'INPUT') el.value = saved[id];
+          else if ([...el.options].some(o => o.value === saved[id])) {
             $(id).value = saved[id];
           }
         });
@@ -885,6 +926,18 @@
         activeRuleFilters = {};
       }
       syncFormatLabels();
+      renderThresholdsBar();
+
+      if (!selectedProduct) {
+        $('variant').value = '';
+        activeRuleFilters = {};
+        $('dynamic-rules-container').innerHTML = '';
+        $('custom-filters').classList.add('hidden');
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.pid === selectedProduct);
+        });
+        return;
+      }
 
       const pmeta = selectedProduct ? productMeta(selectedProduct) : null;
       const scope = selectedProduct ? data.items.filter(x => x.product === selectedProduct) : data.items;
@@ -905,10 +958,9 @@
         $('variant-wrap').classList.add('hidden');
       }
 
-      const ruleNames = [...new Set([
-        ...(pmeta?.rules || []),
-        ...scope.flatMap(x => Object.keys(getItemTags(x))),
-      ])];
+      const ruleNames = pmeta && Array.isArray(pmeta.rules)
+        ? [...new Set(pmeta.rules)]
+        : [...new Set(scope.flatMap(x => Object.keys(getItemTags(x))))];
       const container = $('dynamic-rules-container');
       const nextRuleFilters = {};
 
@@ -916,17 +968,19 @@
         const prevVal = activeRuleFilters[rname] || '';
         nextRuleFilters[rname] = prevVal;
         const rlabels = pmeta?.labels?.rules?.[rname] || {};
-        const okTxt = rlabels.ok ? `${rlabels.ok} / Probabile` : 'Confermato / Probabile';
+        const okTxt = rlabels.ok || (rname === 'batteria' ? 'OSM verificata' : 'Confermato (OK)');
+        const probTxt = rlabels.probabile || (rname === 'batteria' ? 'OSM probabile' : 'Probabile');
         const noTxt = rlabels.no || 'Escluso (No)';
-        const ndTxt = rlabels['n.d.'] || 'Non verificato';
+        const ndTxt = rlabels['n.d.'] || (rname === 'batteria' ? 'Non verificata' : 'Non verificato');
         return `
           <div class="field">
             <label for="rule-${esc(rname)}">${esc(cap(rname))}</label>
             <select id="rule-${esc(rname)}" data-rule="${esc(rname)}">
               <option value="">Tutti</option>
-              <option value="si" ${prevVal === 'si' ? 'selected' : ''}>${esc(okTxt)}</option>
+              <option value="ok" ${prevVal === 'ok' ? 'selected' : ''}>${esc(okTxt)}</option>
+              <option value="probabile" ${prevVal === 'probabile' ? 'selected' : ''}>${esc(probTxt)}</option>
               <option value="no" ${prevVal === 'no' ? 'selected' : ''}>${esc(noTxt)}</option>
-              <option value="nd" ${prevVal === 'nd' ? 'selected' : ''}>${esc(ndTxt)}</option>
+              <option value="n.d." ${prevVal === 'n.d.' ? 'selected' : ''}>${esc(ndTxt)}</option>
             </select>
           </div>
         `;
@@ -949,6 +1003,47 @@
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.pid === selectedProduct);
       });
+    }
+
+    function renderThresholdsBar() {
+      const bar = $('thresholds-bar');
+      if (!selectedProduct) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+      const pmeta = productMeta(selectedProduct);
+      const pills = [];
+      if (pmeta?.soglie && typeof pmeta.soglie === 'object') {
+        for (const [variant, pair] of Object.entries(pmeta.soglie)) {
+          if (!Array.isArray(pair) || !pair.length) continue;
+          const label = variant === 'base' ? 'Base' : cap(variant);
+          const [solo, bundle] = pair;
+          const valTxt = bundle !== undefined && bundle !== solo
+            ? `${eur(solo)} solo · ${eur(bundle)} bundle`
+            : eur(solo);
+          pills.push(`<span class="threshold-pill">${esc(label)}: <strong>${esc(valTxt)}</strong></span>`);
+        }
+      } else {
+        const seen = new Map();
+        for (const x of data.items.filter(i => i.product === selectedProduct && typeof i.target === 'number')) {
+          const v = x.variant || 'base';
+          const key = `${v}:${x.bundle ? 1 : 0}`;
+          if (!seen.has(key)) seen.set(key, { variant: v, bundle: Boolean(x.bundle), target: x.target });
+        }
+        for (const entry of seen.values()) {
+          const baseLbl = entry.variant === 'base' ? 'Base' : cap(entry.variant);
+          const lbl = entry.bundle ? `${baseLbl} (Bundle)` : baseLbl;
+          pills.push(`<span class="threshold-pill">${esc(lbl)}: <strong>${esc(eur(entry.target))}</strong></span>`);
+        }
+      }
+      if (!pills.length) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+      bar.innerHTML = `<span class="thresholds-label">Soglie attive:</span>${pills.join('')}`;
+      bar.classList.remove('hidden');
     }
 
     function renderProductControls() {
@@ -1010,8 +1105,12 @@
       });
     }
 
+    function isValidDeal(item) {
+      return Boolean(item.alert && item.price_status === 'confirmed');
+    }
+
     function exportCsv() {
-      const headers = ['product', 'store', 'asin', 'title', 'price', 'target', 'alert', 'seller_type', 'bundle', 'verified', 'url', 'checked_at'];
+      const headers = ['product', 'store', 'asin', 'title', 'price', 'target', 'alert', 'condition', 'seller_type', 'bundle', 'verified', 'url', 'checked_at'];
       const lines = [headers.join(',')];
       for (const r of lastRenderedRows) {
         const vals = headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`);
@@ -1020,11 +1119,13 @@
       const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `monitor-prezzi-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `pricetracker-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
     }
 
     function draw() {
+      const searchQuery = $('search').value.trim().toLowerCase();
+      const condFilter = $('condition').value;
       const onlyMode = $('only').value;
       const qualityMode = $('quality').value;
       const selectedVariant = $('variant').value;
@@ -1042,8 +1143,11 @@
 
       const filtered = data.items.filter(x => {
         if (selectedProduct && x.product !== selectedProduct) return false;
+        if (searchQuery && !String(x.title || '').toLowerCase().includes(searchQuery) && !String(x.asin || '').toLowerCase().includes(searchQuery)) return false;
         if ($('store').value && x.store !== $('store').value) return false;
-        if (onlyMode === '1' && !x.alert) return false;
+        if (condFilter === 'new' && x.condition !== 'new') return false;
+        if (condFilter === 'used' && x.condition !== 'used') return false;
+        if (onlyMode === '1' && !isValidDeal(x)) return false;
         if (onlyMode === 'priced' && typeof x.price !== 'number') return false;
         if ($('seller').value && x.seller_type !== $('seller').value) return false;
         if ($('format').value && Number(x.bundle) !== Number($('format').value)) return false;
@@ -1054,18 +1158,16 @@
         const tags = getItemTags(x);
         for (const [rname, rval] of Object.entries(activeRuleFilters)) {
           if (!rval) continue;
-          const status = tags[rname];
-          if (rval === 'si' && !['ok', 'probabile'].includes(status)) return false;
-          if (rval === 'no' && status !== 'no') return false;
-          if (rval === 'nd' && status !== 'n.d.') return false;
+          const status = tags[rname] || 'n.d.';
+          if (status !== rval) return false;
         }
         return true;
       });
 
       const rows = sortItems(filtered, $('sort').value);
       lastRenderedRows = rows;
-      const deals = rows.filter(x => x.alert);
-      const totalDealsAll = data.items.filter(x => x.alert).length;
+      const deals = rows.filter(x => isValidDeal(x));
+      const totalDealsAll = data.items.filter(x => isValidDeal(x)).length;
       const priced = rows.filter(x => typeof x.price === 'number' && x.price_status === 'confirmed');
       const bestItem = priced.reduce((best, cur) => (!best || cur.price < best.price ? cur : best), null);
 
@@ -1098,9 +1200,13 @@
         const formatBadge = x.bundle
           ? (pmeta?.labels?.bundle || 'Bundle')
           : (pmeta?.labels?.solo || 'Singolo');
+        const validDeal = isValidDeal(x);
+        const condBadge = x.condition === 'used'
+          ? '<span class="badge warn">Usato / Ricondizionato</span>'
+          : (x.condition === 'new' ? '<span class="badge ok">Nuovo</span>' : '');
 
         return `
-          <article class="card ${x.alert ? 'deal' : ''} ${x.stale ? 'stale' : ''}">
+          <article class="card ${validDeal ? 'deal' : ''} ${x.stale ? 'stale' : ''}">
             <div class="card-top">
               <span class="store-pill">${flagHtml(x.store, x.flag || sinfo.flag)} ${esc(domain)}</span>
               <span class="asin" title="Clicca per copiare ASIN" onclick="copyAsin(this, '${esc(x.asin)}')">${esc(x.asin)}</span>
@@ -1120,8 +1226,9 @@
             ${hasPrice && !confirmed ? `<p class="raw-note">${status === 'estimated' ? (x.price_source === 'keepa_ocr' ? 'Stima OCR da grafico Keepa (non verificata).' : `Stima con IVA ${Number(x.vat_rate) || Math.round(((storesMeta()[x.store]?.vat || 1.22) - 1) * 100)}%, spedizione esclusa.`) : 'Prezzo rilevato senza conferma consegna IT: verifica su Amazon.'}</p>` : ''}
 
             <div class="badges">
-              ${x.alert ? '<span class="badge ok">★ Offerta valida</span>' : ''}
+              ${validDeal ? '<span class="badge ok">★ Offerta valida</span>' : ''}
               <span class="badge ${x.verified ? 'ok' : 'warn'}">${x.verified ? '✓ Consegna IT ok' : 'Consegna IT da verificare'}</span>
+              ${condBadge}
               <span class="badge ${x.seller_type === 'amazon' ? 'info' : ''}">${esc(SELLERS[x.seller_type] || x.seller_type)}</span>
               <span class="badge">${esc(formatBadge)}</span>
               ${renderDynamicBadges(x, pmeta)}
@@ -1159,8 +1266,8 @@
             $('kpi-pages').textContent = 'Pagine: 0/0';
             renderStoreOptions();
             renderStoreHealth();
-            renderProductControls();
             restoreGlobalFilters();
+            renderProductControls();
             syncCustomControls(false);
             draw();
             return;
@@ -1170,8 +1277,8 @@
           $('kpi-pages').textContent = `Pagine lette: ${d.read ?? 0}/${d.pages ?? 0}`;
           renderStoreOptions();
           renderStoreHealth();
-          renderProductControls();
           restoreGlobalFilters();
+          renderProductControls();
           syncCustomControls(false);
           draw();
         })
@@ -1207,7 +1314,11 @@
       syncCustomControls(true);
       draw();
     };
-    ['store', 'only', 'seller', 'format', 'quality', 'sort'].forEach(id => {
+    $('search').oninput = () => {
+      saveGlobalFilters();
+      draw();
+    };
+    ['store', 'condition', 'only', 'seller', 'format', 'quality', 'sort'].forEach(id => {
       $(id).onchange = () => {
         saveGlobalFilters();
         draw();

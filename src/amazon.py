@@ -139,6 +139,27 @@ USED_TITLE_RE = re.compile(
     re.IGNORECASE,
 )
 
+USED_SELLER_BUYBOX_RE = re.compile(
+    r"\b(amazon\s+warehouse|amazon\s+resale|seconda\s+mano|seconde\s+main|segunda\s+mano|"
+    r"renewed|refurbished|usato|usata|ricondizionat\w*|reconditionn\w*|d'occasion|"
+    r"gebraucht\w*|generalüberholt\w*|reacondicionad\w*)\b",
+    re.IGNORECASE,
+)
+
+DETAIL_SELECTORS = (
+    "#productTitle, #feature-bullets, #detailBullets_feature_div, "
+    "#productDetails_techSpec_section_1, #productDetails_techSpec_section_2, "
+    "#productDetails_detailBullets_sections1, #prodDetails, "
+    "#productDescription, #aplus_feature_div, #technicalSpecifications_feature_div"
+)
+
+OSM_MARKER_RE = re.compile(
+    r"(?:\bosm\b|bee-001\s*\(-01\)|batteria\s+(?:sostituibile|rimovibile)|"
+    r"batterie\s+rempla[cç]able|austauschbar\w*\s+akku|"
+    r"bater[ií]a\s+(?:reemplazable|extra[ií]ble)|replaceable\s+battery)",
+    re.IGNORECASE,
+)
+
 AMAZON_NAME_RE = re.compile(
     r"^amazon(\.(it|fr|de|es|co\.uk|nl|pl|se|be))?( eu( s\.? ?[aà] ?r\.? ?l\.?)?)?\.?$",
     re.IGNORECASE,
@@ -346,10 +367,30 @@ def has_explicit_vat_included(html: str) -> bool:
     return any(m in low for m in VAT_INCLUDED_MARKERS)
 
 
+def extract_product_details(soup: BeautifulSoup) -> str:
+    """Estrae testo completo da titolo, bullet, tabelle tecniche, descrizione e contenuti A+."""
+    return " ".join(e.get_text(" ", strip=True) for e in soup.select(DETAIL_SELECTORS))
+
+
+def has_osm_battery_marker(soup: BeautifulSoup) -> bool:
+    """True se le specifiche/descrizione/A+ contengono marcatori OSM o BEE-001 (-01)."""
+    return bool(OSM_MARKER_RE.search(extract_product_details(soup)))
+
+
 def detect_condition(soup: BeautifulSoup, title: str) -> str:
-    """Ritorna 'new', 'used' o 'unknown' rimuovendo dal DOM i riquadri dell'usato."""
+    """Ritorna 'new', 'used' o 'unknown' ispezionando titolo, venditore e buybox."""
     if USED_TITLE_RE.search(title):
         return "used"
+    seller_buybox_nodes = soup.select(
+        "#merchant-info, #tabular-buybox, #merchantInfoFeature_feature_div, "
+        "#sellerProfileTriggerId, [offer-display-feature-name='desktop-merchant-info'], "
+        "#buybox, #desktop_qualifiedBuyBox, #exports_desktop_qualifiedBuybox_tlc_feature_div, "
+        "#corePrice_feature_div"
+    )
+    if seller_buybox_nodes:
+        box_text = " ".join(n.get_text(" ", strip=True) for n in seller_buybox_nodes)
+        if USED_SELLER_BUYBOX_RE.search(box_text):
+            return "used"
     for el in soup.select("#usedOnlyBuybox, #usedBuySection, #usedAccordionRow"):
         el.decompose()
     if soup.select_one("#add-to-cart-button, #buy-now-button"):

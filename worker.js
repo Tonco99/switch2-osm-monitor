@@ -2,22 +2,22 @@ const MAX_UPDATE_AGE_SEC = 180;
 const BASE_FILTERS = {
   venditore: ["amazon", "fba", "tutti"],
   formato: ["console", "bundle", "tutti"],
+  condizione: ["nuovo", "usato", "tutti"],
   verificati: ["on", "off"],
 };
 const STORE_FLAGS = { IT: "🇮🇹", FR: "🇫🇷", DE: "🇩🇪", ES: "🇪🇸" };
 const BOT_COMMANDS_MENU = [
-  { command: "lista", description: "Mostra prodotti e soglie attive" },
-  { command: "offerte", description: "Mostra offerte sotto soglia" },
-  { command: "stato", description: "Stato scansioni e GitHub Actions" },
+  { command: "lista", description: "Catalogo e soglie attive" },
+  { command: "info", description: "Dettagli e ASIN di un prodotto (ID)" },
+  { command: "offerte", description: "Offerte sotto soglia" },
+  { command: "stato", description: "Stato scansioni, store e riepilogo" },
   { command: "scansiona", description: "Avvia subito una scansione" },
-  { command: "info", description: "Dettagli ASIN e regole di un prodotto" },
-  { command: "aggiungi", description: "Aggiungi prodotto: Nome | soglia | bundle" },
-  { command: "soglia", description: "Modifica soglia: ID [var] solo [bundle]" },
-  { command: "scopri", description: "Cerca nuovi ASIN per ID" },
-  { command: "pausa", description: "Metti in pausa un prodotto" },
-  { command: "riprendi", description: "Riattiva un prodotto in pausa" },
-  { command: "ignora", description: "Ignora un ASIN: ID ASIN" },
-  { command: "aiuto", description: "Elenco completo dei comandi" },
+  { command: "scopri", description: "Cerca nuovi ASIN (ID)" },
+  { command: "aggiungi", description: "Aggiungi prodotto (Nome | soglia | bundle)" },
+  { command: "soglia", description: "Imposta soglie (ID [var] solo [bundle])" },
+  { command: "segui", description: "Segui ASIN (ID ASIN)" },
+  { command: "ignora", description: "Ignora ASIN (ID ASIN)" },
+  { command: "rimuovi", description: "Rimuovi prodotto (ID)" },
 ];
 
 function escHtml(s) {
@@ -114,12 +114,14 @@ async function ghGetJson(env, path) {
 
 async function ghPutJson(env, path, obj, sha, message) {
   const content = b64EncodeUtf8(JSON.stringify(obj, null, 1) + "\n");
+  const payload = { message, content };
+  if (sha) payload.sha = sha;
   const res = await fetch(
     `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`,
     {
       method: "PUT",
       headers: ghHeaders(env),
-      body: JSON.stringify({ message, content, sha }),
+      body: JSON.stringify(payload),
     }
   );
   if (res.status === 409) {
@@ -130,23 +132,59 @@ async function ghPutJson(env, path, obj, sha, message) {
   if (!res.ok) throw new Error(`GitHub PUT ${path}: ${res.status}`);
 }
 
-async function mutateProductsWithRetry(env, mutatorFn, commitMsg, maxRetries = 3) {
+async function mutateJsonWithRetry(env, path, mutatorFn, commitMsg, createDefault = null, maxRetries = 3) {
   for (let attempt = 0; attempt < maxRetries; attempt++) {
-    const { json: cfg, sha } = await ghGetJson(env, "data/products.json");
-    if (!cfg || !sha) {
-      throw new Error("Impossibile leggere data/products.json su GitHub");
-    }
-    const res = mutatorFn(cfg);
-    if (!res.ok) return { ...res, cfg };
+    const { json: current, sha } = await ghGetJson(env, path);
+    const obj = current ?? (createDefault ? createDefault() : null);
+    if (!obj) return { ok: false, obj: null };
+    const res = mutatorFn(obj);
+    if (!res.ok) return { ...res, obj };
     try {
-      await ghPutJson(env, "data/products.json", cfg, sha, commitMsg);
-      return { ...res, cfg };
+      await ghPutJson(env, path, obj, sha, commitMsg);
+      return { ...res, obj };
     } catch (err) {
       if (err.status === 409 && attempt < maxRetries - 1) continue;
       throw err;
     }
   }
-  throw new Error("Conflitto persistente su data/products.json (409)");
+  throw new Error(`Conflitto persistente su ${path} (409)`);
+}
+
+async function mutateProductsWithRetry(env, mutatorFn, commitMsg, maxRetries = 3) {
+  const res = await mutateJsonWithRetry(env, "data/products.json", mutatorFn, commitMsg, null, maxRetries);
+  if (!res.obj) throw new Error("Impossibile leggere data/products.json su GitHub");
+  return { ...res, cfg: res.obj };
+}
+
+async function syncDashboardOnEdge(env, cmd, pid, asin = null) {
+  if (cmd !== "/ignora" && cmd !== "/rimuovi") return;
+  try {
+    await mutateJsonWithRetry(
+      env,
+      "docs/data.json",
+      (doc) => {
+        let changed = false;
+        if (Array.isArray(doc.items)) {
+          const before = doc.items.length;
+          doc.items = doc.items.filter((x) => {
+            if (cmd === "/rimuovi") return x.product !== pid;
+            return !(x.product === pid && String(x.asin || "").toUpperCase() === asin);
+          });
+          if (doc.items.length !== before) changed = true;
+        }
+        if (cmd === "/rimuovi" && Array.isArray(doc.products)) {
+          const beforeP = doc.products.length;
+          doc.products = doc.products.filter((p) => p.id !== pid);
+          if (doc.products.length !== beforeP) changed = true;
+        }
+        return { ok: changed };
+      },
+      `Sync dashboard (${cmd} ${pid})`,
+      null
+    );
+  } catch (err) {
+    console.warn("Sync docs/data.json ignorata:", err?.message || err);
+  }
 }
 
 async function ghDispatch(env, payload) {
@@ -175,12 +213,12 @@ async function ghLatestRunStatus(env) {
     const run = body.workflow_runs?.[0];
     if (!run) return null;
     if (run.status === "in_progress" || run.status === "queued") {
-      return `⏳ Scansione in corso su GitHub Actions (${run.status})`;
+      return `⏳ Scansione in corso (${run.status})`;
     }
     if (run.conclusion === "failure") {
-      return "⚠️ Ultima run GitHub Actions fallita";
+      return "⚠️ Ultima run fallita";
     }
-    return "✅ Runner GitHub Actions pronto";
+    return "🟢 Runner pronto";
   } catch {
     return null;
   }
@@ -257,12 +295,18 @@ async function editOrSendReply(env, chatId, messageId, text, replyMarkup = null)
 }
 
 function listKeyboard(products) {
-  const rows = [
-    [
-      { text: "🏷️ Offerte", callback_data: "cmd:/offerte" },
-      { text: "🔄 Scansiona ora", callback_data: "cmd:/scansiona" },
-    ],
-  ];
+  const rows = [];
+  const infoBtns = (products || []).map((p) => ({
+    text: `📦 ${p.id}`,
+    callback_data: `inline:/info ${p.id}`,
+  }));
+  for (let i = 0; i < infoBtns.length; i += 2) {
+    rows.push(infoBtns.slice(i, i + 2));
+  }
+  rows.push([
+    { text: "🏷️ Offerte", callback_data: "cmd:/offerte" },
+    { text: "🔄 Scansiona ora", callback_data: "cmd:/scansiona" },
+  ]);
   const toggles = (products || []).map((p) =>
     p.paused
       ? { text: `▶️ Riprendi ${p.id}`, callback_data: `inline:/riprendi ${p.id}` }
@@ -274,9 +318,41 @@ function listKeyboard(products) {
   return { inline_keyboard: rows };
 }
 
+function infoKeyboard(p) {
+  const toggleBtn = p.paused
+    ? { text: "▶️ Riprendi", callback_data: `inline:/riprendi ${p.id}` }
+    : { text: "⏸️ Pausa", callback_data: `inline:/pausa ${p.id}` };
+  return {
+    inline_keyboard: [
+      [
+        { text: "🔍 Scopri ASIN", callback_data: `cmd:/scopri ${p.id}` },
+        toggleBtn,
+      ],
+      [
+        { text: "🗑️ Rimuovi", callback_data: `cmd:/rimuovi ${p.id}` },
+        { text: "‹ Indietro", callback_data: "inline:/lista" },
+      ],
+    ],
+  };
+}
+
+function statusKeyboard(env, summaryOn) {
+  const toggleBtn = summaryOn
+    ? { text: "🔔 Recap: ON", callback_data: "inline:/riepilogo off" }
+    : { text: "🔕 Silenzia recap", callback_data: "inline:/riepilogo on" };
+  const rows = [[toggleBtn, { text: "🔄 Scansiona ora", callback_data: "cmd:/scansiona" }]];
+  const dashUrl = String(env.DASHBOARD_URL || "").trim();
+  if (dashUrl) {
+    rows.push([{ text: "🌐 Apri Dashboard", url: dashUrl }]);
+  }
+  return { inline_keyboard: rows };
+}
+
 function offerKeyboard(x) {
-  const url = x.url || canonicalUrl(x.store, x.asin);
-  const row = [{ text: "🛒 Apri su Amazon", url }];
+  const storeCode = String(x.store || "it").toLowerCase();
+  const domainLbl = `Amazon.${storeCode}`;
+  const url = x.url || canonicalUrl(storeCode, x.asin);
+  const row = [{ text: `🛒 Apri su ${domainLbl}`, url }];
   if (x.product && x.asin) {
     row.push({
       text: "🚫 Ignora ASIN",
@@ -284,6 +360,63 @@ function offerKeyboard(x) {
     });
   }
   return { inline_keyboard: [row] };
+}
+
+function formatHelpHtml() {
+  return (
+    "🤖 <b>Guida PriceTracker</b>\n\n" +
+    "<b>Consultazione</b>\n" +
+    "• /lista — Catalogo e soglie attive\n" +
+    "• /info <code>ID</code> — Dettagli, filtri e ASIN\n" +
+    "• /offerte — Offerte confermate sotto soglia\n" +
+    "• /stato — Stato scansioni, store e riepilogo\n\n" +
+    "<b>Azioni e Catalogo</b>\n" +
+    "• /scansiona — Avvia subito una scansione\n" +
+    "• /scopri <code>ID</code> — Cerca nuovi ASIN\n" +
+    "• /aggiungi <code>Nome | soglia | bundle</code>\n" +
+    "• /soglia <code>ID [var] solo [bundle]</code>\n" +
+    "• /segui <code>ID ASIN</code> · /ignora <code>ID ASIN</code>\n" +
+    "• /rimuovi <code>ID</code> — Elimina prodotto\n\n" +
+    "<blockquote expandable><b>Comandi avanzati ed esempi</b>\n" +
+    "• <code>/filtro ID condizione nuovo|usato|tutti</code>\n" +
+    "• <code>/filtro ID venditore amazon|fba|tutti</code>\n" +
+    "• <code>/filtro ID formato console|bundle|tutti</code>\n" +
+    "• <code>/filtro ID verificati on|off</code>\n" +
+    "• <code>/regola ID nome +kw1,kw2 | -kw3 | on|tag|off|del | trust|notrust</code>\n" +
+    "• <code>/includi ID kw1,kw2</code> · <code>/escludi ID kw1,kw2</code>\n" +
+    "• <code>/negozi ID IT,FR,DE,ES</code> · <code>/min ID valore|auto</code>\n" +
+    "• <code>/pausa ID</code> · <code>/riprendi ID</code> · <code>/riepilogo on|off</code></blockquote>"
+  );
+}
+
+function formatStoreBadges(storeStatus, storesMap) {
+  const badgeMap = {
+    ok: "🟢 OK",
+    partial: "🟡 Parziale",
+    warn: "🟡 Parziale",
+    skipped: "⚪ Saltato",
+    blocked: "🔴 Bloccato",
+  };
+  const keys = Object.keys(storesMap || STORE_FLAGS);
+  const parts = [];
+  for (const code of keys) {
+    const st = storeStatus?.[code];
+    if (!st) continue;
+    const flag = storesMap?.[code]?.flag || STORE_FLAGS[code] || "";
+    parts.push(`${flag} ${code}: ${badgeMap[st] || escHtml(st)}`);
+  }
+  return parts.join(" · ");
+}
+
+function formatScanAge(utcStr) {
+  if (!utcStr) return "mai eseguita";
+  const iso = String(utcStr).replace(" UTC", "Z").replace(" ", "T");
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return escHtml(utcStr);
+  const mins = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  if (mins < 60) return `${mins} min fa`;
+  const hrs = Math.floor(mins / 60);
+  return `${hrs}h ${mins % 60}m fa`;
 }
 
 function formatThresholds(soglie) {
@@ -311,7 +444,7 @@ function formatProductSlim(p, maxAsins, storesMap) {
   const storesTxt = (p.stores || [])
     .map((s) => `${storesMap?.[s]?.flag || STORE_FLAGS[s] || ""}${s}`)
     .join(" ");
-  const base = { venditore: "amazon", formato: "tutti", verificati: "off", ...(p.filters || {}) };
+  const base = { venditore: "amazon", formato: "tutti", condizione: "nuovo", verificati: "off", ...(p.filters || {}) };
   const filtTxt = Object.entries(base)
     .map(([k, v]) => `${k} <b>${escHtml(v)}</b>`)
     .join(" · ");
@@ -363,7 +496,7 @@ function formatCatalogMessage(cfg) {
 }
 
 function formatOfferHtml(x, prod) {
-  const head = x.verified ? "★ <b>OFFERTA VERIFICATA</b>" : "⚠️ <b>DA VERIFICARE</b>";
+  const head = x.price_status === "confirmed" ? "★ <b>OFFERTA CONFERMATA</b>" : "⚠️ <b>PREZZO STIMATO</b>";
   const flag = x.flag || STORE_FLAGS[x.store] || "";
   const domain = `Amazon.${String(x.store || "").toLowerCase()}`;
   const priceStr = typeof x.price === "number" ? `${x.price.toFixed(2)} €` : "n.d.";
@@ -377,26 +510,31 @@ function formatOfferHtml(x, prod) {
         ? ` <s>${targetStr}</s> (<b>-${diff.toFixed(2)} €</b> · -${pct.toFixed(1)}%)`
         : ` (soglia ${targetStr})`;
   }
+  const condMap = { new: "Nuovo", used: "Usato", unknown: "n.d." };
+  const condLbl = condMap[x.condition] || "n.d.";
   const sellers = { amazon: "Amazon", fba: "FBA (Sped. Amazon)", third: "Terzi", unknown: "n.d." };
+  const metaLines = [
+    `Formato: <b>${x.bundle ? "Bundle" : "Singolo"}</b> · Condizione: <b>${escHtml(condLbl)}</b>`,
+    `Venditore: <b>${escHtml(sellers[x.seller_type] || x.seller_type)}</b>`,
+  ];
   const ruleLabels = prod?.labels?.rules || {};
-  const tagsHtml = Object.entries(x.tags || {})
-    .map(([k, v]) => {
-      const lbl = ruleLabels[k]?.[v] || v;
-      return `\n• ${escHtml(k.charAt(0).toUpperCase() + k.slice(1))}: <b>${escHtml(lbl)}</b>`;
-    })
-    .join("");
+  for (const [k, v] of Object.entries(x.tags || {})) {
+    const lbl = ruleLabels[k]?.[v] || v;
+    metaLines.push(`${escHtml(k.charAt(0).toUpperCase() + k.slice(1))}: <b>${escHtml(lbl)}</b>`);
+  }
+  if (x.asin) {
+    metaLines.push(`ASIN: <code>${escHtml(String(x.asin).toUpperCase())}</code>`);
+  }
   const keepaAmz = x.keepa?.amazon;
-  const keepaLine =
-    typeof keepaAmz === "number" ? `\n• Keepa Amazon: <code>${keepaAmz.toFixed(2)} €</code>` : "";
-  const url = x.url || canonicalUrl(x.store, x.asin);
+  if (typeof keepaAmz === "number") {
+    metaLines.push(`Keepa Amazon: <code>${keepaAmz.toFixed(2)} €</code>`);
+  }
 
   return (
     `${head} · ${flag} ${escHtml(domain)}\n` +
     `<b>${escHtml(x.title)}</b>\n` +
     `${priceLine}\n` +
-    `• ${x.bundle ? "Bundle" : "Singolo"} · Venditore: <b>${escHtml(sellers[x.seller_type] || x.seller_type)}</b>` +
-    `${tagsHtml}${keepaLine}\n` +
-    `🔗 <a href="${escHtml(url)}">Apri su ${escHtml(domain)} ↗</a>`
+    `<blockquote>${metaLines.join("\n")}</blockquote>`
   );
 }
 
@@ -438,6 +576,7 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
       include: words,
       exclude: [],
       stores: Object.keys(storesMap),
+      filters: { condizione: "nuovo" },
       soglie: { base: [solo, bundle] },
       min: Math.round((Math.min(solo, bundle) / 2) * 100) / 100,
       min_manual: false,
@@ -459,12 +598,14 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
 
   if (cmd === "/rimuovi") {
     cfg.products = products.filter((item) => item.id !== p.id);
-    return { ok: true, reply: `🗑️ Rimosso: <b>${escHtml(p.id)}</b> (${escHtml(p.name)})` };
+    return { ok: true, pid: p.id, reply: `🗑️ Rimosso: <b>${escHtml(p.id)}</b> (${escHtml(p.name)})` };
   }
   if (cmd === "/pausa" || cmd === "/riprendi") {
     p.paused = cmd === "/pausa";
     return {
       ok: true,
+      pid: p.id,
+      product: p,
       reply: `${p.paused ? "⏸️ In pausa" : "▶️ Riattivato"}: <b>${escHtml(p.id)}</b>`,
     };
   }
@@ -544,7 +685,7 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     const asin = args[1].toUpperCase();
     p.asins = (p.asins || []).filter((a) => a !== asin);
     p.ignored_asins = [...new Set([...(p.ignored_asins || []), asin])];
-    return { ok: true, reply: `🚫 ASIN <code>${asin}</code> ignorato su <b>${escHtml(p.id)}</b>` };
+    return { ok: true, pid: p.id, asin, reply: `🚫 ASIN <code>${asin}</code> ignorato su <b>${escHtml(p.id)}</b>` };
   }
   if (cmd === "/filtro") {
     const name = (args[1] || "").toLowerCase();
@@ -557,7 +698,7 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
       p.regole[name].mode = val;
       return { ok: true, reply: `✅ Regola <code>${name}=${val}</code> su <b>${escHtml(p.id)}</b>` };
     }
-    return { ok: false, reply: "Uso: <code>/filtro ID venditore|formato|verificati|regola valore</code>" };
+    return { ok: false, reply: "Uso: <code>/filtro ID venditore|formato|condizione|verificati|regola valore</code>" };
   }
   if (cmd === "/regola") {
     if (args.length < 3) {
@@ -639,6 +780,26 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
   return { ok: false, reply: null };
 }
 
+function buildStatusView(env, cfg, data, botState, runnerLine) {
+  const products = cfg?.products || [];
+  const summaryOn = botState?.summary ?? true;
+  const upd = escHtml(data?.updated_at || "mai eseguita");
+  const ageTxt = formatScanAge(data?.updated_at);
+  const deals = (data?.items || []).filter((x) => x.alert && x.price_status === "confirmed").length;
+  const activeCount = products.filter((p) => !p.paused).length;
+  const totalAsins = products.reduce((acc, p) => acc + (p.asins || []).length, 0);
+  const runnerRow = runnerLine ? `\n• Runner: ${escHtml(runnerLine)}` : "";
+  const storeBadges = formatStoreBadges(data?.store_status, cfg?.stores);
+  const storeRow = storeBadges ? `\n• Store: ${storeBadges}` : "";
+  const text =
+    `📊 <b>Stato PriceTracker</b>\n` +
+    `• Ultima scansione: <b>${ageTxt}</b> (<code>${upd}</code>)${runnerRow}\n` +
+    `• Pagine lette: <code>${data?.read ?? 0}/${data?.pages ?? 0}</code>\n` +
+    `• Prodotti attivi: <code>${activeCount}/${products.length}</code> (${totalAsins} ASIN salvati)\n` +
+    `• Offerte confermate: <b>${deals}</b>${storeRow}`;
+  return { text, keyboard: statusKeyboard(env, summaryOn) };
+}
+
 async function handleCommand(env, chatId, text, updateId, inlineMessageId = null) {
   const spaceIdx = text.indexOf(" ");
   const rawCmd = spaceIdx === -1 ? text : text.slice(0, spaceIdx);
@@ -646,13 +807,43 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
   const cmd = rawCmd.split("@")[0].toLowerCase();
   const args = argStr ? argStr.split(/\s+/) : [];
 
-  if (cmd === "/syncmenu") {
+  if (cmd === "/start" || cmd === "/syncmenu") {
     const res = await tgCall(env, "setMyCommands", { commands: BOT_COMMANDS_MENU });
-    await sendReply(
+    if (cmd === "/syncmenu") {
+      await sendReply(
+        env,
+        chatId,
+        res && res.ok ? "✅ Menu comandi Telegram sincronizzato." : "⚠️ Errore aggiornamento menu Telegram."
+      );
+      return;
+    }
+    await sendReply(env, chatId, formatHelpHtml());
+    return;
+  }
+
+  if (cmd === "/riepilogo" && args[0] && ["on", "off"].includes(args[0].toLowerCase())) {
+    const summaryVal = args[0].toLowerCase() === "on";
+    await mutateJsonWithRetry(
       env,
-      chatId,
-      res && res.ok ? "✅ Menu comandi Telegram sincronizzato." : "⚠️ Errore aggiornamento menu Telegram."
+      "data/bot_state.json",
+      (st) => {
+        st.summary = summaryVal;
+        return { ok: true };
+      },
+      `Aggiorna riepilogo (${args[0].toLowerCase()})`,
+      () => ({ prev_prices: {}, alerted: {}, missing_counts: {} })
     );
+    if (inlineMessageId) {
+      const [{ json: cfg }, { json: data }, runnerLine] = await Promise.all([
+        ghGetJson(env, "data/products.json"),
+        ghGetJson(env, "docs/data.json"),
+        ghLatestRunStatus(env),
+      ]);
+      const view = buildStatusView(env, cfg, data, { summary: summaryVal }, runnerLine);
+      await editOrSendReply(env, chatId, inlineMessageId, view.text, view.keyboard);
+      return;
+    }
+    await sendReply(env, chatId, `Riepilogo automatico: <b>${args[0].toLowerCase()}</b>`);
     return;
   }
 
@@ -677,14 +868,13 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
     const { json: cfg } = await ghGetJson(env, "data/products.json");
     const products = cfg?.products || [];
     const maxAsins = cfg?.settings?.max_asins || 8;
-    const helpText = cfg?.defaults?.help || "Usa /lista, /offerte, /stato, /scansiona";
 
     if (cmd === "/aiuto" || cmd === "/help") {
-      await sendReply(env, chatId, `<pre>${escHtml(helpText)}</pre>`);
+      await sendReply(env, chatId, formatHelpHtml());
       return;
     }
     if (cmd === "/lista") {
-      await sendReply(env, chatId, formatCatalogMessage(cfg), listKeyboard(products));
+      await editOrSendReply(env, chatId, inlineMessageId, formatCatalogMessage(cfg), listKeyboard(products));
       return;
     }
     if (cmd === "/info") {
@@ -693,48 +883,36 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
         await sendReply(env, chatId, "Uso: <code>/info ID</code> (vedi gli ID con /lista)");
         return;
       }
-      await sendReply(env, chatId, formatProductDetail(p, maxAsins, cfg?.stores), listKeyboard(products));
+      await editOrSendReply(
+        env,
+        chatId,
+        inlineMessageId,
+        formatProductDetail(p, maxAsins, cfg?.stores),
+        infoKeyboard(p)
+      );
       return;
     }
 
-    const [{ json: data }, runnerLine] = await Promise.all([
+    const [{ json: data }, { json: botState }, runnerLine] = await Promise.all([
       ghGetJson(env, "docs/data.json"),
+      cmd === "/stato" ? ghGetJson(env, "data/bot_state.json") : Promise.resolve({ json: null }),
       cmd === "/stato" ? ghLatestRunStatus(env) : Promise.resolve(null),
     ]);
 
     if (cmd === "/stato") {
-      const upd = escHtml(data?.updated_at || "mai eseguita");
-      const deals = (data?.items || []).filter((x) => x.alert).length;
-      const activeCount = products.filter((p) => !p.paused).length;
-      const totalAsins = products.reduce((acc, p) => acc + (p.asins || []).length, 0);
-      const runnerRow = runnerLine ? `\n• Runner: ${escHtml(runnerLine)}` : "";
-      const hint = deals > 0 ? "\n👉 Premi <b>🏷️ Offerte</b> per vederle." : "";
-      await sendReply(
-        env,
-        chatId,
-        `📊 <b>Stato PriceTracker</b>\n` +
-          `• Ultima scansione: <code>${upd}</code>\n` +
-          `• Pagine lette: <code>${data?.read ?? 0}/${data?.pages ?? 0}</code>\n` +
-          `• Prodotti attivi: <code>${activeCount}/${products.length}</code> (${totalAsins} ASIN salvati)\n` +
-          `• Offerte sotto soglia: <b>${deals}</b>${runnerRow}${hint}`,
-        listKeyboard(products)
-      );
+      const view = buildStatusView(env, cfg, data, botState, runnerLine);
+      await editOrSendReply(env, chatId, inlineMessageId, view.text, view.keyboard);
       return;
     }
     if (cmd === "/offerte") {
       const prodById = Object.fromEntries(products.map((p) => [p.id, p]));
-      const alerts = (data?.items || []).filter((x) => x.alert);
+      const alerts = (data?.items || []).filter((x) => x.alert && x.price_status === "confirmed");
       if (!alerts.length) {
         await sendReply(env, chatId, "Nessuna offerta sotto soglia nell'ultima ricerca.", listKeyboard(products));
         return;
       }
-      if (alerts.length <= 3) {
-        for (const x of alerts) {
-          await sendReply(env, chatId, formatOfferHtml(x, prodById[x.product]), offerKeyboard(x));
-        }
-      } else {
-        const msg = alerts.map((x) => formatOfferHtml(x, prodById[x.product])).join("\n\n");
-        await sendReply(env, chatId, msg, listKeyboard(products));
+      for (const x of alerts.slice(0, 6)) {
+        await sendReply(env, chatId, formatOfferHtml(x, prodById[x.product]), offerKeyboard(x));
       }
       return;
     }
@@ -749,6 +927,9 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
     if (!res.ok) {
       await sendReply(env, chatId, res.reply || "Comando non valido. Usa <code>/aiuto</code>.");
       return;
+    }
+    if (cmd === "/ignora" || cmd === "/rimuovi") {
+      await syncDashboardOnEdge(env, cmd, res.pid, res.asin || null);
     }
     if (inlineMessageId && (cmd === "/pausa" || cmd === "/riprendi")) {
       await editOrSendReply(
@@ -819,7 +1000,9 @@ async function runScheduledScan(env) {
         );
         if (docRes.ok) {
           const doc = await docRes.json();
-          const ts = Date.parse(doc?.updated_at || doc?.generated_at || "");
+          const rawTs = String(doc?.updated_at || doc?.generated_at || "").trim();
+          const isoTs = rawTs.replace(" UTC", "Z").replace(" ", "T");
+          const ts = Date.parse(isoTs);
           if (Number.isFinite(ts) && Date.now() - ts < 60 * 60 * 1000) {
             return;
           }
