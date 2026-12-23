@@ -5,16 +5,17 @@
   332101333,
   332101336,
   332101337,
-  332101338
+  332101338,
+  332101357
  ],
- "updated_at": "2026-12-23 21:47 UTC",
- "read": 0,
- "pages": 8,
+ "updated_at": "2026-12-23 22:59 UTC",
+ "read": 3,
+ "pages": 12,
  "store_status": {
-  "ES": "blocked",
-  "IT": "skipped",
-  "FR": "skipped",
-  "DE": "skipped"
+  "IT": "blocked",
+  "FR": "blocked",
+  "DE": "skipped",
+  "ES": "skipped"
  },
  "stores": {
   "IT": {
@@ -41,94 +42,32 @@
  "items": [
   {
    "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0HK2C5R1M",
-   "title": "Nintendo Switch 2 + Mario Kart World + 3M NSO",
-   "price": 529.0,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 21,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "used",
-   "seller_type": "fba",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.es/dp/B0HK2C5R1M",
-   "checked_at": "2026-12-23 20:33 UTC",
-   "stale": true,
-   "history": [
-    {
-     "t": "2026-12-23 20:33 UTC",
-     "p": 529.0
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0HCPTNRZJ",
-   "title": "Nintendo Switch 2",
-   "price": 421.44,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 21,
-   "target": 450,
-   "variant": "base",
-   "bundle": false,
-   "condition": "used",
-   "seller_type": "unknown",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.es/dp/B0HCPTNRZJ",
-   "checked_at": "2026-12-23 20:34 UTC",
-   "stale": true,
-   "history": [
-    {
-     "t": "2026-12-23 20:34 UTC",
-     "p": 421.44
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
+   "store": "IT",
+   "flag": "🇮🇹",
    "asin": "B0HNPC5QQ3",
-   "title": "Nintendo Switch 2 + Nintendo Switch Sport Resort + 3 meses Switch Online",
-   "price": 403.67,
+   "title": "Nintendo Switch 2 Switch Sports Resort",
+   "price": 499.99,
    "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 21,
+   "vat_rate": 22,
    "target": 470,
    "variant": "base",
    "bundle": true,
    "condition": "used",
-   "seller_type": "unknown",
+   "seller_type": "amazon",
    "tags": {
     "batteria": "probabile"
    },
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.es/dp/B0HNPC5QQ3",
-   "checked_at": "2026-12-23 20:34 UTC",
+   "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
+   "checked_at": "2026-12-23 18:13 UTC",
    "stale": true,
    "history": [
     {
-     "t": "2026-12-23 20:34 UTC",
-     "p": 403.67
+     "t": "2026-12-23 18:13 UTC",
+     "p": 499.99
     }
    ]
   },
@@ -222,68 +161,6 @@
     {
      "t": "2026-12-23 18:12 UTC",
      "p": 540.9
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0HNPC5QQ3",
-   "title": "Nintendo Switch 2 Switch Sports Resort",
-   "price": 499.99,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "used",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
-   "checked_at": "2026-12-23 18:13 UTC",
-   "stale": true,
-   "history": [
-    {
-     "t": "2026-12-23 18:13 UTC",
-     "p": 499.99
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0HK2C5R1M",
-   "title": "Nintendo Switch 2 + Mario Kart World",
-   "price": 546.9,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "unknown",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0HK2C5R1M",
-   "checked_at": "2026-12-23 18:13 UTC",
-   "stale": true,
-   "history": [
-    {
-     "t": "2026-12-23 18:13 UTC",
-     "p": 546.9
     }
    ]
   },
@@ -470,6 +347,99 @@
     {
      "t": "2026-12-23 20:32 UTC",
      "p": 548.0
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2",
+   "price": 421.44,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 21,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "used",
+   "seller_type": "unknown",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.es/dp/B0HCPTNRZJ",
+   "checked_at": "2026-12-23 20:34 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 20:34 UTC",
+     "p": 421.44
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HNPC5QQ3",
+   "title": "Nintendo Switch 2 + Nintendo Switch Sport Resort + 3 meses Switch Online",
+   "price": 403.67,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 21,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "used",
+   "seller_type": "unknown",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.es/dp/B0HNPC5QQ3",
+   "checked_at": "2026-12-23 20:34 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 20:34 UTC",
+     "p": 403.67
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HK2C5R1M",
+   "title": "Nintendo Switch 2 + Mario Kart World + 3M NSO",
+   "price": 529.0,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 21,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "used",
+   "seller_type": "fba",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.es/dp/B0HK2C5R1M",
+   "checked_at": "2026-12-23 20:33 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 20:33 UTC",
+     "p": 529.0
     }
    ]
   }
