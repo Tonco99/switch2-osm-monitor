@@ -5,14 +5,14 @@
   332101314,
   332101323
  ],
- "updated_at": "2026-12-23 14:04 UTC",
- "read": 25,
+ "updated_at": "2026-12-23 15:20 UTC",
+ "read": 21,
  "pages": 32,
  "store_status": {
-  "IT": "ok",
   "FR": "ok",
   "DE": "ok",
-  "ES": "ok"
+  "ES": "ok",
+  "IT": "ok"
  },
  "stores": {
   "IT": {
@@ -38,361 +38,45 @@
  },
  "items": [
   {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0F2J4SYJ2",
-   "title": "Nintendo Console Switch 2",
-   "price": 489.0,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 450,
-   "variant": "base",
-   "bundle": false,
-   "condition": "new",
-   "seller_type": "unknown",
-   "tags": {
-    "batteria": "no"
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0F2J4SYJ2",
-   "checked_at": "2026-12-23 14:01 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-23 14:01 UTC",
-     "p": 489.0
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0HGHFXB7T",
-   "title": "Nintendo Switch 2 + Nintendo Switch Sports Resort",
-   "price": 499.0,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "n.d."
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0HGHFXB7T",
-   "checked_at": "2026-12-23 14:01 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-23 14:01 UTC",
-     "p": 499.0
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0F2JCL3NZ",
-   "title": "Console Nintendo Switch 2 + Mario Kart World (Gioco digitale incluso)",
-   "price": 433.49,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {
-    "batteria": "n.d."
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0F2JCL3NZ",
-   "checked_at": "2026-12-23 14:01 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-23 14:01 UTC",
-     "p": 433.49
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0HCPTNRZJ",
-   "title": "Nintendo Switch 2",
-   "price": 481.0,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 450,
-   "variant": "base",
-   "bundle": false,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0HCPTNRZJ",
-   "checked_at": "2026-12-23 14:01 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-23 02:25 UTC",
-     "p": 479.99
-    },
-    {
-     "t": "2026-12-23 14:01 UTC",
-     "p": 481.0
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0HKZGTQTH",
-   "title": "Nintendo Switch 2 + Mario Kart World Switch 2 - Ed. Italiana - Versione su scheda",
-   "price": 554.9,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0HKZGTQTH",
-   "checked_at": "2026-12-23 14:01 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-23 02:25 UTC",
-     "p": 554.9
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0HN295JR9",
-   "title": "Nintendo Switch 2 + EA Sports FC 27 Standard Edition",
-   "price": 514.99,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0HN295JR9",
-   "checked_at": "2026-12-23 14:02 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-23 02:25 UTC",
-     "p": 514.99
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0HKZK1HF5",
-   "title": "Nintendo Switch 2 + Pokémon Pokopia Switch 2 - Ed. Italiana - Versione su scheda",
-   "price": 540.9,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0HKZK1HF5",
-   "checked_at": "2026-12-23 14:02 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-23 02:25 UTC",
-     "p": 540.9
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0HNPC5QQ3",
-   "title": "Nintendo Switch 2 Switch Sports Resort",
-   "price": 499.99,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
-   "checked_at": "2026-12-23 14:02 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-23 02:25 UTC",
-     "p": 499.99
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0HK2C5R1M",
-   "title": "Nintendo Switch 2 + Mario Kart World",
-   "price": 546.9,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "unknown",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0HK2C5R1M",
-   "checked_at": "2026-12-23 14:02 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-23 02:25 UTC",
-     "p": 547.0
-    },
-    {
-     "t": "2026-12-23 14:02 UTC",
-     "p": 546.9
-    }
-   ]
-  },
-  {
    "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0CLT54ZNZ",
-   "title": "Playstation 5 Console Slim + 1 DualSense White",
-   "price": 959.0,
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0CQPMYTVM",
+   "title": "Playstation 5 Console: Disc Edition (SLIM) (EU) /PS5",
+   "price": 1089.99,
    "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 22,
+   "vat_rate": 20,
    "target": 540,
    "variant": "base",
    "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {},
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0CLT54ZNZ",
-   "checked_at": "2026-12-23 14:02 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-23 14:02 UTC",
-     "p": 959.0
-    }
-   ]
-  },
-  {
-   "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B08H93ZRK9",
-   "title": "Sony PlayStation 5",
-   "price": 1099.99,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 500,
-   "variant": "base",
-   "bundle": false,
    "condition": "new",
    "seller_type": "unknown",
    "tags": {},
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.it/dp/B08H93ZRK9",
-   "checked_at": "2026-12-23 14:02 UTC",
+   "url": "https://www.amazon.fr/dp/B0CQPMYTVM",
+   "checked_at": "2026-12-23 15:16 UTC",
    "stale": false,
    "history": [
     {
-     "t": "2026-12-23 14:02 UTC",
-     "p": 1099.99
+     "t": "2026-12-23 15:16 UTC",
+     "p": 1089.99
     }
    ]
   },
   {
    "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0CLTBHXWQ",
-   "title": "Playstation 5 Console Edizione Digital Slim",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B08LM3KW18",
+   "title": "Console Sony PlayStation 5 Edition Digital",
    "price": null,
    "price_status": "unconfirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 22,
+   "vat_rate": 20,
    "target": 450,
    "variant": "digital",
    "bundle": false,
@@ -401,22 +85,22 @@
    "tags": {},
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.it/dp/B0CLTBHXWQ",
-   "checked_at": "2026-12-23 14:02 UTC",
+   "url": "https://www.amazon.fr/dp/B08LM3KW18",
+   "checked_at": "2026-12-23 15:16 UTC",
    "stale": false,
    "history": []
   },
   {
    "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0FN7ZG39D",
-   "title": "Playstation®5 Edizione Digitale – 825GB",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0CQMF3VJK",
+   "title": "Playstation Sony, Console 5 Édition Numérique (100% Digital), SSD Ultra-Rapide, Ray Tracing, Audio 3D, 2 Manettes DualSense avec Retour Hapt",
    "price": null,
    "price_status": "unconfirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 22,
+   "vat_rate": 20,
    "target": 450,
    "variant": "digital",
    "bundle": false,
@@ -425,22 +109,22 @@
    "tags": {},
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.it/dp/B0FN7ZG39D",
-   "checked_at": "2026-12-23 14:02 UTC",
+   "url": "https://www.amazon.fr/dp/B0CQMF3VJK",
+   "checked_at": "2026-12-23 15:17 UTC",
    "stale": false,
    "history": []
   },
   {
    "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
+   "store": "FR",
+   "flag": "🇫🇷",
    "asin": "B0CNKHDL5M",
    "title": "PlayStation 5 Digital Edition Slim (Nordic)",
    "price": null,
    "price_status": "unconfirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 22,
+   "vat_rate": 20,
    "target": 450,
    "variant": "digital",
    "bundle": false,
@@ -449,219 +133,32 @@
    "tags": {},
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.it/dp/B0CNKHDL5M",
-   "checked_at": "2026-12-23 14:03 UTC",
+   "url": "https://www.amazon.fr/dp/B0CNKHDL5M",
+   "checked_at": "2026-12-23 15:17 UTC",
    "stale": false,
    "history": []
   },
   {
    "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0CQMPN7DY",
-   "title": "Playstation 5 Console Slim + 2 DualSense White",
-   "price": 1149.99,
-   "price_status": "confirmed",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0CLTBHXWQ",
+   "title": "Playstation Sony, Console 5 Édition Numérique - ancienne version",
+   "price": null,
+   "price_status": "unconfirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 22,
+   "vat_rate": 20,
    "target": 540,
    "variant": "base",
    "bundle": true,
-   "condition": "new",
+   "condition": "unknown",
    "seller_type": "unknown",
    "tags": {},
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.it/dp/B0CQMPN7DY",
-   "checked_at": "2026-12-23 14:03 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-23 02:24 UTC",
-     "p": 1149.99
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HGHFXB7T",
-   "title": "Nintendo Pack console Switch 2 + le jeu Switch Sports Resort",
-   "price": 391.82,
-   "price_status": "unconfirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "n.d."
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HGHFXB7T",
-   "checked_at": "2026-12-23 14:03 UTC",
-   "stale": false,
-   "history": []
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HKWTWSKL",
-   "title": "Nintendo Switch 2 Console + Légendes Pokémon : Z-A Switch 2 Edition",
-   "price": 500.49,
-   "price_status": "unconfirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "n.d."
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HKWTWSKL",
-   "checked_at": "2026-12-23 14:03 UTC",
-   "stale": false,
-   "history": []
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HKWS36BD",
-   "title": "Nintendo Switch 2 Console + Tomodachi Life : Une vie de rêve",
-   "price": 493.16,
-   "price_status": "unconfirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "n.d."
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HKWS36BD",
-   "checked_at": "2026-12-23 14:03 UTC",
-   "stale": false,
-   "history": []
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0F3HFQ5SY",
-   "title": "Nintendo Switch 2 + Mario Kart World Bundle",
-   "price": null,
-   "price_status": "unconfirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {
-    "batteria": "n.d."
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0F3HFQ5SY",
-   "checked_at": "2026-12-23 14:03 UTC",
-   "stale": false,
-   "history": []
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HGY45BBX",
-   "title": "Nintendo - Switch 2+Pokémon Pokopia",
-   "price": null,
-   "price_status": "unconfirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {
-    "batteria": "n.d."
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HGY45BBX",
-   "checked_at": "2026-12-23 14:03 UTC",
-   "stale": false,
-   "history": []
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HCPTNRZJ",
-   "title": "Nintendo Console Switch 2 (batterie remplaçable par l'utilisateur)",
-   "price": 449.0,
-   "price_status": "estimated",
-   "net_price": 374.17,
-   "vat_excluded": true,
-   "vat_rate": 20,
-   "target": 450,
-   "variant": "base",
-   "bundle": false,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": false,
-   "alert": true,
-   "url": "https://www.amazon.fr/dp/B0HCPTNRZJ",
-   "checked_at": "2026-12-23 14:04 UTC",
-   "stale": false,
-   "history": []
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HNPC5QQ3",
-   "title": "Nintendo Switch 2 Console + le jeu Switch Sports Resort (batterie remplaçable par l'utilisateur)",
-   "price": 399.99,
-   "price_status": "unconfirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HNPC5QQ3",
-   "checked_at": "2026-12-23 14:04 UTC",
+   "url": "https://www.amazon.fr/dp/B0CLTBHXWQ",
+   "checked_at": "2026-12-23 15:17 UTC",
    "stale": false,
    "history": []
   },
@@ -669,23 +166,23 @@
    "product": "ps5",
    "store": "FR",
    "flag": "🇫🇷",
-   "asin": "B08KJPLGLF",
-   "title": "SONY Manette PlayStation 5 Officielle DualSense, sans Fil, Batterie Rechargeable, Bluetooth, Compatible avec PS5, Bicolore",
+   "asin": "B0CQMPN7DY",
+   "title": "Playstation Sony, Console 5 Édition Standard avec 2 Manettes DualSense",
    "price": null,
    "price_status": "unconfirmed",
    "net_price": null,
    "vat_excluded": false,
    "vat_rate": 20,
-   "target": 500,
+   "target": 540,
    "variant": "base",
-   "bundle": false,
+   "bundle": true,
    "condition": "unknown",
    "seller_type": "unknown",
    "tags": {},
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.fr/dp/B08KJPLGLF",
-   "checked_at": "2026-12-23 14:04 UTC",
+   "url": "https://www.amazon.fr/dp/B0CQMPN7DY",
+   "checked_at": "2026-12-23 15:17 UTC",
    "stale": false,
    "history": []
   },
@@ -709,56 +206,413 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.fr/dp/B0FN7ZG39D",
-   "checked_at": "2026-12-23 14:04 UTC",
+   "checked_at": "2026-12-23 15:17 UTC",
    "stale": false,
    "history": []
   },
   {
-   "product": "ps5",
+   "product": "switch",
    "store": "FR",
    "flag": "🇫🇷",
-   "asin": "B0B5DM6254",
-   "title": "Console Sony PlayStation 5 Edition Digital avec Horizon Forbidden West EU",
-   "price": null,
-   "price_status": "unconfirmed",
+   "asin": "B0HK2C5R1M",
+   "title": "Nintendo Pack console Switch 2 + le jeu Mario Kart World",
+   "price": 549.0,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "fba",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0HK2C5R1M",
+   "checked_at": "2026-12-23 15:17 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-23 15:17 UTC",
+     "p": 549.0
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0F2J4SYJ2",
+   "title": "Nintendo - Switch 2",
+   "price": 440.02,
+   "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
    "vat_rate": 20,
    "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {
+    "batteria": "no"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0F2J4SYJ2",
+   "checked_at": "2026-12-23 15:17 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-23 15:17 UTC",
+     "p": 440.02
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0HGHFXB7T",
+   "title": "Nintendo Pack console Switch 2 + le jeu Switch Sports Resort",
+   "price": 399.66,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {
+    "batteria": "n.d."
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0HGHFXB7T",
+   "checked_at": "2026-12-23 15:18 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-23 15:18 UTC",
+     "p": 399.66
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0HKWTWSKL",
+   "title": "Nintendo Switch 2 Console + Légendes Pokémon : Z-A Switch 2 Edition",
+   "price": 500.49,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "n.d."
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0HKWTWSKL",
+   "checked_at": "2026-12-23 15:18 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-23 15:18 UTC",
+     "p": 500.49
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0HKWS36BD",
+   "title": "Nintendo Switch 2 Console + Tomodachi Life : Une vie de rêve",
+   "price": 493.16,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "n.d."
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0HKWS36BD",
+   "checked_at": "2026-12-23 15:18 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-23 15:18 UTC",
+     "p": 493.16
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Console Switch 2 (batterie remplaçable par l'utilisateur)",
+   "price": 431.04,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0HCPTNRZJ",
+   "checked_at": "2026-12-23 15:18 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-23 15:18 UTC",
+     "p": 431.04
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0CNKHDL5M",
+   "title": "PlayStation 5 Digital Edition Slim (Nordic)",
+   "price": 853.0,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
+   "target": 450,
    "variant": "digital",
    "bundle": false,
+   "condition": "new",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B0CNKHDL5M",
+   "checked_at": "2026-12-23 15:18 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-23 15:18 UTC",
+     "p": 853.0
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0FN7ZG39D",
+   "title": "Playstation®5 Digital Edition – 825 GB",
+   "price": 780.0,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
+   "target": 450,
+   "variant": "digital",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B0FN7ZG39D",
+   "checked_at": "2026-12-23 15:18 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-23 15:18 UTC",
+     "p": 780.0
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B08H98GVK8",
+   "title": "Playstation 5 Digital Konsole",
+   "price": 899.0,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
+   "target": 450,
+   "variant": "digital",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B08H98GVK8",
+   "checked_at": "2026-12-23 15:19 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-23 15:19 UTC",
+     "p": 899.0
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B08H93ZRK9",
+   "title": "Playstation 5 Standard Konsole",
+   "price": 1064.8,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
+   "target": 500,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B08H93ZRK9",
+   "checked_at": "2026-12-23 15:19 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-23 15:19 UTC",
+     "p": 1064.8
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0FRYBZR91",
+   "title": "Playstation 5 Pro 2 TB",
+   "price": 1799.0,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
+   "target": 500,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B0FRYBZR91",
+   "checked_at": "2026-12-23 15:19 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-23 15:19 UTC",
+     "p": 1799.0
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0BRQCBK2W",
+   "title": "SONY PlayStation®5 (Disk) Bundle mit zweitem DualSense™ Wireless-Controller",
+   "price": null,
+   "price_status": "unconfirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
+   "target": 540,
+   "variant": "base",
+   "bundle": true,
    "condition": "unknown",
    "seller_type": "unknown",
    "tags": {},
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.fr/dp/B0B5DM6254",
-   "checked_at": "2026-12-23 14:04 UTC",
+   "url": "https://www.amazon.de/dp/B0BRQCBK2W",
+   "checked_at": "2026-12-23 15:19 UTC",
    "stale": false,
    "history": []
   },
   {
    "product": "ps5",
-   "store": "FR",
-   "flag": "🇫🇷",
+   "store": "DE",
+   "flag": "🇩🇪",
    "asin": "B0CQMPN7DY",
-   "title": "Playstation Sony, Console 5 Édition Standard avec 2 Manettes DualSense",
+   "title": "Playstation®5 Standard (Slim) Bundle mit zweitem DualSense™ Wireless-Controller",
    "price": null,
    "price_status": "unconfirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 500,
+   "vat_rate": 19,
+   "target": 540,
    "variant": "base",
-   "bundle": false,
+   "bundle": true,
    "condition": "unknown",
    "seller_type": "unknown",
    "tags": {},
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.fr/dp/B0CQMPN7DY",
-   "checked_at": "2026-12-23 10:17 UTC",
-   "stale": true,
+   "url": "https://www.amazon.de/dp/B0CQMPN7DY",
+   "checked_at": "2026-12-23 15:19 UTC",
+   "stale": false,
+   "history": []
+  },
+  {
+   "product": "switch",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0HK2C5R1M",
+   "title": "Nintendo Switch 2 + Mario Kart World",
+   "price": null,
+   "price_status": "unconfirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B0HK2C5R1M",
+   "checked_at": "2026-12-23 15:19 UTC",
+   "stale": false,
    "history": []
   },
   {
@@ -815,15 +669,15 @@
   },
   {
    "product": "ps5",
-   "store": "DE",
-   "flag": "🇩🇪",
+   "store": "ES",
+   "flag": "🇪🇸",
    "asin": "B0CQMPN7DY",
-   "title": "Playstation®5 Standard (Slim) Bundle mit zweitem DualSense™ Wireless-Controller",
+   "title": "Playstation 5 Consola Estandar Modelo Slim + 2 mandos inalámbricos DualSense",
    "price": null,
    "price_status": "unconfirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 19,
+   "vat_rate": 21,
    "target": 540,
    "variant": "base",
    "bundle": true,
@@ -832,8 +686,8 @@
    "tags": {},
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.de/dp/B0CQMPN7DY",
-   "checked_at": "2026-12-23 11:32 UTC",
+   "url": "https://www.amazon.es/dp/B0CQMPN7DY",
+   "checked_at": "2026-12-23 02:22 UTC",
    "stale": true,
    "history": []
   },
@@ -943,15 +797,15 @@
   },
   {
    "product": "ps5",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0CQMPN7DY",
-   "title": "Playstation 5 Consola Estandar Modelo Slim + 2 mandos inalámbricos DualSense",
-   "price": null,
-   "price_status": "unconfirmed",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0CLT54ZNZ",
+   "title": "Playstation 5 Console Slim + 1 DualSense White",
+   "price": 959.0,
+   "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 21,
+   "vat_rate": 22,
    "target": 540,
    "variant": "base",
    "bundle": true,
@@ -960,10 +814,360 @@
    "tags": {},
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.es/dp/B0CQMPN7DY",
-   "checked_at": "2026-12-23 02:22 UTC",
+   "url": "https://www.amazon.it/dp/B0CLT54ZNZ",
+   "checked_at": "2026-12-23 14:02 UTC",
    "stale": true,
-   "history": []
+   "history": [
+    {
+     "t": "2026-12-23 14:02 UTC",
+     "p": 959.0
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B08H93ZRK9",
+   "title": "Sony PlayStation 5",
+   "price": 1099.99,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 500,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B08H93ZRK9",
+   "checked_at": "2026-12-23 14:02 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 14:02 UTC",
+     "p": 1099.99
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0CQMPN7DY",
+   "title": "Playstation 5 Console Slim + 2 DualSense White",
+   "price": 1149.99,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 540,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0CQMPN7DY",
+   "checked_at": "2026-12-23 14:03 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 02:24 UTC",
+     "p": 1149.99
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2",
+   "price": 481.0,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HCPTNRZJ",
+   "checked_at": "2026-12-23 14:01 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 02:25 UTC",
+     "p": 479.99
+    },
+    {
+     "t": "2026-12-23 14:01 UTC",
+     "p": 481.0
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HKZGTQTH",
+   "title": "Nintendo Switch 2 + Mario Kart World Switch 2 - Ed. Italiana - Versione su scheda",
+   "price": 554.9,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HKZGTQTH",
+   "checked_at": "2026-12-23 14:01 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 02:25 UTC",
+     "p": 554.9
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0F2J4SYJ2",
+   "title": "Nintendo Console Switch 2",
+   "price": 489.0,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "unknown",
+   "tags": {
+    "batteria": "no"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0F2J4SYJ2",
+   "checked_at": "2026-12-23 14:01 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 14:01 UTC",
+     "p": 489.0
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HGHFXB7T",
+   "title": "Nintendo Switch 2 + Nintendo Switch Sports Resort",
+   "price": 499.0,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "n.d."
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HGHFXB7T",
+   "checked_at": "2026-12-23 14:01 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 14:01 UTC",
+     "p": 499.0
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0F2JCL3NZ",
+   "title": "Console Nintendo Switch 2 + Mario Kart World (Gioco digitale incluso)",
+   "price": 433.49,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {
+    "batteria": "n.d."
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0F2JCL3NZ",
+   "checked_at": "2026-12-23 14:01 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 14:01 UTC",
+     "p": 433.49
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HN295JR9",
+   "title": "Nintendo Switch 2 + EA Sports FC 27 Standard Edition",
+   "price": 514.99,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HN295JR9",
+   "checked_at": "2026-12-23 14:02 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 02:25 UTC",
+     "p": 514.99
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HKZK1HF5",
+   "title": "Nintendo Switch 2 + Pokémon Pokopia Switch 2 - Ed. Italiana - Versione su scheda",
+   "price": 540.9,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HKZK1HF5",
+   "checked_at": "2026-12-23 14:02 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 02:25 UTC",
+     "p": 540.9
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HNPC5QQ3",
+   "title": "Nintendo Switch 2 Switch Sports Resort",
+   "price": 499.99,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
+   "checked_at": "2026-12-23 14:02 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 02:25 UTC",
+     "p": 499.99
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HK2C5R1M",
+   "title": "Nintendo Switch 2 + Mario Kart World",
+   "price": 546.9,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "unknown",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HK2C5R1M",
+   "checked_at": "2026-12-23 14:02 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 02:25 UTC",
+     "p": 547.0
+    },
+    {
+     "t": "2026-12-23 14:02 UTC",
+     "p": 546.9
+    }
+   ]
   }
  ],
  "products": [
