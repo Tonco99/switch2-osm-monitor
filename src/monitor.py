@@ -844,7 +844,7 @@ def check(
     condition = c.detect_condition(soup, title)
     amazon, seller, _ = c.detect_amazon_seller(soup, html)
     seller_type = c.classify_seller(soup, amazon, seller)
-    price = None if condition == "used" else price_of(soup, html)
+    price = price_of(soup, html)
     price, price_status, net_price = price_with_status(soup, html, price, vat_mult)
     vat_excluded = price_status == "estimated"
 
@@ -859,7 +859,8 @@ def check(
         amazon or (f["venditore"] != "amazon" and seller_type != "unknown")
     )
     ok = (
-        price is not None
+        condition != "used"
+        and price is not None
         and price_status != "unconfirmed"
         and price <= target
         and rules_ok

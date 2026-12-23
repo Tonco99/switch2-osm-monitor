@@ -1,6 +1,6 @@
 {
- "name": "Monitor Prezzi • Amazon EU",
- "short_name": "Monitor Prezzi",
+ "name": "PriceTracker",
+ "short_name": "PriceTracker",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

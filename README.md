@@ -1,4 +1,4 @@
-# Monitor Prezzi Amazon EU
+# PriceTracker Amazon EU
 
 Monitoraggio automatico dei prezzi su **Amazon Italia, Francia, Germania e Spagna** con notifiche istantanee su **Telegram** e dashboard consultabile da browser o come app su smartphone.
 

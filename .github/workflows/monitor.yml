@@ -1,8 +1,6 @@
 name: Monitor prezzi
 
 on:
-  schedule:
-    - cron: "17 * * * *"
   workflow_dispatch:
   repository_dispatch:
     types: [telegram_command]
@@ -26,10 +24,6 @@ jobs:
           cache: pip
 
       - run: pip install -r requirements.txt
-
-      - name: Jitter anti-bot (run schedulati)
-        if: github.event_name == 'schedule'
-        run: sleep $((RANDOM % 90 + 10))
 
       - name: Esegui monitor
         env:
