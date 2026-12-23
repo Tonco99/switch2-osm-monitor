@@ -858,10 +858,10 @@
     function renderStoreHealth() {
       const smap = storesMeta();
       const st = data.store_status || {};
-      const labels = { ok: 'OK', warn: '1 blocco', blocked: 'Bloccato', skipped: 'Saltato' };
+      const labels = { ok: 'OK', partial: 'Parziale', stale: 'Non aggiornato', warn: '1 blocco', blocked: 'Bloccato', skipped: 'Saltato' };
       $('kpi-health').innerHTML = Object.keys(smap).map(code => {
         const s = st[code] || '';
-        const cls = s === 'ok' ? 'ok' : (s === 'warn' ? 'warn' : (s ? 'blocked' : ''));
+        const cls = s === 'ok' ? 'ok' : ((s === 'warn' || s === 'partial') ? 'warn' : (s ? 'blocked' : ''));
         const txt = s ? `${code}: ${labels[s] || s}` : code;
         return `<span class="health-pill ${cls}">${esc(txt)}</span>`;
       }).join('');
@@ -1117,7 +1117,7 @@
             </div>
 
             ${renderTrendLine(x)}
-            ${hasPrice && !confirmed ? `<p class="raw-note">${status === 'estimated' ? `Stima con IVA ${Number(x.vat_rate) || Math.round(((STORES[x.store]?.vat || 1.22) - 1) * 100)}%, spedizione esclusa.` : 'Prezzo rilevato senza conferma consegna IT: verifica su Amazon.'}</p>` : ''}
+            ${hasPrice && !confirmed ? `<p class="raw-note">${status === 'estimated' ? (x.price_source === 'keepa_ocr' ? 'Stima OCR da grafico Keepa (non verificata).' : `Stima con IVA ${Number(x.vat_rate) || Math.round(((storesMeta()[x.store]?.vat || 1.22) - 1) * 100)}%, spedizione esclusa.`) : 'Prezzo rilevato senza conferma consegna IT: verifica su Amazon.'}</p>` : ''}
 
             <div class="badges">
               ${x.alert ? '<span class="badge ok">★ Offerta valida</span>' : ''}

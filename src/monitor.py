@@ -55,8 +55,13 @@ MAX_HISTORY_POINTS = 12
 MAX_PROCESSED_UPDATES = 60
 
 GENERIC_BUNDLE_RE = re.compile(r"\+|\bbundle\b|\bpack\b|\bset\b", re.I)
-EDITION_WORD_RE = re.compile(r"\b(?:edizion[ei]|edition)\b", re.I)
+MULTI_CONTROLLER_RE = re.compile(
+    r"\b(?:2|due|deux|zwei|dos)\s+(?:manettes?|controllers?|dualsense|joy-?con|mandos?)\b|\b(?:avec|con|mit)\s+2\b",
+    re.I,
+)
+EDITION_WORD_RE = re.compile(r"\b(?:edizion[ei]|[eé]dition|edici[oó]n)\b", re.I)
 RETAIL_CENTS = (0.0, 0.49, 0.5, 0.8, 0.9, 0.95, 0.99)
+MAX_OCR_PER_RUN = 10
 
 DEFAULT_HELP = """/lista  /info ID  /offerte  /stato
 /scansiona  /scopri ID  /syncmenu
@@ -394,7 +399,7 @@ def command(text: str, cfg: dict, state: dict, data: dict):
         deals = sum(1 for x in data.get("items", []) if x.get("alert"))
         total_asins = sum(len(p.get("asins", [])) for p in products)
         return (
-            f"📊 <b>Stato Monitor Prezzi</b>\n"
+            f"📊 <b>Stato PriceTracker</b>\n"
             f"• Ultima scansione: <code>{upd}</code>\n"
             f"• Pagine lette: <code>{read_p}/{tot_p}</code>\n"
             f"• Prodotti attivi: <code>{sum(1 for p in products if not p.get('paused'))}/{len(products)}</code> "
@@ -517,6 +522,8 @@ def command(text: str, cfg: dict, state: dict, data: dict):
         asin = args[1].upper()
         p["ignored_asins"] = [a for a in p.get("ignored_asins", []) if a != asin]
         p["asins"] = list(dict.fromkeys(p.get("asins", []) + [asin]))[-max_asins:]
+        meta = state.setdefault("asin_meta", {}).setdefault(f"{p['id']}_{asin}", {})
+        meta["pinned"] = True
         return f"✅ ASIN <code>{asin}</code> seguito su <b>{html_lib.escape(p['id'])}</b>"
     if cmd == "/ignora":
         if len(args) < 2 or not re.fullmatch(r"[A-Z0-9]{10}", args[1].upper()):
@@ -624,8 +631,9 @@ def read_commands(cfg: dict, state: dict, data: dict) -> bool:
             data["processed_updates"] = processed
         before = json.dumps(cfg, sort_keys=True)
         reply = command(cmd_text, cfg, state, data)
-        kb = list_keyboard(cfg.get("products", [])) if cmd_text.split()[0].lower().startswith("/lista") else None
-        telegram(reply, reply_markup=kb)
+        if not upd_raw.startswith("cron-"):
+            kb = list_keyboard(cfg.get("products", [])) if cmd_text.split()[0].lower().startswith("/lista") else None
+            telegram(reply, reply_markup=kb)
         return json.dumps(cfg, sort_keys=True) != before
 
     if os.environ.get("ENABLE_POLLING") != "1":
@@ -680,10 +688,10 @@ def price_with_status(soup, html: str, price: float | None, store_vat: float = 1
     looks_retail_gross = round(price % 1, 2) in RETAIL_CENTS
     explicit_net = c.has_explicit_vat_excluded(soup)
     us_net = not italy and c.is_us_vat_excluded(html) and not looks_retail_gross
-    if explicit_net or us_net:
+    suspicious = not looks_retail_gross and round(price * store_vat % 1, 2) in RETAIL_CENTS
+    if explicit_net or us_net or (not italy and suspicious):
         return round(price * store_vat, 2), "estimated", price
     # sospetto netto anche con consegna in Italia: non si mostra come certo
-    suspicious = not looks_retail_gross and round(price * store_vat % 1, 2) in RETAIL_CENTS
     return price, "confirmed" if italy and not suspicious else "unconfirmed", None
 
 
@@ -705,16 +713,21 @@ def price_of(soup, html: str = "") -> float | None:
                 val = parse_price_text(el.get_text())
                 if val is not None:
                     return val
-    return c.extract_fallback_price(soup, html) if html else None
+    fb = c.extract_fallback_price(soup, html) if html else None
+    if fb is not None:
+        return fb
+    return c.extract_buying_choices_price(soup)
 
 
 def discovery_queries(p: dict) -> list[str]:
     base = p["name"]
     queries = [base]
+    if "playstation 5" in base.lower() and "slim" not in base.lower():
+        queries.append(f"{base} Slim")
     for variant in p.get("soglie", {}):
         if variant != "base" and variant.lower() not in base.lower():
             queries.append(f"{base} {variant}")
-    return queries
+    return list(dict.fromkeys(queries))
 
 
 def _kw_in_text(kw: str, low_text: str) -> bool:
@@ -1120,10 +1133,35 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             if x["store"] == store and x["asin"] in keepa:
                 x["keepa"] = keepa[x["asin"]]
 
+    # Fallback Keepa Chart OCR in RAM per ASIN salvati senza prezzo
+    ocr_used = 0
+    for x in items:
+        if x.get("stale") or x.get("price") is not None:
+            continue
+        p = prod_by_id.get(x["product"])
+        if not p or x["asin"] not in (p.get("asins") or []):
+            continue
+        if ocr_used < MAX_OCR_PER_RUN:
+            ocr_used += 1
+            target_val = float(x.get("target") or 0)
+            ocr_price = c.fetch_keepa_chart_ocr(
+                x["asin"],
+                x["store"],
+                min_val=float(p.get("min", 0)),
+                max_val=target_val * 2.5 if target_val > 0 else 0.0,
+            )
+            if ocr_price is not None:
+                x["price"] = ocr_price
+                x["price_status"] = "estimated"
+                x["price_source"] = "keepa_ocr"
+
+    asin_meta = state.setdefault("asin_meta", {})
     for p in active:
         pid = p["id"]
         checked_stores = [s for s in p.get("stores", []) if store_status.get(s) == "ok"]
         for asin in list(p.get("asins", [])):
+            if asin_meta.get(f"{pid}_{asin}", {}).get("pinned"):
+                continue
             if len(checked_stores) >= 2 and not_found_counts.get((pid, asin), 0) >= len(checked_stores):
                 removed_by_pid.setdefault(pid, set()).add(asin)
 
@@ -1131,10 +1169,14 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         if not live_items:
             continue
         for asin in list(p.get("asins", [])):
+            if asin_meta.get(f"{pid}_{asin}", {}).get("pinned"):
+                continue
             asin_checks = [x for x in live_items if x["asin"] == asin]
             if not asin_checks:
                 continue
             mkey = f"{pid}_{asin}"
+            if all(x["price"] is None and x["seller_type"] == "unknown" for x in asin_checks):
+                continue
             if any(x["price"] is not None and x["seller_type"] != "unknown" for x in asin_checks):
                 missing_counts.pop(mkey, None)
             else:
@@ -1158,9 +1200,14 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             if x["price"] is not None and x["price"] > x["target"]:
                 alerted.pop(key, None)
         else:
-            if key in alerted and alerted[key] > x["target"]:
+            prev_alert_price = alerted.get(key)
+            if prev_alert_price is not None and prev_alert_price > x["target"]:
                 alerted.pop(key, None)
-            if key not in alerted or was_unavailable:
+                prev_alert_price = None
+            significant_drop = (
+                prev_alert_price is not None and (prev_alert_price - x["price"]) >= 5.0
+            )
+            if prev_alert_price is None or was_unavailable or significant_drop:
                 new_alerts.append((key, x))
 
     if len(new_alerts) <= 3:

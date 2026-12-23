@@ -1,8 +1,10 @@
 import html as html_lib
+import io
 import json
 import os
 import random
 import re
+import subprocess
 import time
 from bs4 import BeautifulSoup
 import requests
@@ -45,6 +47,17 @@ DEFAULT_EXCLUDE_WORDS = [
     "version ksa",
     "version jp",
     "hong kong",
+    "plaque",
+    "coque",
+    "façade",
+    "accessoire",
+    "remplacement",
+    "autocollant",
+    "carcasa",
+    "funda",
+    "faceplate",
+    "decal",
+    "sticker",
 ]
 
 US_EXPORT_MARKERS = [
@@ -66,18 +79,28 @@ VAT_EXCLUDED_MARKERS = (
     "esclusa iva",
     "senza iva",
     "hors tva",
+    "hors taxes",
+    "tva non comprise",
+    "sans tva",
     "prix ht",
     "htva",
     "ohne mwst",
+    "exkl. mwst",
+    "ohne mehrwertsteuer",
     "zzgl. mwst",
     "sin iva",
+    "iva no incluida",
+    "más iva",
     "no incluye iva",
     "excluding vat",
     "vat excluded",
+    "vat not included",
     "excl. vat",
     "import fees deposit",
     "deposito per i costi di importazione",
 )
+
+HT_MARKER_RE = re.compile(r"(?:\bht\b|\bh\.t\.)", re.IGNORECASE)
 
 VAT_INCLUDED_MARKERS = (
     "iva inclusa",
@@ -310,11 +333,11 @@ def has_explicit_vat_excluded(html_or_soup) -> bool:
         if not nodes:
             return False
         low = " ".join(n.get_text(" ", strip=True) for n in nodes).lower()
-        return any(m in low for m in VAT_EXCLUDED_MARKERS)
+        return any(m in low for m in VAT_EXCLUDED_MARKERS) or bool(HT_MARKER_RE.search(low))
     if "<" in str(html_or_soup):
         return has_explicit_vat_excluded(BeautifulSoup(str(html_or_soup), "html.parser"))
     low = str(html_or_soup).lower()
-    return any(m in low for m in VAT_EXCLUDED_MARKERS)
+    return any(m in low for m in VAT_EXCLUDED_MARKERS) or bool(HT_MARKER_RE.search(low))
 
 
 def has_explicit_vat_included(html: str) -> bool:
@@ -423,6 +446,130 @@ def extract_fallback_price(soup: BeautifulSoup, html: str) -> float | None:
             except ValueError:
                 pass
     return None
+
+
+def extract_buying_choices_price(soup: BeautifulSoup) -> float | None:
+    """Estrae il prezzo dal box 'Tutte le opzioni di acquisto' quando la buybox principale è nascosta."""
+    for sel in (
+        "#buybox-see-all-buying-choices .a-price .a-offscreen",
+        "#olpLinkWidget_feature_div .a-price .a-offscreen",
+        "#aod-ingress-link .a-price .a-offscreen",
+        "#exports_desktop_qualifiedBuybox_tlc_feature_div .a-price .a-offscreen",
+    ):
+        for el in soup.select(sel):
+            digits = re.sub(r"[^\d,.]", "", el.get_text())
+            m = re.fullmatch(r"(\d{1,3}(?:[.,]\d{3})*|\d+)[.,](\d{2})", digits)
+            if m:
+                val = float(f"{re.sub(r'[.,]', '', m.group(1))}.{m.group(2)}")
+                if val > 0:
+                    return round(val, 2)
+    return None
+
+
+def parse_keepa_chart_png(png_bytes: bytes, min_val: float = 0.0, max_val: float = 0.0) -> float | None:
+    """Estrae via OCR in RAM il prezzo attuale dal riquadro arancione Amazon di un grafico PNG Keepa."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    try:
+        img = Image.open(io.BytesIO(png_bytes)).convert("RGB")
+    except Exception:
+        return None
+    w, h = img.size
+    if w < 200 or h < 100:
+        return None
+    strip = img.crop((int(w * 0.78), 0, w, h))
+    sw, sh = strip.size
+    px = strip.load()
+    orange_ys = []
+    for y in range(sh):
+        for x in range(sw):
+            r, g, b = px[x, y]
+            if r >= 200 and 100 <= g <= 190 and b <= 90:
+                orange_ys.append(y)
+                break
+    if len(orange_ys) < 6:
+        return None
+    y0 = max(0, min(orange_ys) - 6)
+    y1 = min(sh, max(orange_ys) + 7)
+    badge = strip.crop((0, y0, sw, y1))
+    bw, bh = badge.size
+    mask = Image.new("L", (bw, bh), 255)
+    bpx = badge.load()
+    mpx = mask.load()
+    for y in range(bh):
+        for x in range(bw):
+            r, g, b = bpx[x, y]
+            if r < 110 and g < 110 and b < 110:
+                mpx[x, y] = 0
+    up = mask.resize((bw * 2, bh * 2), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    up.save(buf, format="PNG")
+    try:
+        proc = subprocess.run(
+            [
+                "tesseract",
+                "stdin",
+                "stdout",
+                "--psm",
+                "6",
+                "-c",
+                "tessedit_char_whitelist=0123456789.,€",
+            ],
+            input=buf.getvalue(),
+            capture_output=True,
+            timeout=8,
+        )
+    except Exception:
+        return None
+    if proc.returncode != 0:
+        return None
+    raw_txt = proc.stdout.decode("utf-8", errors="ignore")
+    for tok in re.findall(r"\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?", raw_txt):
+        if "." in tok or "," in tok:
+            digits = re.sub(r"[^\d,.]", "", tok)
+            m = re.fullmatch(r"(\d{1,3}(?:[.,]\d{3})*|\d+)[.,](\d{2})", digits)
+            if not m:
+                continue
+            val = float(f"{re.sub(r'[.,]', '', m.group(1))}.{m.group(2)}")
+        else:
+            val = float(tok)
+        if val <= 0:
+            continue
+        if min_val > 0 and val < min_val:
+            continue
+        if max_val > 0 and val > max_val:
+            continue
+        return round(val, 2)
+    return None
+
+
+def fetch_keepa_chart_ocr(
+    asin: str, store_code: str, min_val: float = 0.0, max_val: float = 0.0
+) -> float | None:
+    """Scarica in RAM il grafico Keepa (range=7, solo Amazon, 800x400) e legge via OCR il prezzo attuale."""
+    try:
+        r = requests.get(
+            "https://graph.keepa.com/pricehistory.png",
+            params={
+                "asin": asin.upper(),
+                "domain": store_code.lower(),
+                "amazon": 1,
+                "new": 0,
+                "used": 0,
+                "range": 7,
+                "width": 800,
+                "height": 400,
+            },
+            headers={"User-Agent": random.choice(USER_AGENTS)},
+            timeout=12,
+        )
+        if r.status_code != 200 or not r.content:
+            return None
+        return parse_keepa_chart_png(r.content, min_val=min_val, max_val=max_val)
+    except Exception:
+        return None
 
 
 def fetch_keepa_prices(asins: list, keepa_id: int) -> dict:

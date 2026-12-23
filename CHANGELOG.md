@@ -1,6 +1,21 @@
 # Changelog
 
-Tutte le modifiche rilevanti al progetto **switch2-osm-monitor** sono documentate in questo file.
+Tutte le modifiche rilevanti al progetto **PriceTracker** (`switch2-osm-monitor`) sono documentate in questo file.
+
+## [2.1.0] - 2026-12-23
+
+### Added
+- **Fallback Keepa Chart OCR in RAM (`src/amazon.py`, `src/monitor.py`):** estrazione via Tesseract OCR in memoria dal grafico PNG Keepa quando il prezzo Amazon non è esposto, senza scrittura di immagini su disco.
+- **Fallback "Tutte le opzioni di acquisto" (`src/amazon.py`):** lettura di riserva dai box `#buybox-see-all-buying-choices` / `#olpLinkWidget_feature_div` quando la buybox principale è nascosta.
+- **Protezione ASIN fissati (`/segui`) e geo-blocco (`src/monitor.py`):** gli ASIN fissati manualmente non vengono mai rimossi automaticamente; le pagine con titolo ma buybox geo-bloccata non incrementano i contatori di eliminazione.
+- **Ri-alert su calo prezzo (`src/monitor.py`):** nuova notifica Telegram se un'offerta già segnalata scende di almeno `5 €`.
+
+### Changed
+- **Filtri accessori e marker IVA multilingua (`src/amazon.py`):** aggiunti `plaque`, `coque`, `carcasa`, `funda`, `faceplate` e varianti `HT` / `hors taxes` / `exkl. mwst`.
+- **Cloudflare Worker (`worker.js`):** isolamento completo dei comandi su Edge (`/start`, `/menu`, `/riepilogo on|off`, blocco comandi sconosciuti), compatibilità con reset pulito di `data/products.json` e normalizzazione timestamp ISO nel cron.
+
+### Fixed
+- **Dashboard web (`docs/index.html`):** corretto `ReferenceError` su `STORES` nella nota IVA (`storesMeta()`), aggiunti badge `Parziale` / `Non aggiornato` e nota dedicata alle stime `keepa_ocr`.
 
 ## [2.0.0] - 2026-12-22
 
