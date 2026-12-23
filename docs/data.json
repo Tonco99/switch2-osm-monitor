@@ -2,7 +2,8 @@
  "processed_updates": [
   332101310,
   332101312,
-  332101314
+  332101314,
+  332101323
  ],
  "updated_at": "2026-12-23 11:34 UTC",
  "read": 22,
@@ -63,7 +64,7 @@
    "history": []
   },
   {
-   "product": "switch",
+   "product": "ps5",
    "store": "DE",
    "flag": "🇩🇪",
    "asin": "B0HHF882NL",
@@ -72,10 +73,10 @@
    "price_status": "unconfirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 19,
-   "target": 470,
+   "vat_rate": 21,
+   "target": 450,
    "variant": "base",
-   "bundle": true,
+   "bundle": false,
    "condition": "unknown",
    "seller_type": "unknown",
    "tags": {
@@ -168,15 +169,46 @@
   },
   {
    "product": "switch",
-   "store": "DE",
-   "flag": "🇩🇪",
-   "asin": "B0HK2C5R1M",
-   "title": "Nintendo Switch 2 + Mario Kart World",
-   "price": null,
-   "price_status": "unconfirmed",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2",
+   "price": 421.44,
+   "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 19,
+   "vat_rate": 21,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.es/dp/B0HCPTNRZJ",
+   "checked_at": "2026-12-23 11:37 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-23 11:37 UTC",
+     "p": 421.44
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HNPC5QQ3",
+   "title": "Nintendo Switch 2 + Nintendo Switch Sport Resort + 3 meses Switch Online",
+   "price": 403.67,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 21,
    "target": 470,
    "variant": "base",
    "bundle": true,
