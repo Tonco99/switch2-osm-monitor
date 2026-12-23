@@ -3,22 +3,35 @@
   "switch_IT_B0HCPTNRZJ": 481.0,
   "switch_IT_B0HKZK1HF5": 540.9,
   "switch_IT_B0HNPC5QQ3": 499.99,
-  "switch_IT_B0HK2C5R1M": 523.99
+  "switch_IT_B0HK2C5R1M": 523.99,
+  "ps5_DE_B0FN7ZG39D": 739.99,
+  "switch_DE_B0HCPTNRZJ": 463.99,
+  "switch_DE_B0HNPC5QQ3": 463.99,
+  "switch_ES_B0HCPTNRZJ": 439.0,
+  "switch_ES_B0HNPC5QQ3": 518.98,
+  "switch_ES_B0HK2C5R1M": 529.99,
+  "switch_ES_B0HGHFXB7T": 518.9,
+  "switch_ES_B0H5RLSHZ4": 509.89
  },
  "alerted": {},
  "missing_counts": {
-  "switch_B0HK2C5R1M": 1
+  "switch_B0HK2C5R1M": 2
  },
- "last_update_id": 332101326,
+ "last_update_id": 332101332,
  "force": false,
- "store_rot": 1,
- "prod_rot": 1,
+ "store_rot": 2,
+ "prod_rot": 0,
  "query_idx": {
   "switch_IT": 0,
-  "ps5_IT": 1,
-  "switch_FR": 0
+  "ps5_IT": 2,
+  "switch_FR": 0,
+  "ps5_FR": 1,
+  "ps5_DE": 1,
+  "switch_DE": 0,
+  "ps5_ES": 1,
+  "switch_ES": 0
  },
  "asin_meta": {},
- "last_scan": 1798043955.550258,
+ "last_scan": 1798044363.049988,
  "discover": null
 }
