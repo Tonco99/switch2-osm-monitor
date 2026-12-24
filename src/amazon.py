@@ -381,6 +381,10 @@ def detect_condition(soup: BeautifulSoup, title: str) -> str:
     """Ritorna 'new', 'used' o 'unknown' ispezionando titolo, venditore e buybox."""
     if USED_TITLE_RE.search(title):
         return "used"
+    if soup.select_one("#usedOnlyBuybox"):
+        return "used"
+    for el in soup.select("#usedOnlyBuybox, #usedBuySection, #usedAccordionRow"):
+        el.decompose()
     seller_buybox_nodes = soup.select(
         "#merchant-info, #tabular-buybox, #merchantInfoFeature_feature_div, "
         "#sellerProfileTriggerId, [offer-display-feature-name='desktop-merchant-info'], "

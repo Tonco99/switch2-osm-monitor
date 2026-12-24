@@ -674,8 +674,13 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
       return { ok: false, reply: "Uso: <code>/segui ID ASIN</code> (codice di 10 caratteri)" };
     }
     const asin = args[1].toUpperCase();
+    const current = p.asins || [];
+    if (!current.includes(asin) && current.length >= maxAsins) {
+      return { ok: false, reply: `Limite di ${maxAsins} ASIN raggiunto: usa prima /ignora` };
+    }
     p.ignored_asins = (p.ignored_asins || []).filter((a) => a !== asin);
-    p.asins = [...new Set([...(p.asins || []), asin])].slice(-maxAsins);
+    p.asins = [...new Set([...current, asin])];
+    p.pinned_asins = [...new Set([...(p.pinned_asins || []), asin])];
     return { ok: true, reply: `✅ ASIN <code>${asin}</code> seguito su <b>${escHtml(p.id)}</b>` };
   }
   if (cmd === "/ignora") {
@@ -684,6 +689,7 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     }
     const asin = args[1].toUpperCase();
     p.asins = (p.asins || []).filter((a) => a !== asin);
+    p.pinned_asins = (p.pinned_asins || []).filter((a) => a !== asin);
     p.ignored_asins = [...new Set([...(p.ignored_asins || []), asin])];
     return { ok: true, pid: p.id, asin, reply: `🚫 ASIN <code>${asin}</code> ignorato su <b>${escHtml(p.id)}</b>` };
   }

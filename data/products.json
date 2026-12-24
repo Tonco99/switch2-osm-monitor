@@ -106,9 +106,6 @@
     "lite",
     "oled",
     "pro controller",
-    "joy-con",
-    "joycon",
-    "super mario",
     "custodia",
     "pellicola",
     "grip",
@@ -206,7 +203,6 @@
     "controller per",
     "headset",
     "cuffie",
-    "gioco",
     "videogiochi",
     "game",
     "jeu",
@@ -231,7 +227,6 @@
     "nintendo",
     "switch 2",
     "dualsense",
-    "controller",
     "mando",
     "manette",
     "codice",
@@ -239,7 +234,8 @@
     "pulse",
     "ricarica",
     "telecomando",
-    "station de recharge"
+    "station de recharge",
+    "dualsense wireless controller"
    ],
    "stores": [
     "IT",

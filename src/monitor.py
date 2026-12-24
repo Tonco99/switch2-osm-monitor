@@ -1,5 +1,6 @@
 import html as html_lib
 import json
+import math
 import os
 import random
 import re
@@ -572,7 +573,7 @@ def command(text: str, cfg: dict, state: dict, data: dict):
         except (IndexError, ValueError):
             return "Uso: <code>/aggiungi Nome | soglia | soglia bundle</code>"
         words = re.findall(r"\w+", name.lower())[:8]
-        if not words or solo <= 0 or bundle <= 0:
+        if not words or not (math.isfinite(solo) and math.isfinite(bundle)) or solo <= 0 or bundle <= 0:
             return "Nome o soglia non validi"
         pid = _slugify_id(name, {p["id"] for p in products})
         products.append(
@@ -618,7 +619,7 @@ def command(text: str, cfg: dict, state: dict, data: dict):
         else:
             try:
                 mval = float(val)
-                if mval < 0:
+                if not math.isfinite(mval) or mval < 0:
                     return "Valore minimo non valido"
                 p["min"] = mval
                 p["min_manual"] = True
@@ -659,14 +660,14 @@ def command(text: str, cfg: dict, state: dict, data: dict):
         asin = args[1].upper()
         p["ignored_asins"] = [a for a in p.get("ignored_asins", []) if a != asin]
         p["asins"] = list(dict.fromkeys(p.get("asins", []) + [asin]))[-max_asins:]
-        meta = state.setdefault("asin_meta", {}).setdefault(f"{p['id']}_{asin}", {})
-        meta["pinned"] = True
+        p["pinned_asins"] = list(dict.fromkeys((p.get("pinned_asins") or []) + [asin]))
         return f"✅ ASIN <code>{asin}</code> seguito su <b>{html_lib.escape(p['id'])}</b>"
     if cmd == "/ignora":
         if len(args) < 2 or not re.fullmatch(r"[A-Z0-9]{10}", args[1].upper()):
             return "Uso: <code>/ignora ID ASIN</code>"
         asin = args[1].upper()
         p["asins"] = [a for a in p.get("asins", []) if a != asin]
+        p["pinned_asins"] = [a for a in (p.get("pinned_asins") or []) if a != asin]
         ign = p.setdefault("ignored_asins", [])
         if asin not in ign:
             ign.append(asin)
@@ -737,7 +738,7 @@ def command(text: str, cfg: dict, state: dict, data: dict):
             variant = re.sub(r"[^a-z0-9_-]", "", non_nums[0].lower())[:20] or "base"
         solo = nums[0]
         bundle = nums[1] if len(nums) > 1 else solo
-        if solo <= 0 or bundle <= 0:
+        if not (math.isfinite(solo) and math.isfinite(bundle)) or solo <= 0 or bundle <= 0:
             return "Soglie non valide"
         p.setdefault("soglie", {})[variant] = [solo, bundle]
         _recalc_min(p)
@@ -829,7 +830,7 @@ def title_ok(title: str, p: dict, default_excludes: list[str] | None = None) -> 
     inc_joined = " ".join(p["include"]).lower()
     base_excl = default_excludes if default_excludes is not None else c.DEFAULT_EXCLUDE_WORDS
     auto_exclude = [w for w in base_excl if w not in inc_joined]
-    return not any(w in t for w in (p.get("exclude", []) + auto_exclude))
+    return not any(_kw_in_text(w.lower(), t) for w in (p.get("exclude", []) + auto_exclude))
 
 
 def parse_price_text(text: str) -> float | None:
@@ -1007,7 +1008,8 @@ def check(
     if not t:
         return None
     title = t.get_text(strip=True)
-    if not title_ok(title, p, default_excludes):
+    pinned = asin in set(p.get("pinned_asins") or [])
+    if not pinned and not title_ok(title, p, default_excludes):
         return False
     details = c.extract_product_details(soup)
     condition = c.detect_condition(soup, title)
@@ -1018,7 +1020,10 @@ def check(
     vat_excluded = price_status == "estimated"
 
     if price is not None and price < p.get("min", 0):
-        return False
+        if not pinned:
+            return False
+        price = None
+        price_status = "unconfirmed"
 
     tags, rules_ok = evaluate_rules(p, details, asin)
     variant, bundle, target = match_variant_and_bundle(p, title, bundle_keywords)
@@ -1116,7 +1121,8 @@ def _normalize_stale_item(
     if p is not None:
         if p.get("paused") or clean.get("asin") in set(p.get("ignored_asins") or []):
             return None
-        if not title_ok(clean.get("title", ""), p, default_excludes):
+        pinned = clean.get("asin") in set(p.get("pinned_asins") or [])
+        if not pinned and not title_ok(clean.get("title", ""), p, default_excludes):
             return None
         old_tags = dict(clean.get("tags") or {})
         eval_tags, _ = evaluate_rules(p, clean.get("title", ""), clean.get("asin", ""))
@@ -1163,7 +1169,9 @@ def _merge_discovered_asins(
     for p in latest_cfg["products"]:
         pid = p.get("id")
         ignored = set(p.get("ignored_asins") or [])
-        cur_asins = [a for a in p.get("asins", []) if a not in ignored and a not in removed_by_pid.get(pid, set())]
+        pinned = set(p.get("pinned_asins") or [])
+        removed = removed_by_pid.get(pid, set()) - pinned
+        cur_asins = [a for a in p.get("asins", []) if a not in ignored and a not in removed]
         for asin in discovered_by_pid.get(pid, []):
             if asin not in ignored and asin not in cur_asins and len(cur_asins) < max_asins:
                 cur_asins.append(asin)
@@ -1206,6 +1214,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
     discovered_by_pid: dict[str, list[str]] = {}
     removed_by_pid: dict[str, set[str]] = {}
     not_found_counts: dict[tuple[str, str], int] = {}
+    rejected: dict[tuple[str, str], int] = {}
 
     # Ruota l'ordine degli store e dei prodotti attivi ad ogni esecuzione per equità e anti-pattern
     store_codes = list(stores_map.keys())
@@ -1312,7 +1321,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
                         continue
                     if res is False:
                         if asin in saved_asins:
-                            removed_by_pid.setdefault(p["id"], set()).add(asin)
+                            rejected[(p["id"], asin)] = rejected.get((p["id"], asin), 0) + 1
                         time.sleep(random.uniform(2, 4))
                         continue
 
@@ -1347,6 +1356,8 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             store_status[store] = "blocked"
         elif store_trip_no_buybox:
             store_status[store] = "partial" if store_priced > 0 else "skipped"
+        elif store_priced == 0 and read == 0:
+            store_status[store] = "skipped"
         else:
             store_status[store] = "partial" if store_blocks == 1 else "ok"
         keepa = c.fetch_keepa_prices([x["asin"] for x in items if x["store"] == store], keepa_id)
@@ -1376,12 +1387,17 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
                 x["price_status"] = "estimated"
                 x["price_source"] = "keepa_ocr"
 
-    asin_meta = state.setdefault("asin_meta", {})
+    for (pid, asin), n in rejected.items():
+        p_obj = prod_by_id.get(pid)
+        if p_obj and n >= len(p_obj.get("stores") or []):
+            removed_by_pid.setdefault(pid, set()).add(asin)
+
     for p in active:
         pid = p["id"]
         checked_stores = [s for s in p.get("stores", []) if store_status.get(s) == "ok"]
+        pinned = set(p.get("pinned_asins") or [])
         for asin in list(p.get("asins", [])):
-            if asin_meta.get(f"{pid}_{asin}", {}).get("pinned"):
+            if asin in pinned:
                 continue
             if len(checked_stores) >= 2 and not_found_counts.get((pid, asin), 0) >= len(checked_stores):
                 removed_by_pid.setdefault(pid, set()).add(asin)
@@ -1390,7 +1406,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         if not live_items:
             continue
         for asin in list(p.get("asins", [])):
-            if asin_meta.get(f"{pid}_{asin}", {}).get("pinned"):
+            if asin in pinned:
                 continue
             asin_checks = [x for x in live_items if x["asin"] == asin]
             if not asin_checks:

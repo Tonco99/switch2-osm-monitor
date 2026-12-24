@@ -910,12 +910,12 @@
     }
 
     function initTheme() {
-      const saved = localStorage.getItem('theme-mode') || 'auto';
+      let saved = 'auto'; try { saved = localStorage.getItem('theme-mode') || 'auto'; } catch (_) {}
       applyTheme(saved);
       $('theme-toggle').onclick = () => {
-        const cur = localStorage.getItem('theme-mode') || 'auto';
+        let cur = 'auto'; try { cur = localStorage.getItem('theme-mode') || 'auto'; } catch (_) {}
         const next = THEME_MODES[(THEME_MODES.indexOf(cur) + 1) % THEME_MODES.length];
-        localStorage.setItem('theme-mode', next);
+        try { localStorage.setItem('theme-mode', next); } catch (_) {}
         applyTheme(next);
       };
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
@@ -926,7 +926,7 @@
     function saveGlobalFilters() {
       const state = { product: selectedProduct };
       GLOBAL_FILTER_IDS.forEach(id => { state[id] = $(id).value; });
-      localStorage.setItem('ui-global-filters-v2', JSON.stringify(state));
+      try { localStorage.setItem('ui-global-filters-v2', JSON.stringify(state)); } catch (_) {}
     }
 
     function restoreGlobalFilters() {

@@ -438,5 +438,28 @@ class MonitorTest(unittest.TestCase):
             self.assertTrue(any(x["product"] == "ps5" and x["asin"] == "B000000021" and x["stale"] for x in data["items"]))
 
 
+    def test_pinned_asin_survives_invalid_title_and_nan_threshold_rejected(self):
+        p = copy.deepcopy(PRODUCT)
+        p["pinned_asins"] = ["B0PINNED01"]
+        p["asins"] = ["B0PINNED01"]
+        res = self._run_check(title="Custodia per Nintendo Switch 2", prod=p, asin="B0PINNED01")
+        self.assertIsInstance(res, dict)
+        self.assertEqual(res["asin"], "B0PINNED01")
+
+        cfg = {"products": [copy.deepcopy(PS5_PRODUCT)]}
+        bad = m.command("/soglia ps5 nan", cfg, {}, {})
+        self.assertIn("non valide", bad)
+
+        used_only_html = PAGE.format(
+            title="PlayStation 5",
+            geo="<div id=glow-ingress-block>Italia</div>",
+            price='<span class="a-price"><span class=a-offscreen>499,00 ?</span></span>',
+            details="",
+            seller="",
+            buybox="<div id=usedOnlyBuybox></div>",
+        )
+        self.assertEqual(m.c.detect_condition(m.BeautifulSoup(used_only_html, "html.parser"), "PlayStation 5"), "used")
+
+
 if __name__ == "__main__":
     unittest.main()
