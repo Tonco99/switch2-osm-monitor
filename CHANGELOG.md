@@ -2,6 +2,27 @@
 
 Tutte le modifiche rilevanti al progetto **PriceTracker** (`switch2-osm-monitor`) sono documentate in questo file.
 
+## [Unreleased] - 2026-12-24
+
+### Added
+- Nuovo workflow CI `.github/workflows/tests.yml` (esclusi `data/**` e `docs/data.json`) per eseguire la suite di test su push.
+- Aggiunto file `LICENSE` (MIT).
+- Aggiunto il test di regressione `test_pinned_asin_survives_invalid_title_and_nan_threshold_rejected` in `tests/test_monitor.py`.
+
+### Changed
+- `data/products.json`: rimosse esclusioni generiche (`joy-con`, `joycon`, `super mario` su `switch`; `gioco`, `controller` su `ps5`) e aggiunta `dualsense wireless controller`.
+- `src/monitor.py`: match a parola intera in `title_ok`, validazione `math.isfinite`, stato `skipped` su store senza letture, conteggio scarti multi-store (`rejected`) e deduplica `update_id` senza scarto per ordine.
+- `worker.js` e `src/monitor.py`: supporto `pinned_asins` in `/segui` e `/ignora` e controllo limite ASIN in `/segui`.
+- `.github/workflows/monitor.yml`: sostituito `git pull --rebase -X ours` con abort e exit esplicito su conflitto.
+- `docs/index.html`: `try/catch` sugli accessi `localStorage` per tema e filtri.
+
+### Fixed
+- `src/amazon.py`: gestione `#usedOnlyBuybox` e pulizia sezioni usato prima dell'analisi del buybox.
+- Protezione ASIN fissati da rimozioni improprie in `check()`, `_normalize_stale_item()` e `_merge_discovered_asins()`.
+
+### Notes
+- `node --check worker.js` non eseguito in locale; deploy Worker, separazione proprietari JSON e refactoring modulare ancora aperti.
+
 ## [2.1.0] - 2026-12-23
 
 ### Added
