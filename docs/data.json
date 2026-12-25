@@ -9,14 +9,14 @@
   332101357,
   332101366
  ],
- "updated_at": "2026-12-25 07:17 UTC",
- "read": 0,
- "pages": 5,
+ "updated_at": "2026-12-25 08:34 UTC",
+ "read": 23,
+ "pages": 29,
  "store_status": {
-  "ES": "blocked",
   "IT": "skipped",
-  "FR": "skipped",
-  "DE": "skipped"
+  "FR": "partial",
+  "DE": "skipped",
+  "ES": "ok"
  },
  "stores": {
   "IT": {
@@ -43,89 +43,15 @@
  "items": [
   {
    "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0HCPTNRZJ",
-   "title": "Nintendo Switch 2",
-   "price": 430.22,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 21,
-   "target": 450,
-   "variant": "base",
-   "bundle": false,
-   "condition": "used",
-   "seller_type": "unknown",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.es/dp/B0HCPTNRZJ",
-   "checked_at": "2026-12-25 06:03 UTC",
-   "stale": true,
-   "history": [
-    {
-     "t": "2026-12-23 20:34 UTC",
-     "p": 421.44
-    },
-    {
-     "t": "2026-12-25 06:03 UTC",
-     "p": 430.22
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0HNPC5QQ3",
-   "title": "Nintendo Switch 2 + Nintendo Switch Sport Resort + 3 meses Switch Online",
-   "price": 455.9,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 21,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "used",
-   "seller_type": "unknown",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.es/dp/B0HNPC5QQ3",
-   "checked_at": "2026-12-25 06:04 UTC",
-   "stale": true,
-   "history": [
-    {
-     "t": "2026-12-23 20:34 UTC",
-     "p": 403.67
-    },
-    {
-     "t": "2026-12-24 06:19 UTC",
-     "p": 465.4
-    },
-    {
-     "t": "2026-12-25 06:04 UTC",
-     "p": 455.9
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
+   "store": "IT",
+   "flag": "🇮🇹",
    "asin": "B0HK2C5R1M",
-   "title": "Nintendo Switch 2 + Mario Kart World + 3M NSO",
-   "price": 549.0,
+   "title": "Nintendo Switch 2 + Mario Kart World",
+   "price": 547.0,
    "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 21,
+   "vat_rate": 22,
    "target": 470,
    "variant": "base",
    "bundle": true,
@@ -136,13 +62,21 @@
    },
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.es/dp/B0HK2C5R1M",
-   "checked_at": "2026-12-25 06:04 UTC",
+   "url": "https://www.amazon.it/dp/B0HK2C5R1M",
+   "checked_at": "2026-12-25 03:32 UTC",
    "stale": true,
    "history": [
     {
-     "t": "2026-12-25 06:04 UTC",
-     "p": 549.0
+     "t": "2026-12-24 03:46 UTC",
+     "p": 539.0
+    },
+    {
+     "t": "2026-12-24 15:02 UTC",
+     "p": 523.0
+    },
+    {
+     "t": "2026-12-24 17:31 UTC",
+     "p": 547.0
     }
    ]
   },
@@ -214,42 +148,55 @@
   },
   {
    "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0HK2C5R1M",
-   "title": "Nintendo Switch 2 + Mario Kart World",
-   "price": 547.0,
-   "price_status": "confirmed",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0HKWTWSKL",
+   "title": "Nintendo Switch 2 Console + Légendes Pokémon : Z-A Switch 2 Edition",
+   "price": 483.49,
+   "price_status": "unconfirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 22,
+   "vat_rate": 20,
    "target": 470,
    "variant": "base",
    "bundle": true,
    "condition": "new",
-   "seller_type": "fba",
+   "seller_type": "amazon",
    "tags": {
-    "batteria": "probabile"
+    "batteria": "n.d."
    },
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.it/dp/B0HK2C5R1M",
-   "checked_at": "2026-12-25 03:32 UTC",
-   "stale": true,
-   "history": [
-    {
-     "t": "2026-12-24 03:46 UTC",
-     "p": 539.0
-    },
-    {
-     "t": "2026-12-24 15:02 UTC",
-     "p": 523.0
-    },
-    {
-     "t": "2026-12-24 17:31 UTC",
-     "p": 547.0
-    }
-   ]
+   "url": "https://www.amazon.fr/dp/B0HKWTWSKL",
+   "checked_at": "2026-12-25 08:31 UTC",
+   "stale": false,
+   "history": []
+  },
+  {
+   "product": "switch",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0HKWS36BD",
+   "title": "Nintendo Switch 2 Console + Tomodachi Life : Une vie de rêve",
+   "price": 476.16,
+   "price_status": "unconfirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "n.d."
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0HKWS36BD",
+   "checked_at": "2026-12-25 08:32 UTC",
+   "stale": false,
+   "history": []
   },
   {
    "product": "switch",
@@ -257,24 +204,24 @@
    "flag": "🇫🇷",
    "asin": "B0HCPTNRZJ",
    "title": "Nintendo Console Switch 2 (batterie remplaçable par l'utilisateur)",
-   "price": 423.36,
-   "price_status": "confirmed",
+   "price": 360.0,
+   "price_status": "unconfirmed",
    "net_price": null,
    "vat_excluded": false,
    "vat_rate": 20,
    "target": 450,
    "variant": "base",
    "bundle": false,
-   "condition": "used",
-   "seller_type": "unknown",
+   "condition": "new",
+   "seller_type": "amazon",
    "tags": {
     "batteria": "ok"
    },
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.fr/dp/B0HCPTNRZJ",
-   "checked_at": "2026-12-25 03:34 UTC",
-   "stale": true,
+   "checked_at": "2026-12-25 08:32 UTC",
+   "stale": false,
    "history": [
     {
      "t": "2026-12-23 18:13 UTC",
@@ -300,24 +247,24 @@
    "flag": "🇫🇷",
    "asin": "B0HNPC5QQ3",
    "title": "Nintendo Switch 2 Console + le jeu Switch Sports Resort (batterie remplaçable par l'utilisateur)",
-   "price": 455.9,
-   "price_status": "confirmed",
+   "price": 399.99,
+   "price_status": "unconfirmed",
    "net_price": null,
    "vat_excluded": false,
    "vat_rate": 20,
    "target": 470,
    "variant": "base",
    "bundle": true,
-   "condition": "used",
-   "seller_type": "unknown",
+   "condition": "new",
+   "seller_type": "amazon",
    "tags": {
     "batteria": "ok"
    },
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.fr/dp/B0HNPC5QQ3",
-   "checked_at": "2026-12-25 03:34 UTC",
-   "stale": true,
+   "checked_at": "2026-12-25 08:32 UTC",
+   "stale": false,
    "history": [
     {
      "t": "2026-12-23 18:13 UTC",
@@ -335,61 +282,31 @@
    "flag": "🇫🇷",
    "asin": "B0HK2C5R1M",
    "title": "Nintendo Pack console Switch 2 + le jeu Mario Kart World",
-   "price": 549.0,
-   "price_status": "confirmed",
+   "price": 489.99,
+   "price_status": "estimated",
    "net_price": null,
    "vat_excluded": false,
    "vat_rate": 20,
    "target": 470,
    "variant": "base",
    "bundle": true,
-   "condition": "new",
-   "seller_type": "fba",
+   "condition": "unknown",
+   "seller_type": "unknown",
    "tags": {
     "batteria": "probabile"
    },
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.fr/dp/B0HK2C5R1M",
-   "checked_at": "2026-12-25 03:34 UTC",
-   "stale": true,
+   "checked_at": "2026-12-25 08:32 UTC",
+   "stale": false,
    "history": [
     {
      "t": "2026-12-23 18:14 UTC",
      "p": 549.0
     }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "DE",
-   "flag": "🇩🇪",
-   "asin": "B0HCPTNRZJ",
-   "title": "Nintendo Switch 2 (2026)",
-   "price": 469.0,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 19,
-   "target": 450,
-   "variant": "base",
-   "bundle": false,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.de/dp/B0HCPTNRZJ",
-   "checked_at": "2026-12-25 06:01 UTC",
-   "stale": true,
-   "history": [
-    {
-     "t": "2026-12-23 18:09 UTC",
-     "p": 469.0
-    }
-   ]
+   ],
+   "price_source": "keepa_ocr"
   },
   {
    "product": "switch",
@@ -452,6 +369,169 @@
      "p": 548.0
     }
    ]
+  },
+  {
+   "product": "switch",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2 (2026)",
+   "price": 469.0,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B0HCPTNRZJ",
+   "checked_at": "2026-12-25 06:01 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 18:09 UTC",
+     "p": 469.0
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0H5RLSHZ4",
+   "title": "Nintendo Switch 2 HW + Pokopia (para descargar) Switch 2",
+   "price": 509.89,
+   "price_status": "estimated",
+   "net_price": 421.4,
+   "vat_excluded": true,
+   "vat_rate": 21,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "n.d."
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.es/dp/B0H5RLSHZ4",
+   "checked_at": "2026-12-25 08:33 UTC",
+   "stale": false,
+   "history": []
+  },
+  {
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2",
+   "price": 469.0,
+   "price_status": "estimated",
+   "net_price": 387.6,
+   "vat_excluded": true,
+   "vat_rate": 21,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.es/dp/B0HCPTNRZJ",
+   "checked_at": "2026-12-25 08:33 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-23 20:34 UTC",
+     "p": 421.44
+    },
+    {
+     "t": "2026-12-25 06:03 UTC",
+     "p": 430.22
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HNPC5QQ3",
+   "title": "Nintendo Switch 2 + Nintendo Switch Sport Resort + 3 meses Switch Online",
+   "price": 518.98,
+   "price_status": "estimated",
+   "net_price": 428.91,
+   "vat_excluded": true,
+   "vat_rate": 21,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.es/dp/B0HNPC5QQ3",
+   "checked_at": "2026-12-25 08:33 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-23 20:34 UTC",
+     "p": 403.67
+    },
+    {
+     "t": "2026-12-24 06:19 UTC",
+     "p": 465.4
+    },
+    {
+     "t": "2026-12-25 06:04 UTC",
+     "p": 455.9
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HK2C5R1M",
+   "title": "Nintendo Switch 2 + Mario Kart World + 3M NSO",
+   "price": 529.99,
+   "price_status": "estimated",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 21,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.es/dp/B0HK2C5R1M",
+   "checked_at": "2026-12-25 08:34 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-25 06:04 UTC",
+     "p": 549.0
+    }
+   ],
+   "price_source": "keepa_ocr"
   }
  ],
  "products": [
