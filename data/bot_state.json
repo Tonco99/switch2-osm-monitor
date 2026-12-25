@@ -47,8 +47,8 @@
  },
  "last_update_id": 332101366,
  "force": false,
- "store_rot": 0,
- "prod_rot": 0,
+ "store_rot": 1,
+ "prod_rot": 1,
  "query_idx": {
   "switch_IT": 0,
   "ps5_IT": 0,
@@ -60,6 +60,6 @@
   "switch_ES": 0
  },
  "asin_meta": {},
- "last_scan": 1798219113.793205,
+ "last_scan": 1798223567.686697,
  "discover": null
 }
