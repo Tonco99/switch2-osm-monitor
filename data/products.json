@@ -256,7 +256,6 @@
    },
    "regole": {},
    "asins": [
-    "B0BD5NZ6C6",
     "B0CLTBHXWQ",
     "B0BN48Z569",
     "B0B5DM6254",
@@ -267,7 +266,8 @@
    ],
    "ignored_asins": [
     "B0BSLTXBPP",
-    "B0CMXL75GH"
+    "B0CMXL75GH",
+    "B0BD5NZ6C6"
    ],
    "filters": {
     "condizione": "nuovo"
