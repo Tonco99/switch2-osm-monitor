@@ -4,8 +4,7 @@
   "max_asins": 16,
   "max_pages_per_run": 32,
   "dead_scan_limit": 15,
-  "summary": true,
-  "pending_scan": true
+  "summary": true
  },
  "stores": {
   "IT": {
@@ -268,7 +267,9 @@
     "B0BN48Z569",
     "B0B5DM6254",
     "B09ZYB72VP",
-    "B0CQPMYTVM"
+    "B0CQPMYTVM",
+    "B0DM8SFRJV",
+    "B08H93ZRK9"
    ],
    "ignored_asins": [
     "B0BSLTXBPP"
