@@ -277,9 +277,9 @@
    "id": "ricevitore-tivusat-humax",
    "name": "Ricevitore Tivusat Humax",
    "include": [
-    "ricevitore",
-    "tivusat",
-    "humax"
+    "ricevitore|decoder",
+    "humax",
+    "tivusat|tivùsat"
    ],
    "exclude": [],
    "stores": [
