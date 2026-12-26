@@ -27,7 +27,6 @@ jobs:
       - name: Install Tesseract OCR
         run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
 
-
       - name: Esegui monitor
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -45,6 +44,13 @@ jobs:
           git add data/ docs/
           if ! git diff --cached --quiet; then
             git commit -m "Aggiorna monitor prezzi"
-            git pull --rebase origin main || { git rebase --abort; echo "::error::Conflitto sui dati"; exit 1; }
-            git push
+            for i in 1 2 3; do
+              git pull --rebase origin main || { git rebase --abort; echo "::error::Conflitto sui dati"; exit 1; }
+              if git push; then
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "::error::Push fallito dopo 3 tentativi"
+            exit 1
           fi

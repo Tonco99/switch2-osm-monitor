@@ -156,37 +156,6 @@ async function mutateProductsWithRetry(env, mutatorFn, commitMsg, maxRetries = 3
   return { ...res, cfg: res.obj };
 }
 
-async function syncDashboardOnEdge(env, cmd, pid, asin = null) {
-  if (cmd !== "/ignora" && cmd !== "/rimuovi") return;
-  try {
-    await mutateJsonWithRetry(
-      env,
-      "docs/data.json",
-      (doc) => {
-        let changed = false;
-        if (Array.isArray(doc.items)) {
-          const before = doc.items.length;
-          doc.items = doc.items.filter((x) => {
-            if (cmd === "/rimuovi") return x.product !== pid;
-            return !(x.product === pid && String(x.asin || "").toUpperCase() === asin);
-          });
-          if (doc.items.length !== before) changed = true;
-        }
-        if (cmd === "/rimuovi" && Array.isArray(doc.products)) {
-          const beforeP = doc.products.length;
-          doc.products = doc.products.filter((p) => p.id !== pid);
-          if (doc.products.length !== beforeP) changed = true;
-        }
-        return { ok: changed };
-      },
-      `Sync dashboard (${cmd} ${pid})`,
-      null
-    );
-  } catch (err) {
-    console.warn("Sync docs/data.json ignorata:", err?.message || err);
-  }
-}
-
 async function ghDispatch(env, payload) {
   const res = await fetch(
     `https://api.github.com/repos/${env.GITHUB_REPO}/dispatches`,
@@ -249,7 +218,7 @@ function splitHtmlBlocks(text, maxLen = 3800) {
   const chunks = [];
   let cur = "";
   for (const block of blocks) {
-    const candidate = cur ? `${cur}\n\n${block}` : block;
+    const candidate = cur ? `${cur}\n\n{block}` : block;
     if (candidate.length <= maxLen) {
       cur = candidate;
     } else {
@@ -384,7 +353,7 @@ function formatHelpHtml() {
     "• <code>/filtro ID verificati on|off</code>\n" +
     "• <code>/regola ID nome +kw1,kw2 | -kw3 | on|tag|off|del | trust|notrust</code>\n" +
     "• <code>/includi ID kw1,kw2</code> · <code>/escludi ID kw1,kw2</code>\n" +
-    "• <code>/negozi ID IT,FR,DE,ES</code> · <code>/min ID valore|auto</code>\n" +
+    "• <code>/negozi ID IT,FR,DE,ES</code> · <code>/min ID valore</code>\n" +
     "• <code>/pausa ID</code> · <code>/riprendi ID</code> · <code>/riepilogo on|off</code></blockquote>"
   );
 }
@@ -486,7 +455,7 @@ function formatProductDetail(p, maxAsins, storesMap) {
 
 function formatCatalogMessage(cfg) {
   const products = cfg?.products || [];
-  const maxAsins = cfg?.settings?.max_asins || 8;
+  const maxAsins = cfg?.settings?.max_asins || 16;
   if (!products.length) {
     return "Nessun prodotto configurato. Usa <code>/aggiungi Nome | soglia</code>.";
   }
@@ -553,9 +522,24 @@ function slugifyId(name, existingIds) {
 
 function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
   const products = (cfg.products = cfg.products || []);
+  cfg.settings = cfg.settings || {};
   const maxProducts = Number(cfg.settings?.max_products ?? 0);
-  const maxAsins = Number(cfg.settings?.max_asins ?? 8);
+  const maxAsins = Number(cfg.settings?.max_asins ?? 16);
   const storesMap = cfg.stores || { IT: {}, FR: {}, DE: {}, ES: {} };
+
+  if (cmd === "/riepilogo") {
+    const val = (args[0] || "").toLowerCase();
+    if (!["on", "off"].includes(val)) {
+      return { ok: false, reply: "Uso: <code>/riepilogo on|off</code>" };
+    }
+    cfg.settings.summary = val === "on";
+    return { ok: true, summary: cfg.settings.summary, reply: `Riepilogo automatico: <b>${val}</b>` };
+  }
+
+  if (cmd === "/scansiona") {
+    cfg.settings.pending_scan = true;
+    return { ok: true, reply: "⏳ Scansione Amazon avviata su GitHub Actions..." };
+  }
 
   if (cmd === "/aggiungi") {
     if (maxProducts > 0 && products.length >= maxProducts) {
@@ -570,6 +554,7 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
       return { ok: false, reply: "Uso: <code>/aggiungi Nome | soglia | soglia bundle</code>" };
     }
     const pid = slugifyId(name, new Set(products.map((x) => x.id)));
+    const minFloor = Math.min(solo, bundle) >= 200 ? 150 : Math.round((Math.min(solo, bundle) / 2) * 100) / 100;
     products.push({
       id: pid,
       name: name.slice(0, 80),
@@ -578,12 +563,13 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
       stores: Object.keys(storesMap),
       filters: { condizione: "nuovo" },
       soglie: { base: [solo, bundle] },
-      min: Math.round((Math.min(solo, bundle) / 2) * 100) / 100,
-      min_manual: false,
+      min: minFloor,
+      min_manual: true,
       regole: {},
       asins: [],
       ignored_asins: [],
     });
+    cfg.settings.pending_discover = pid;
     return {
       ok: true,
       dispatchDiscover: pid,
@@ -594,6 +580,15 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
   const p = products.find((item) => args[0] && item.id === args[0].toLowerCase());
   if (!p) {
     return { ok: false, reply: "ID prodotto non trovato. Usa <code>/lista</code> per vedere gli ID attivi." };
+  }
+
+  if (cmd === "/scopri") {
+    cfg.settings.pending_discover = p.id;
+    return {
+      ok: true,
+      pid: p.id,
+      reply: `⏳ Ricerca nuovi ASIN avviata per <b>${escHtml(p.id)}</b>...`,
+    };
   }
 
   if (cmd === "/rimuovi") {
@@ -610,17 +605,11 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     };
   }
   if (cmd === "/min") {
-    if (args.length < 2) return { ok: false, reply: "Uso: <code>/min ID valore|auto</code>" };
-    if (args[1].toLowerCase() === "auto") {
-      p.min_manual = false;
-      const vals = Object.values(p.soglie || {}).flat();
-      if (vals.length) p.min = Math.round((Math.min(...vals) / 2) * 100) / 100;
-    } else {
-      const val = Number(args[1]);
-      if (!Number.isFinite(val) || val < 0) return { ok: false, reply: "Valore minimo non valido" };
-      p.min = val;
-      p.min_manual = true;
-    }
+    if (args.length < 2) return { ok: false, reply: "Uso: <code>/min ID valore</code>" };
+    const val = Number(args[1]);
+    if (!Number.isFinite(val) || val < 0) return { ok: false, reply: "Valore minimo non valido" };
+    p.min = val;
+    p.min_manual = true;
     return { ok: true, reply: `✅ Soglia minima <b>${escHtml(p.id)}</b>: <code>${p.min} €</code>` };
   }
   if (cmd === "/includi") {
@@ -747,10 +736,6 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
         return { ok: false, reply: "Variante non eliminabile o inesistente" };
       }
       delete p.soglie[vdel];
-      if (!p.min_manual) {
-        const vals = Object.values(p.soglie || {}).flat();
-        if (vals.length) p.min = Math.round((Math.min(...vals) / 2) * 100) / 100;
-      }
       return { ok: true, reply: `🗑️ Variante <b>${escHtml(vdel)}</b> rimossa da <b>${escHtml(p.id)}</b>` };
     }
     let variant = "base";
@@ -774,10 +759,6 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     const bundle = nums[1] ?? solo;
     p.soglie = p.soglie || {};
     p.soglie[variant] = [solo, bundle];
-    if (!p.min_manual) {
-      const vals = Object.values(p.soglie).flat();
-      if (vals.length) p.min = Math.round((Math.min(...vals) / 2) * 100) / 100;
-    }
     return {
       ok: true,
       reply: `✅ Soglia <b>${escHtml(p.id)}</b> [${escHtml(variant)}]: <code>${solo} / ${bundle} €</code>`,
@@ -786,9 +767,9 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
   return { ok: false, reply: null };
 }
 
-function buildStatusView(env, cfg, data, botState, runnerLine) {
+function buildStatusView(env, cfg, data, runnerLine) {
   const products = cfg?.products || [];
-  const summaryOn = botState?.summary ?? true;
+  const summaryOn = cfg?.settings?.summary ?? true;
   const upd = escHtml(data?.updated_at || "mai eseguita");
   const ageTxt = formatScanAge(data?.updated_at);
   const deals = (data?.items || []).filter((x) => x.alert && x.price_status === "confirmed").length;
@@ -827,34 +808,11 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
     return;
   }
 
-  if (cmd === "/riepilogo" && args[0] && ["on", "off"].includes(args[0].toLowerCase())) {
-    const summaryVal = args[0].toLowerCase() === "on";
-    await mutateJsonWithRetry(
-      env,
-      "data/bot_state.json",
-      (st) => {
-        st.summary = summaryVal;
-        return { ok: true };
-      },
-      `Aggiorna riepilogo (${args[0].toLowerCase()})`,
-      () => ({ prev_prices: {}, alerted: {}, missing_counts: {} })
-    );
-    if (inlineMessageId) {
-      const [{ json: cfg }, { json: data }, runnerLine] = await Promise.all([
-        ghGetJson(env, "data/products.json"),
-        ghGetJson(env, "docs/data.json"),
-        ghLatestRunStatus(env),
-      ]);
-      const view = buildStatusView(env, cfg, data, { summary: summaryVal }, runnerLine);
-      await editOrSendReply(env, chatId, inlineMessageId, view.text, view.keyboard);
-      return;
-    }
-    await sendReply(env, chatId, `Riepilogo automatico: <b>${args[0].toLowerCase()}</b>`);
-    return;
-  }
-
   const readCommands = new Set(["/lista", "/info", "/offerte", "/stato", "/aiuto", "/help"]);
   const edgeWriteCommands = new Set([
+    "/riepilogo",
+    "/scansiona",
+    "/scopri",
     "/aggiungi",
     "/rimuovi",
     "/pausa",
@@ -873,7 +831,7 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
   if (readCommands.has(cmd)) {
     const { json: cfg } = await ghGetJson(env, "data/products.json");
     const products = cfg?.products || [];
-    const maxAsins = cfg?.settings?.max_asins || 8;
+    const maxAsins = cfg?.settings?.max_asins || 16;
 
     if (cmd === "/aiuto" || cmd === "/help") {
       await sendReply(env, chatId, formatHelpHtml());
@@ -899,14 +857,13 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
       return;
     }
 
-    const [{ json: data }, { json: botState }, runnerLine] = await Promise.all([
+    const [{ json: data }, runnerLine] = await Promise.all([
       ghGetJson(env, "docs/data.json"),
-      cmd === "/stato" ? ghGetJson(env, "data/bot_state.json") : Promise.resolve({ json: null }),
       cmd === "/stato" ? ghLatestRunStatus(env) : Promise.resolve(null),
     ]);
 
     if (cmd === "/stato") {
-      const view = buildStatusView(env, cfg, data, botState, runnerLine);
+      const view = buildStatusView(env, cfg, data, runnerLine);
       await editOrSendReply(env, chatId, inlineMessageId, view.text, view.keyboard);
       return;
     }
@@ -934,8 +891,14 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
       await sendReply(env, chatId, res.reply || "Comando non valido. Usa <code>/aiuto</code>.");
       return;
     }
-    if (cmd === "/ignora" || cmd === "/rimuovi") {
-      await syncDashboardOnEdge(env, cmd, res.pid, res.asin || null);
+    if (inlineMessageId && cmd === "/riepilogo") {
+      const [{ json: data }, runnerLine] = await Promise.all([
+        ghGetJson(env, "docs/data.json"),
+        ghLatestRunStatus(env),
+      ]);
+      const view = buildStatusView(env, res.cfg, data, runnerLine);
+      await editOrSendReply(env, chatId, inlineMessageId, view.text, view.keyboard);
+      return;
     }
     if (inlineMessageId && (cmd === "/pausa" || cmd === "/riprendi")) {
       await editOrSendReply(
@@ -947,8 +910,15 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
       );
       return;
     }
-    await sendReply(env, chatId, res.reply);
-    if (res.dispatchDiscover) {
+    const isSilent = cmd === "/scansiona" || cmd === "/scopri";
+    await sendReply(env, chatId, res.reply, null, isSilent);
+    if (cmd === "/scansiona" || cmd === "/scopri") {
+      await ghDispatch(env, {
+        text,
+        chat_id: String(chatId),
+        update_id: updateId,
+      });
+    } else if (res.dispatchDiscover) {
       await ghDispatch(env, {
         text: `/scopri ${res.dispatchDiscover}`,
         chat_id: String(chatId),
@@ -963,12 +933,7 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
     chat_id: String(chatId),
     update_id: updateId,
   });
-
-  const actionNote =
-    cmd === "/scansiona" || cmd === "/scopri"
-      ? "⏳ Scansione Amazon avviata su GitHub Actions..."
-      : "⏳ Comando inoltrato a GitHub Actions...";
-  await sendReply(env, chatId, actionNote, null, true);
+  await sendReply(env, chatId, "⏳ Comando inoltrato a GitHub Actions...", null, true);
 }
 
 async function runScheduledScan(env) {

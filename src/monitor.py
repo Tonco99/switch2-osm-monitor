@@ -46,14 +46,17 @@ PRODUCTS, STATE, DATA = "data/products.json", "data/bot_state.json", "docs/data.
 FMT = "%Y-%m-%d %H:%M UTC"
 DEFAULT_SETTINGS = {
     "max_products": 0,
-    "max_asins": 8,
+    "max_asins": 16,
     "max_pages_per_run": 32,
     "dead_scan_limit": 15,
+    "summary": True,
 }
 MAX_KEYWORDS_PER_RULE = 25
 MAX_KEYWORD_LEN = 48
 MAX_HISTORY_POINTS = 12
 MAX_PROCESSED_UPDATES = 60
+DISCOVERY_INTERVAL_SEC = 8 * 3600
+OCR_MAX_PRICE_CEILING = 5000.0
 
 GENERIC_BUNDLE_RE = re.compile(r"\+|\bbundle\b|\bpack\b|\bset\b", re.I)
 MULTI_CONTROLLER_RE = re.compile(
@@ -237,14 +240,6 @@ def sync_bot_commands(token: str) -> bool:
         return False
 
 
-def _recalc_min(p: dict, force: bool = False) -> None:
-    if p.get("min_manual") and not force:
-        return
-    all_thresholds = [v for vals in p.get("soglie", {}).values() for v in vals]
-    if all_thresholds:
-        p["min"] = round(min(all_thresholds) / 2, 2)
-
-
 def _slugify_id(name: str, existing_ids: set[str]) -> str:
     base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:24] or "prod"
     if base not in existing_ids:
@@ -344,7 +339,7 @@ def format_help_html() -> str:
         "• /filtro <code>ID verificati on|off</code>\n"
         "• /regola <code>ID nome +kw1,kw2 | -kw3 | on|tag|off|del | trust|notrust</code>\n"
         "• /includi <code>ID kw1,kw2</code> · /escludi <code>ID kw1,kw2</code>\n"
-        "• /negozi <code>ID IT,FR,DE,ES</code> · /min <code>ID valore|auto</code>\n"
+        "• /negozi <code>ID IT,FR,DE,ES</code> · /min <code>ID valore</code>\n"
         "• /pausa <code>ID</code> · /riprendi <code>ID</code> · /riepilogo <code>on|off</code></blockquote>"
     )
 
@@ -397,6 +392,29 @@ def format_offer_html(x: dict, p: dict | None = None) -> str:
         f"<b>{title}</b>\n"
         f"{price_line}\n"
         f"<blockquote>{quote_body}</blockquote>"
+    )
+
+
+def format_discovered_asin_html(x: dict, p: dict | None = None) -> str:
+    esc = html_lib.escape
+    flag = x.get("flag", "")
+    store_code = str(x.get("store", "")).lower()
+    domain_lbl = f"Amazon.{store_code}"
+    title = esc(x.get("title", ""))
+    price = x.get("price")
+    price_str = f"{price:.2f} €" if isinstance(price, (int, float)) else "Non disponibile"
+    seller_map = {"amazon": "Amazon", "fba": "FBA", "third": "Terzi", "unknown": "n.d."}
+    seller_lbl = seller_map.get(x.get("seller_type", ""), "n.d.")
+    prod_name = esc((p or {}).get("name") or x.get("product", ""))
+    meta = [
+        f"Prodotto: <b>{prod_name}</b> · Variante: <b>{esc(x.get('variant', 'base'))}</b>",
+        f"Prezzo rilevato: <b>{price_str}</b> · Venditore: <b>{esc(seller_lbl)}</b>",
+        f"ASIN: <code>{esc(str(x.get('asin', '')).upper())}</code>",
+    ]
+    return (
+        f"🆕 <b>Nuovo ASIN tracciato</b> · {flag} {esc(domain_lbl)}\n"
+        f"<b>{title}</b>\n"
+        f"<blockquote>{chr(10).join(meta)}</blockquote>"
     )
 
 
@@ -461,8 +479,8 @@ def info_keyboard(p: dict) -> dict:
     }
 
 
-def status_keyboard(state: dict) -> dict:
-    recap_on = state.get("summary", True)
+def status_keyboard(cfg: dict, state: dict) -> dict:
+    recap_on = get_settings(cfg).get("summary", state.get("summary", True))
     toggle_btn = (
         {"text": "🔔 Recap: ON", "callback_data": "cmd:/riepilogo off"}
         if recap_on
@@ -528,7 +546,8 @@ def command(text: str, cfg: dict, state: dict, data: dict):
             if x.get("alert") and x.get("price_status") == "confirmed"
         )
         total_asins = sum(len(p.get("asins", [])) for p in products)
-        runner_txt = "🔄 Scansione in coda" if state.get("force") else "🟢 Pronto"
+        queued = bool(state.get("force") or settings.get("pending_scan") or settings.get("pending_discover"))
+        runner_txt = "🔄 Scansione in coda" if queued else "🟢 Pronto"
         st_line = _format_store_badges(data.get("store_status") or {}, stores_map)
         store_row = f"\n• Store: {st_line}" if st_line else ""
         return (
@@ -561,7 +580,7 @@ def command(text: str, cfg: dict, state: dict, data: dict):
         return "🔄 Ricerca prezzi completa in avvio..."
     if cmd == "/riepilogo" and args and args[0].lower() in ("on", "off"):
         val = args[0].lower()
-        state["summary"] = val == "on"
+        cfg.setdefault("settings", {})["summary"] = val == "on"
         return f"Riepilogo automatico: <b>{val}</b>"
     if cmd == "/aggiungi":
         parts = [x.strip() for x in arg.split("|")]
@@ -576,6 +595,7 @@ def command(text: str, cfg: dict, state: dict, data: dict):
         if not words or not (math.isfinite(solo) and math.isfinite(bundle)) or solo <= 0 or bundle <= 0:
             return "Nome o soglia non validi"
         pid = _slugify_id(name, {p["id"] for p in products})
+        min_floor = 150.0 if min(solo, bundle) >= 200 else round(min(solo, bundle) / 2, 2)
         products.append(
             {
                 "id": pid,
@@ -584,13 +604,14 @@ def command(text: str, cfg: dict, state: dict, data: dict):
                 "exclude": [],
                 "stores": list(stores_map),
                 "soglie": {"base": [solo, bundle]},
-                "min": round(min(solo, bundle) / 2, 2),
-                "min_manual": False,
+                "min": min_floor,
+                "min_manual": True,
                 "regole": {},
                 "asins": [],
                 "ignored_asins": [],
             }
         )
+        state["discover"] = pid
         state["force"] = True
         return f"✅ Aggiunto <b>{html_lib.escape(pid)}</b>: {html_lib.escape(name[:80])} ({solo:g} / {bundle:g} €)"
 
@@ -611,20 +632,15 @@ def command(text: str, cfg: dict, state: dict, data: dict):
         return f"🔎 Ricerca nuovi ASIN avviata per <b>{html_lib.escape(p['id'])}</b> ({html_lib.escape(p['name'])})"
     if cmd == "/min":
         if len(args) < 2:
-            return "Uso: <code>/min ID valore|auto</code>"
-        val = args[1].lower()
-        if val == "auto":
-            p["min_manual"] = False
-            _recalc_min(p, force=True)
-        else:
-            try:
-                mval = float(val)
-                if not math.isfinite(mval) or mval < 0:
-                    return "Valore minimo non valido"
-                p["min"] = mval
-                p["min_manual"] = True
-            except ValueError:
-                return "Uso: <code>/min ID valore|auto</code>"
+            return "Uso: <code>/min ID valore</code>"
+        try:
+            mval = float(args[1])
+            if not math.isfinite(mval) or mval < 0:
+                return "Valore minimo non valido"
+            p["min"] = mval
+            p["min_manual"] = True
+        except ValueError:
+            return "Uso: <code>/min ID valore</code>"
         return f"✅ Soglia minima <b>{html_lib.escape(p['id'])}</b>: <code>{p.get('min', 0):g} €</code>"
     if cmd == "/includi":
         if len(args) < 2:
@@ -722,7 +738,6 @@ def command(text: str, cfg: dict, state: dict, data: dict):
             if vdel == "base" or vdel not in p.get("soglie", {}):
                 return "Variante non eliminabile o inesistente"
             p["soglie"].pop(vdel, None)
-            _recalc_min(p)
             return f"🗑️ Variante <b>{html_lib.escape(vdel)}</b> rimossa da <b>{html_lib.escape(p['id'])}</b>"
         variant = "base"
         nums = []
@@ -741,7 +756,6 @@ def command(text: str, cfg: dict, state: dict, data: dict):
         if not (math.isfinite(solo) and math.isfinite(bundle)) or solo <= 0 or bundle <= 0:
             return "Soglie non valide"
         p.setdefault("soglie", {})[variant] = [solo, bundle]
-        _recalc_min(p)
         return f"✅ Soglia <b>{html_lib.escape(p['id'])}</b> [{html_lib.escape(variant)}]: <code>{solo:g} / {bundle:g} €</code>"
     return format_help_html()
 
@@ -758,15 +772,17 @@ def read_commands(cfg: dict, state: dict, data: dict) -> bool:
         if not cmd_chat or cmd_chat not in chats:
             return False
         upd_raw = os.environ.get("TELEGRAM_UPDATE_ID", "").strip()
-        processed = list(data.get("processed_updates") or [])
+        processed = list(
+            state.get("processed_updates") or data.get("processed_updates") or []
+        )
         if upd_raw.isdigit():
             upd_id = int(upd_raw)
-            if upd_id in processed or upd_id <= int(state.get("last_update_id", 0)):
+            if upd_id in processed:
                 print(f"Update {upd_id} già elaborato, ignorato")
                 return False
-            state["last_update_id"] = upd_id
             processed = (processed + [upd_id])[-MAX_PROCESSED_UPDATES:]
-            data["processed_updates"] = processed
+            state["processed_updates"] = processed
+            state.pop("last_update_id", None)
         before = json.dumps(cfg, sort_keys=True)
         reply = command(cmd_text, cfg, state, data)
         if not upd_raw.startswith("cron-"):
@@ -792,7 +808,7 @@ def read_commands(cfg: dict, state: dict, data: dict) -> bool:
                 if cmd_head.startswith("/lista"):
                     kb = list_keyboard(cfg.get("products", []))
                 elif cmd_head == "/stato":
-                    kb = status_keyboard(state)
+                    kb = status_keyboard(cfg, state)
                 elif cmd_head == "/info" and len(cmd_parts) > 1:
                     p_match = next((p for p in cfg.get("products", []) if p["id"] == cmd_parts[1].lower()), None)
                     if p_match:
@@ -825,9 +841,13 @@ def read_commands(cfg: dict, state: dict, data: dict) -> bool:
 
 def title_ok(title: str, p: dict, default_excludes: list[str] | None = None) -> bool:
     t = title.lower()
-    if not all(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", t) for w in p["include"]):
-        return False
-    inc_joined = " ".join(p["include"]).lower()
+    inc_terms = []
+    for group in p.get("include", []):
+        alts = [a.strip().lower() for a in str(group).split("|") if a.strip()]
+        if alts and not any(_kw_in_text(alt, t) for alt in alts):
+            return False
+        inc_terms.extend(alts)
+    inc_joined = " ".join(inc_terms)
     base_excl = default_excludes if default_excludes is not None else c.DEFAULT_EXCLUDE_WORDS
     auto_exclude = [w for w in base_excl if w not in inc_joined]
     return not any(_kw_in_text(w.lower(), t) for w in (p.get("exclude", []) + auto_exclude))
@@ -845,9 +865,9 @@ def parse_price_text(text: str) -> float | None:
 
 
 def price_with_status(soup, html: str, price: float | None, store_vat: float = 1.22):
-    """Ritorna (prezzo, stato, netto): 'confirmed', 'estimated' (netto + IVA paese) o 'unconfirmed'."""
+    """Ritorna (prezzo, stato, netto): 'confirmed', 'estimated', 'unconfirmed' o 'unavailable'."""
     if price is None:
-        return None, "unconfirmed", None
+        return None, "unavailable", None
     italy = c.is_italian_delivery(soup)
     looks_retail_gross = round(price % 1, 2) in RETAIL_CENTS
     explicit_net = c.has_explicit_vat_excluded(soup)
@@ -855,11 +875,10 @@ def price_with_status(soup, html: str, price: float | None, store_vat: float = 1
     suspicious = not looks_retail_gross and round(price * store_vat % 1, 2) in RETAIL_CENTS
     if explicit_net or us_net or (not italy and suspicious):
         return round(price * store_vat, 2), "estimated", price
-    # sospetto netto anche con consegna in Italia: non si mostra come certo
     return price, "confirmed" if italy and not suspicious else "unconfirmed", None
 
 
-def price_of(soup, html: str = "") -> float | None:
+def price_of(soup, html: str = "", asin: str | None = None) -> float | None:
     box = soup.select_one("#corePriceDisplay_desktop_feature_div, #corePrice_feature_div")
     if box:
         for sel in (
@@ -877,7 +896,7 @@ def price_of(soup, html: str = "") -> float | None:
                 val = parse_price_text(el.get_text())
                 if val is not None:
                     return val
-    fb = c.extract_fallback_price(soup, html) if html else None
+    fb = c.extract_fallback_price(soup, html, expected_asin=asin) if html else None
     if fb is not None:
         return fb
     return c.extract_buying_choices_price(soup)
@@ -885,11 +904,12 @@ def price_of(soup, html: str = "") -> float | None:
 
 def discovery_queries(p: dict) -> list[str]:
     base = p["name"]
+    low_base = base.lower()
     queries = [base]
-    if "playstation 5" in base.lower() and "slim" not in base.lower():
-        queries.append(f"{base} Slim")
+    if "playstation 5" in low_base:
+        queries.extend(["PS5", "PlayStation 5 Slim", "PlayStation 5 Digital", "PlayStation 5 Pro"])
     for variant in p.get("soglie", {}):
-        if variant != "base" and variant.lower() not in base.lower():
+        if variant != "base" and variant.lower() not in low_base:
             queries.append(f"{base} {variant}")
     return list(dict.fromkeys(queries))
 
@@ -926,13 +946,15 @@ def evaluate_rules(p: dict, details: str, asin: str) -> tuple[dict[str, str], bo
 def match_variant_and_bundle(
     p: dict, title: str, bundle_keywords: list[str] | None = None
 ) -> tuple[str, bool, float]:
-    """Determina variante di soglia e se è bundle in modo dinamico."""
-    soglie = p.get("soglie", {"base": [0, 0]})
+    """Determina variante di soglia (con priorità pro > digital) e se è bundle."""
+    soglie = p.get("soglie") or {}
     matched_variant = "base"
     cleaned_title = title
-    for variant in soglie:
-        if variant == "base":
-            continue
+    ordered_variants = sorted(
+        [v for v in soglie if v != "base"],
+        key=lambda v: (0 if v.lower() == "pro" else 1, -len(v)),
+    )
+    for variant in ordered_variants:
         pat = re.compile(rf"\b{re.escape(variant)}\w*\b", re.I)
         if pat.search(title):
             matched_variant = variant
@@ -1015,7 +1037,7 @@ def check(
     condition = c.detect_condition(soup, title)
     amazon, seller, _ = c.detect_amazon_seller(soup, html)
     seller_type = c.classify_seller(soup, amazon, seller)
-    price = price_of(soup, html)
+    price = price_of(soup, html, asin=asin)
     price, price_status, net_price = price_with_status(soup, html, price, vat_mult)
     vat_excluded = price_status == "estimated"
 
@@ -1023,7 +1045,7 @@ def check(
         if not pinned:
             return False
         price = None
-        price_status = "unconfirmed"
+        price_status = "unavailable"
 
     tags, rules_ok = evaluate_rules(p, details, asin)
     variant, bundle, target = match_variant_and_bundle(p, title, bundle_keywords)
@@ -1041,6 +1063,7 @@ def check(
         cond_ok
         and price is not None
         and price_status == "confirmed"
+        and target > 0
         and price <= target
         and rules_ok
         and seller_type in SELLERS[f["venditore"]]
@@ -1083,24 +1106,26 @@ def age_hours(x: dict) -> float:
     return (datetime.now(timezone.utc) - seen).total_seconds() / 3600
 
 
-def _is_valid_asin_item(item: dict, p: dict | None = None) -> bool:
+def _is_valid_asin_item(
+    item: dict, p: dict | None = None, default_excludes: list[str] | None = None
+) -> bool:
+    """Valida l'identità del prodotto scoperto, senza vincoli su soglie, venditore o disponibilità."""
     if p and item.get("asin") in set(p.get("ignored_asins") or []):
+        return False
+    if p and not title_ok(item.get("title", ""), p, default_excludes):
         return False
     tags = item.get("tags") or {}
     if any(v == "no" for v in tags.values()):
         return False
     if p:
         for rname, rule in p.get("regole", {}).items():
-            if rule.get("mode", "on") == "on" and tags.get(rname) != "ok":
+            if rule.get("mode", "on") == "on" and tags.get(rname) == "no":
                 return False
     price = item.get("price")
-    target = item.get("target") or 0
-    return (
-        item.get("condition") == "new"
-        and item.get("seller_type") in ("amazon", "fba")
-        and price is not None
-        and (target <= 0 or price <= target * 1.25)
-    )
+    min_floor = float((p or {}).get("min", 0) or 0)
+    if price is not None and min_floor > 0 and price < min_floor:
+        return False
+    return True
 
 
 def _normalize_stale_item(
@@ -1109,7 +1134,7 @@ def _normalize_stale_item(
     p: dict | None = None,
     default_excludes: list[str] | None = None,
 ) -> dict | None:
-    if age_hours(x) > 24:
+    if age_hours(x) > 12:
         return None
     clean = {k: v for k, v in x.items() if k != "raw_price"}
     if "battery" in clean:
@@ -1147,7 +1172,6 @@ def _normalize_stale_item(
 
 
 def _update_item_history(item: dict, prev_item: dict | None) -> None:
-    # lo storico vecchio, senza stato del prezzo, può contenere netti: si riparte
     hist = list((prev_item or {}).get("history") or []) if (prev_item or {}).get("price_status") else []
     price = item.get("price")
     if isinstance(price, (int, float)) and item.get("price_status") == "confirmed":
@@ -1158,28 +1182,39 @@ def _update_item_history(item: dict, prev_item: dict | None) -> None:
 
 def _merge_discovered_asins(
     discovered_by_pid: dict[str, list[str]],
-    removed_by_pid: dict[str, set[str]],
     max_asins: int,
-) -> None:
-    """Rilegge data/products.json dal disco e aggiorna solo gli ASIN scoperti/rimossi senza sovrascrivere modifiche del Worker."""
+    clear_pending_scan: bool = False,
+    clear_pending_discover: str | None = None,
+) -> dict[str, set[str]]:
+    """Rilegge data/products.json dal disco e aggiorna gli ASIN scoperti. Ritorna gli ASIN effettivamente aggiunti."""
+    added_by_pid: dict[str, set[str]] = {}
     latest_cfg = load(PRODUCTS, None)
     if not latest_cfg or "products" not in latest_cfg:
-        return
+        return added_by_pid
     changed = False
+    latest_settings = latest_cfg.get("settings")
+    if isinstance(latest_settings, dict):
+        if clear_pending_scan and latest_settings.get("pending_scan"):
+            latest_settings.pop("pending_scan", None)
+            changed = True
+        if clear_pending_discover and latest_settings.get("pending_discover") == clear_pending_discover:
+            latest_settings.pop("pending_discover", None)
+            changed = True
+
     for p in latest_cfg["products"]:
         pid = p.get("id")
         ignored = set(p.get("ignored_asins") or [])
-        pinned = set(p.get("pinned_asins") or [])
-        removed = removed_by_pid.get(pid, set()) - pinned
-        cur_asins = [a for a in p.get("asins", []) if a not in ignored and a not in removed]
+        cur_asins = [a for a in p.get("asins", []) if a not in ignored]
         for asin in discovered_by_pid.get(pid, []):
             if asin not in ignored and asin not in cur_asins and len(cur_asins) < max_asins:
                 cur_asins.append(asin)
+                added_by_pid.setdefault(pid, set()).add(asin)
         if cur_asins != p.get("asins", []):
             p["asins"] = cur_asins
             changed = True
     if changed:
         save(PRODUCTS, latest_cfg)
+    return added_by_pid
 
 
 def scan(cfg: dict, state: dict, data: dict) -> None:
@@ -1187,9 +1222,9 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
     stores_map = get_stores(cfg)
     settings = get_settings(cfg)
     defaults = get_defaults(cfg)
+    default_excludes = defaults.get("exclude_title_words")
     max_asins = int(settings["max_asins"])
     max_pages = int(settings.get("max_pages_per_run", 32))
-    dead_limit = int(settings["dead_scan_limit"])
 
     valid_pid_stores = {
         (p["id"], s) for p in cfg.get("products", []) for s in p.get("stores", [])
@@ -1204,19 +1239,19 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         and x.get("asin") not in ignored_by_pid.get(x.get("product"), set())
     }
 
-    missing_counts = state.setdefault("missing_counts", {})
     prev_prices = state.setdefault("prev_prices", {})
-    force_discover_pid = state.get("discover")
+    last_disc_map = state.setdefault("last_discovery", {})
+    pending_scan = bool(settings.get("pending_scan"))
+    pending_discover = settings.get("pending_discover")
+    force_discover_pid = state.get("discover") or pending_discover
     items, pages, read = [], 0, 0
     active = [p for p in cfg["products"] if not p.get("paused")]
     prod_by_id = {p["id"]: p for p in cfg["products"]}
     discovered_notes = []
     discovered_by_pid: dict[str, list[str]] = {}
-    removed_by_pid: dict[str, set[str]] = {}
-    not_found_counts: dict[tuple[str, str], int] = {}
-    rejected: dict[tuple[str, str], int] = {}
+    discovered_items: list[dict] = []
+    discovery_executed_pids: set[str] = set()
 
-    # Ruota l'ordine degli store e dei prodotti attivi ad ogni esecuzione per equità e anti-pattern
     store_codes = list(stores_map.keys())
     rot_s = int(state.get("store_rot", 0)) % max(1, len(store_codes))
     store_codes = store_codes[rot_s:] + store_codes[:rot_s]
@@ -1245,7 +1280,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
                 for asin in p.get("asins", []):
                     x = old.get((p["id"], store, asin))
                     if x:
-                        rec = _normalize_stale_item(x, stores_map, p, defaults.get("exclude_title_words"))
+                        rec = _normalize_stale_item(x, stores_map, p, default_excludes)
                         if rec:
                             items.append(rec)
             continue
@@ -1257,7 +1292,9 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         store_trip_no_buybox = False
         for p in wanted:
             saved_asins = [a for a in p.get("asins", []) if a not in ignored_by_pid.get(p["id"], set())]
-            needs_discovery = len(saved_asins) < max_asins or force_discover_pid == p["id"]
+            is_manual_disc = force_discover_pid == p["id"]
+            due_disc = (started_ts - float(last_disc_map.get(p["id"], 0))) >= DISCOVERY_INTERVAL_SEC
+            needs_discovery = is_manual_disc or (len(saved_asins) < max_asins and due_disc)
             previous = [
                 k[2]
                 for k, v in old.items()
@@ -1274,7 +1311,8 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
                 chosen_query = queries[q_idx % len(queries)]
                 state["query_idx"][f"{p['id']}_{store}"] = (q_idx + 1) % len(queries)
                 pages += 1
-                found = search(sess, domain, p, chosen_query, defaults.get("exclude_title_words"))[:6]
+                discovery_executed_pids.add(p["id"])
+                found = search(sess, domain, p, chosen_query, default_excludes)[:8]
                 if found:
                     search_referer = f"https://www.{domain}/s?k={quote_plus(chosen_query)}"
 
@@ -1282,15 +1320,13 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             asins = sorted(
                 candidates,
                 key=lambda a: old.get((p["id"], store, a), {}).get("checked_at", ""),
-            )[:10]
+            )[:max_asins]
 
             for asin in asins:
                 if store_trip_no_buybox:
                     prev_item = old.get((p["id"], store, asin))
                     if prev_item:
-                        rec = _normalize_stale_item(
-                            prev_item, stores_map, p, defaults.get("exclude_title_words")
-                        )
+                        rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes)
                         if rec:
                             items.append(rec)
                     continue
@@ -1301,7 +1337,6 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
                     ref = search_referer if asin in found else None
                     res = check(sess, store, p, asin, stores_map, defaults, referer=ref)
                     if res == "NOT_FOUND":
-                        not_found_counts[(p["id"], asin)] = not_found_counts.get((p["id"], asin), 0) + 1
                         time.sleep(random.uniform(1.5, 3.0))
                         continue
                     if res is None:
@@ -1313,15 +1348,11 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
                         else:
                             time.sleep(random.uniform(4, 7))
                         if prev_item:
-                            rec = _normalize_stale_item(
-                                prev_item, stores_map, p, defaults.get("exclude_title_words")
-                            )
+                            rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes)
                             if rec:
                                 items.append(rec)
                         continue
                     if res is False:
-                        if asin in saved_asins:
-                            rejected[(p["id"], asin)] = rejected.get((p["id"], asin), 0) + 1
                         time.sleep(random.uniform(2, 4))
                         continue
 
@@ -1336,19 +1367,20 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
                         store_priced += 1
                     _update_item_history(res, prev_item)
                     items.append(res)
+                    already_queued = asin in discovered_by_pid.get(p["id"], [])
                     if (
                         asin not in saved_asins
+                        and not already_queued
                         and len(saved_asins) + len(discovered_by_pid.get(p["id"], [])) < max_asins
-                        and _is_valid_asin_item(res, p)
+                        and _is_valid_asin_item(res, p, default_excludes)
                     ):
                         discovered_by_pid.setdefault(p["id"], []).append(asin)
+                        discovered_items.append(res)
                         discovered_notes.append(f"{p['id']}: +{asin} ({res['title'][:45]})")
                     time.sleep(random.uniform(4, 7))
                 else:
                     if prev_item:
-                        rec = _normalize_stale_item(
-                            prev_item, stores_map, p, defaults.get("exclude_title_words")
-                        )
+                        rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes)
                         if rec:
                             items.append(rec)
 
@@ -1365,7 +1397,10 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             if x["store"] == store and x["asin"] in keepa:
                 x["keepa"] = keepa[x["asin"]]
 
-    # Fallback Keepa Chart OCR in RAM per ASIN salvati senza prezzo
+    for pid in discovery_executed_pids:
+        last_disc_map[pid] = started_ts
+
+    # Fallback Keepa Chart OCR in RAM per ASIN salvati senza prezzo (tetto slegato dalle soglie)
     ocr_used = 0
     for x in items:
         if x.get("stale") or x.get("price") is not None:
@@ -1375,67 +1410,52 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             continue
         if ocr_used < MAX_OCR_PER_RUN:
             ocr_used += 1
-            target_val = float(x.get("target") or 0)
             ocr_price = c.fetch_keepa_chart_ocr(
                 x["asin"],
                 x["store"],
                 min_val=float(p.get("min", 0)),
-                max_val=target_val * 2.5 if target_val > 0 else 0.0,
+                max_val=OCR_MAX_PRICE_CEILING,
             )
             if ocr_price is not None:
                 x["price"] = ocr_price
                 x["price_status"] = "estimated"
                 x["price_source"] = "keepa_ocr"
 
-    for (pid, asin), n in rejected.items():
-        p_obj = prod_by_id.get(pid)
-        if p_obj and n >= len(p_obj.get("stores") or []):
-            removed_by_pid.setdefault(pid, set()).add(asin)
-
-    for p in active:
-        pid = p["id"]
-        checked_stores = [s for s in p.get("stores", []) if store_status.get(s) == "ok"]
-        pinned = set(p.get("pinned_asins") or [])
-        for asin in list(p.get("asins", [])):
-            if asin in pinned:
-                continue
-            if len(checked_stores) >= 2 and not_found_counts.get((pid, asin), 0) >= len(checked_stores):
-                removed_by_pid.setdefault(pid, set()).add(asin)
-
-        live_items = [x for x in items if x["product"] == pid and not x["stale"]]
-        if not live_items:
-            continue
-        for asin in list(p.get("asins", [])):
-            if asin in pinned:
-                continue
-            asin_checks = [x for x in live_items if x["asin"] == asin]
-            if not asin_checks:
-                continue
-            mkey = f"{pid}_{asin}"
-            if all(x["price"] is None and x["seller_type"] == "unknown" for x in asin_checks):
-                continue
-            if any(x["price"] is not None and x["seller_type"] != "unknown" for x in asin_checks):
-                missing_counts.pop(mkey, None)
-            else:
-                missing_counts[mkey] = missing_counts.get(mkey, 0) + 1
-                if missing_counts[mkey] >= dead_limit:
-                    removed_by_pid.setdefault(pid, set()).add(asin)
-                    missing_counts.pop(mkey, None)
-
-    _merge_discovered_asins(discovered_by_pid, removed_by_pid, max_asins)
+    added_by_pid = _merge_discovered_asins(
+        discovered_by_pid,
+        max_asins,
+        clear_pending_scan=pending_scan,
+        clear_pending_discover=pending_discover,
+    )
+    for item in discovered_items:
+        if item["asin"] in added_by_pid.get(item["product"], set()):
+            telegram(
+                format_discovered_asin_html(item, prod_by_id.get(item["product"])),
+                silent=True,
+                reply_markup=offer_keyboard(item),
+            )
 
     if pages > 0 and read == 0 and not items and old:
         for x in old.values():
             rec = _normalize_stale_item(
-                x, stores_map, prod_by_id.get(x.get("product")), defaults.get("exclude_title_words")
+                x, stores_map, prod_by_id.get(x.get("product")), default_excludes
             )
             if rec:
                 items.append(rec)
 
+    # Registra prev_prices sulle pagine reali lette (None se senza buybox, ignorando OCR)
+    was_unavailable_by_key: dict[str, bool] = {}
+    for x in items:
+        if x.get("stale"):
+            continue
+        key = f"{x['product']}_{x['store']}_{x['asin']}"
+        real_price = None if x.get("price_source") == "keepa_ocr" else x.get("price")
+        was_unavailable_by_key[key] = key in prev_prices and prev_prices[key] is None
+        prev_prices[key] = real_price
+
+    # Mantiene tutte le schede (incluse quelle "Non disponibile" con price=None)
     deduped: dict[tuple[str, str, str], dict] = {}
     for x in items:
-        if x.get("price") is None and x.get("seller_type") == "unknown":
-            continue
         sinfo = stores_map.get(x.get("store", ""), {})
         if sinfo.get("domain") and x.get("asin"):
             x["url"] = canonical_url(sinfo["domain"], x["asin"])
@@ -1453,8 +1473,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         if x.get("price_status") != "confirmed":
             x["alert"] = False
         key = f"{x['product']}_{x['store']}_{x['asin']}"
-        was_unavailable = key in prev_prices and prev_prices[key] is None
-        prev_prices[key] = x["price"]
+        was_unavailable = was_unavailable_by_key.get(key, False)
 
         if not x["alert"]:
             if x["price"] is not None and x["price"] > x["target"]:
@@ -1477,7 +1496,8 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
 
     now = datetime.now(timezone.utc)
     elapsed_s = max(1, int(round(time.time() - started_ts)))
-    if state.get("summary", True):
+    recap_enabled = get_settings(cfg).get("summary", state.get("summary", True))
+    if recap_enabled:
         esc = html_lib.escape
         active_deals = [
             x
@@ -1543,6 +1563,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         }
         for p in cfg["products"]
     ]
+    data.pop("processed_updates", None)
     data.update(
         updated_at=now.strftime(FMT),
         read=read,
@@ -1553,6 +1574,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         products=export_products,
     )
     state.pop("offset", None)
+    state.pop("summary", None)
     state.update(last_scan=now.timestamp(), force=False, discover=None)
 
 
@@ -1561,18 +1583,24 @@ def main() -> None:
     data = load(DATA, {})
     if "products" not in data:
         data = {}
-    prev_updates = list(data.get("processed_updates") or [])
+    prev_updates = list(state.get("processed_updates") or [])
     cfg_changed = read_commands(cfg, state, data)
-    updates_changed = list(data.get("processed_updates") or []) != prev_updates
+    updates_changed = list(state.get("processed_updates") or []) != prev_updates
     if cfg_changed:
         save(PRODUCTS, cfg)
 
+    settings = get_settings(cfg)
     event = os.environ.get("GITHUB_EVENT_NAME", "")
-    should_scan = bool(state.get("force")) or (
-        event != "repository_dispatch"
-        and (
-            event == "workflow_dispatch"
-            or time.time() - state.get("last_scan", 0) > 55 * 60
+    should_scan = (
+        bool(state.get("force"))
+        or bool(settings.get("pending_scan"))
+        or bool(settings.get("pending_discover"))
+        or (
+            event != "repository_dispatch"
+            and (
+                event == "workflow_dispatch"
+                or time.time() - state.get("last_scan", 0) > 55 * 60
+            )
         )
     )
 

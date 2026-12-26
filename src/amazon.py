@@ -1,27 +1,11 @@
-import html as html_lib
 import io
-import json
 import os
 import random
 import re
-import subprocess
 import time
+from urllib.parse import quote
 from bs4 import BeautifulSoup
 import requests
-
-try:
-    from curl_cffi import requests as http_client
-
-    HAS_CURL_CFFI = True
-except ImportError:
-    http_client = requests
-    HAS_CURL_CFFI = False
-
-USER_AGENTS = [
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7_4) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15",
-    "Mozilla/5.0 (X11; Linux x86_64; rv:136.0) Gecko/20100101 Firefox/136.0",
-]
 
 DEFAULT_STORE_LANGS = {
     "IT": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
@@ -34,6 +18,8 @@ DEFAULT_EXCLUDE_WORDS = [
     "solo custodia",
     "custodia per",
     "cover per",
+    "copri levette",
+    "thumb grip",
     "pellicola per",
     "vetro temperato",
     "screen protector",
@@ -41,621 +27,504 @@ DEFAULT_EXCLUDE_WORDS = [
     "travel case",
     "hard case",
     "schutzhülle",
+    "docking station",
+    "charging dock",
+    "joy-con charging",
+    "alimentatore",
+    "caricatore",
+    "cavo hdmi",
+    "impugnatura",
+    "volante per",
+    "amiibo",
     "codice download",
+    "gioco venduto",
     "compatible with",
     "compatibile con",
+    "per nintendo switch",
+    "for switch 2",
+    "für switch 2",
+    "mic bundle",
+    "let's sing",
     "version ksa",
     "version jp",
     "hong kong",
-    "plaque",
-    "coque",
-    "façade",
-    "accessoire",
-    "remplacement",
-    "autocollant",
-    "carcasa",
-    "funda",
-    "faceplate",
-    "decal",
-    "sticker",
 ]
 
-US_EXPORT_MARKERS = [
-    "deliver to united states",
-    "il tuo indirizzo di consegna: stati uniti",
-    "livrer en états-unis",
-    "lieferung nach vereinigte staaten",
-    "enviar a estados unidos",
-    "dispatching to united states",
+USER_AGENTS = [
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
 ]
 
-NON_US_SHIPPABLE_MARKERS = [
-    "cannot be dispatched to your selected delivery location",
-    "non può essere spedito all'indirizzo di consegna selezionato",
-]
+BOT_MARKERS = (
+    "awswaf.com",
+    "validatecaptcha",
+    "opfcaptcha",
+    "captcha",
+    "automated access to amazon data",
+    "api-services-support@amazon.com",
+    "robot check",
+    "sorry, we just need to make sure you're not a robot",
+)
+
+NOT_FOUND_MARKERS = (
+    "sorry! we couldn't find that page",
+    "dogsofamazon",
+    "looking for something?",
+    "spiace! non riusciamo a trovare questa pagina",
+    "désolé ! nous ne pouvons pas trouver cette page",
+    "entschuldigung! wir konnten diese seite nicht finden",
+    "lo sentimos, no podemos encontrar esta página",
+)
+
+ITALY_MARKERS = ("italia", "italy", "italien", "italie")
+NON_ITALY_MARKERS = (
+    "united states",
+    "deliver to usa",
+    "deliver to u.s.",
+    "stati uniti",
+    "états-unis",
+    "vereinigte staaten",
+    "estados unidos",
+)
 
 VAT_EXCLUDED_MARKERS = (
     "iva esclusa",
     "esclusa iva",
-    "senza iva",
-    "hors tva",
-    "hors taxes",
-    "tva non comprise",
-    "sans tva",
-    "prix ht",
-    "htva",
-    "ohne mwst",
-    "exkl. mwst",
-    "ohne mehrwertsteuer",
-    "zzgl. mwst",
-    "sin iva",
-    "iva no incluida",
-    "más iva",
-    "no incluye iva",
+    "escl. iva",
+    "excl. vat",
     "excluding vat",
     "vat excluded",
-    "vat not included",
-    "excl. vat",
-    "import fees deposit",
-    "deposito per i costi di importazione",
+    "hors tva",
+    "prix ht",
+    "zzgl. mwst",
+    "ohne mwst",
+    "sin iva",
 )
 
-HT_MARKER_RE = re.compile(r"(?:\bht\b|\bh\.t\.)", re.IGNORECASE)
-
-VAT_INCLUDED_MARKERS = (
-    "iva inclusa",
-    "inclusa iva",
-    "tva incluse",
-    "incluent la tva",
-    "prix ttc",
-    "inkl. mwst",
-    "inklusive mehrwertsteuer",
-    "iva incluido",
-    "incluyen el iva",
-    "including vat",
-    "vat included",
-    "incl. vat",
+USED_MARKERS = (
+    "amazon warehouse",
+    "amazon seconda mano",
+    "seconda mano",
+    "usato",
+    "d'occasion",
+    "occasion",
+    "gebraucht",
+    "segunda mano",
+    "ricondizionato",
+    "reconditionné",
+    "generalüberholt",
+    "reacondicionado",
+    "renewed",
+    "refurbished",
 )
 
-BOT_BLOCK_MARKERS = (
-    "type the characters you see",
-    "api-services-support@amazon.com",
-    "inserisci i caratteri",
-    "saisissez les caractères",
-    "geben sie die zeichen ein",
-    "introduzca los caracteres",
-    "validatecaptcha",
-    "opfcaptcha",
-    "awswaf",
-    "challenge.js",
-    "gokuprops",
+FBA_MARKERS = (
+    "spedito da amazon",
+    "fulfilled by amazon",
+    "expédié par amazon",
+    "versand durch amazon",
+    "enviado por amazon",
 )
 
-THROTTLE_STATUS_CODES = {202, 429, 503}
-
-USED_TITLE_RE = re.compile(
-    r"\b(usato|usata|ricondizionat\w*|renewed|refurbished|reconditionn\w*|d'occasion|"
-    r"gebraucht\w*|generalüberholt\w*|reacondicionad\w*|segunda mano|seconda mano|seconde main)\b",
-    re.IGNORECASE,
-)
-
-USED_SELLER_BUYBOX_RE = re.compile(
-    r"\b(amazon\s+warehouse|amazon\s+resale|seconda\s+mano|seconde\s+main|segunda\s+mano|"
-    r"renewed|refurbished|usato|usata|ricondizionat\w*|reconditionn\w*|d'occasion|"
-    r"gebraucht\w*|generalüberholt\w*|reacondicionad\w*)\b",
-    re.IGNORECASE,
-)
-
-DETAIL_SELECTORS = (
-    "#productTitle, #feature-bullets, #detailBullets_feature_div, "
-    "#productDetails_techSpec_section_1, #productDetails_techSpec_section_2, "
-    "#productDetails_detailBullets_sections1, #prodDetails, "
-    "#productDescription, #aplus_feature_div, #technicalSpecifications_feature_div"
-)
-
-OSM_MARKER_RE = re.compile(
-    r"(?:\bosm\b|bee-001\s*\(-01\)|batteria\s+(?:sostituibile|rimovibile)|"
-    r"batterie\s+rempla[cç]able|austauschbar\w*\s+akku|"
-    r"bater[ií]a\s+(?:reemplazable|extra[ií]ble)|replaceable\s+battery)",
-    re.IGNORECASE,
-)
-
-AMAZON_NAME_RE = re.compile(
-    r"^amazon(\.(it|fr|de|es|co\.uk|nl|pl|se|be))?( eu( s\.? ?[aà] ?r\.? ?l\.?)?)?\.?$",
-    re.IGNORECASE,
-)
-
-SOLD_BY_RE = re.compile(
-    r"(?:venduto(?: e spedito)? da|venditore|vendu(?: et expédié)? par|expédié et vendu par|vendeur|"
-    r"verkauf(?: und versand)? durch|verkäufer|vendido(?: y enviado)? por|vendedor|sold by|seller)\s*:?\s*([^|.]{2,40})",
-    re.IGNORECASE,
+SPONSORED_SELECTORS = (
+    "#sp_detail",
+    "#sp_detail2",
+    "#sp_detail_thematic",
+    "[data-cel-widget*='sp_detail']",
+    "[id*='sponsored']",
+    ".s-result-item",
+    "#sims-consolidated-1_feature_div",
+    "#sims-consolidated-2_feature_div",
+    "#rhf",
 )
 
 
 def is_bot_blocked(html: str) -> bool:
     if not html:
-        return False
+        return True
     low = html.lower()
-    return any(marker in low for marker in BOT_BLOCK_MARKERS)
+    if any(m in low for m in BOT_MARKERS):
+        return True
+    return len(html) < 4000 and "#producttitle" not in low and "s-search-result" not in low
 
 
-def make_headers(
-    domain: str,
-    store_code: str = "IT",
-    accept_language: str | None = None,
-    referer: str | None = None,
-) -> dict:
-    lang = accept_language or DEFAULT_STORE_LANGS.get(store_code, DEFAULT_STORE_LANGS["IT"])
-    headers = {
-        "Accept-Language": lang,
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-        "Upgrade-Insecure-Requests": "1",
-    }
-    if referer:
-        headers["Referer"] = referer
-    if not HAS_CURL_CFFI:
-        headers["User-Agent"] = random.choice(USER_AGENTS)
-    return headers
-
-
-def _generate_csm_hit() -> str:
-    chars = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789"
-    token = "".join(random.choice(chars) for _ in range(20))
-    ts = int(time.time() * 1000)
-    return f"tb:{token}+s-{token}|{ts}&t:{ts}&adb:adblk_no"
-
-
-def _new_session():
+def _apply_proxy_url(url: str) -> str:
     proxy = os.environ.get("AMAZON_PROXY_URL", "").strip()
-    proxies = {"http": proxy, "https": proxy} if proxy else None
-    if HAS_CURL_CFFI:
-        sess = http_client.Session(impersonate="chrome")
-    else:
-        sess = requests.Session()
-    if proxies:
-        sess.proxies.update(proxies)
-    return sess
+    if not proxy:
+        return url
+    if "{url}" in proxy:
+        return proxy.replace("{url}", quote(url, safe=""))
+    return f"{proxy.rstrip('/')}/{url}"
 
 
-def _extract_glow_csrf(html_text: str) -> str | None:
-    if not html_text:
-        return None
-    decoded = html_lib.unescape(html_text)
-    csrf_match = re.search(
-        r"""anti-csrftoken-a2z["']?\s*(?:value=|content=|:)\s*["']([^"']+)["']""",
-        decoded,
-    )
-    return csrf_match.group(1) if csrf_match else None
+def fetch_html_with_retry(
+    sess: requests.Session | None,
+    url: str,
+    referer: str | None = None,
+    retries: int = 3,
+) -> str | None:
+    client = sess or requests.Session()
+    target_url = _apply_proxy_url(url)
+    for attempt in range(retries):
+        headers = {"User-Agent": random.choice(USER_AGENTS)}
+        if referer:
+            headers["Referer"] = referer
+        try:
+            resp = client.get(target_url, headers=headers, timeout=22)
+        except requests.RequestException:
+            if attempt < retries - 1:
+                time.sleep(random.uniform(1.5, 3.0))
+                continue
+            return None
 
-
-def _fetch_glow_modal_csrf(sess, domain: str) -> str | None:
-    modal_url = (
-        f"https://www.{domain}/gp/glow/get-address-selections.html"
-        "?deviceType=desktop&pageType=Gateway&storeContext=NoStoreName&actionSource=desktop-modal"
-    )
-    headers = {
-        "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
-        "X-Requested-With": "XMLHttpRequest",
-        "Referer": f"https://www.{domain}/",
-    }
-    resp = sess.get(modal_url, headers=headers, timeout=12)
-    if resp.status_code != 200 or is_bot_blocked(resp.text):
-        return None
-    return _extract_glow_csrf(resp.text)
-
-
-def _post_glow_address(sess, domain: str, html_text: str, payload: dict) -> bool:
-    token = _extract_glow_csrf(html_text) or _fetch_glow_modal_csrf(sess, domain)
-    ajax_headers = {
-        "Accept": "application/json, text/javascript, */*; q=0.01",
-        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-        "X-Requested-With": "XMLHttpRequest",
-        "Origin": f"https://www.{domain}",
-        "Referer": f"https://www.{domain}/",
-    }
-    if token:
-        ajax_headers["anti-csrftoken-a2z"] = token
-
-    resp = sess.post(
-        f"https://www.{domain}/portal-migration/hz/glow/address-change?actionSource=glow",
-        data=payload,
-        headers=ajax_headers,
-        timeout=12,
-    )
-    if resp.status_code != 200:
-        return False
-    low_resp = resp.text.lower()
-    return any(
-        k in low_resp
-        for k in (
-            "italia",
-            "italie",
-            "italien",
-            "italy",
-            "20121",
-            "milano",
-            '"isvalidaddress":true',
-            '"countrycode":"it"',
-        )
-    )
+        if resp.status_code == 404:
+            return "NOT_FOUND"
+        text = resp.text or ""
+        low = text.lower()
+        if any(m in low for m in NOT_FOUND_MARKERS) and "producttitle" not in low:
+            return "NOT_FOUND"
+        if resp.status_code in (403, 429, 503) or is_bot_blocked(text):
+            if attempt < retries - 1:
+                time.sleep(random.uniform(2.0, 4.5) * (attempt + 1))
+                continue
+            return None
+        if resp.status_code == 200:
+            return text
+    return None
 
 
 def create_italian_shipping_session(
-    store_code: str, domain: str, accept_language: str | None = None
-):
-    """Configura una sessione HTTP con cookie di telemetria e destinazione di consegna in Italia."""
-    sess = _new_session()
-    sess.headers.update(make_headers(domain, store_code, accept_language))
-    sess.cookies.set("i18n-prefs", "EUR", domain=f".{domain}")
-    sess.cookies.set("csm-hit", _generate_csm_hit(), domain=f".{domain}")
+    store: str, domain: str, lang: str | None = None
+) -> tuple[requests.Session, bool]:
+    sess = requests.Session()
+    accept_lang = lang or DEFAULT_STORE_LANGS.get(store.upper(), "it-IT,it;q=0.9,en;q=0.8")
+    sess.headers.update(
+        {
+            "User-Agent": random.choice(USER_AGENTS),
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+            "Accept-Language": accept_lang,
+            "Accept-Encoding": "gzip, deflate, br",
+            "Upgrade-Insecure-Requests": "1",
+            "Sec-Fetch-Dest": "document",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "same-origin",
+        }
+    )
 
-    confirmed_italy = False
-    domestic_it_payload = {
-        "locationType": "LOCATION_INPUT",
-        "zipCode": "20121",
-        "storeContext": "generic",
-        "deviceType": "web",
-        "pageType": "Gateway",
-        "actionSource": "glow",
-    }
-    country_payload = {
-        "locationType": "COUNTRY",
-        "district": "IT",
-        "countryCode": "IT",
-        "storeContext": "generic",
-        "deviceType": "web",
-        "pageType": "Gateway",
-        "actionSource": "glow",
-    }
+    tld_suffix = domain.split(".")[-1]
+    cookie_domain = f".{domain}"
+    sess.cookies.set("i18n-prefs", "EUR", domain=cookie_domain)
+    sess.cookies.set(f"lc-acb{tld_suffix}", "it_IT" if store.upper() == "IT" else "en_GB", domain=cookie_domain)
 
+    base_url = f"https://www.{domain}"
+    ok = False
     try:
-        home = sess.get(f"https://www.{domain}/", timeout=15)
-        if home.status_code in THROTTLE_STATUS_CODES or is_bot_blocked(home.text):
-            return sess, False
-        if home.status_code != 200:
-            return sess, False
+        r_home = sess.get(f"{base_url}/", timeout=18)
+        csrf_match = re.search(
+            r'anti-csrftoken-a2z["\']?\s*(?:value=|content=|:)\s*["\']([^"\']+)["\']',
+            r_home.text or "",
+            re.I,
+        )
+        ajax_headers = {
+            "Referer": f"{base_url}/",
+            "Origin": base_url,
+            "X-Requested-With": "XMLHttpRequest",
+            "Accept": "application/json, text/javascript, */*; q=0.01",
+        }
+        if csrf_match:
+            ajax_headers["anti-csrftoken-a2z"] = csrf_match.group(1)
 
-        home_soup = BeautifulSoup(home.text, "html.parser")
-        if is_italian_delivery(home_soup):
-            return sess, True
+        if store.upper() == "IT":
+            payload = {
+                "locationType": "LOCATION_INPUT",
+                "zipCode": "10121",
+                "storeContext": "generic",
+                "deviceType": "web",
+                "pageType": "Gateway",
+                "actionSource": "glow",
+            }
+        else:
+            payload = {
+                "locationType": "COUNTRY",
+                "district": "IT",
+                "countryCode": "IT",
+                "storeContext": "generic",
+                "deviceType": "web",
+                "pageType": "Gateway",
+                "actionSource": "glow",
+            }
+        r_geo = sess.post(
+            f"{base_url}/gp/delivery/ajax/address-change.html",
+            data=payload,
+            headers=ajax_headers,
+            timeout=15,
+        )
+        ok = r_geo.status_code == 200
+    except requests.RequestException:
+        ok = False
 
-        time.sleep(random.uniform(1.0, 2.2))
-        payload = domestic_it_payload if store_code.upper() == "IT" else country_payload
-        confirmed_italy = _post_glow_address(sess, domain, home.text, payload)
-    except Exception:
-        pass
-
-    return sess, confirmed_italy
+    return sess, ok
 
 
 def is_italian_delivery(soup: BeautifulSoup) -> bool:
-    """True solo se la pagina dichiara una destinazione di consegna italiana."""
-    el = soup.select_one("#glow-ingress-block, #nav-global-location-popover-link")
-    if not el:
+    blocks = soup.select(
+        "#glow-ingress-block, #contextualIngressPtLabel_deliveryShortLine, "
+        "#deliveryBlockMessage, #mir-layout-DELIVERY_BLOCK"
+    )
+    if not blocks:
         return False
-    text = el.get_text(" ", strip=True).lower()
-    return any(m in text for m in ("italia", "italie", "italien", "italy", "20121", "milano"))
+    txt = " ".join(b.get_text(" ", strip=True).lower() for b in blocks)
+    if any(m in txt for m in NON_ITALY_MARKERS):
+        return False
+    return any(m in txt for m in ITALY_MARKERS)
+
+
+def has_explicit_vat_excluded(soup: BeautifulSoup) -> bool:
+    nodes = soup.select(
+        "#corePriceDisplay_desktop_feature_div, #corePrice_feature_div, "
+        "#taxInclusiveMessage, #vatMessage_feature_div, #price"
+    )
+    txt = " ".join(n.get_text(" ", strip=True).lower() for n in nodes)
+    return any(m in txt for m in VAT_EXCLUDED_MARKERS)
 
 
 def is_us_vat_excluded(html: str) -> bool:
-    """True se Amazon mostra listino export extra-UE senza IVA europea."""
-    low = html.lower()
-    if any(m in low for m in NON_US_SHIPPABLE_MARKERS):
+    if not html:
         return False
-    return any(m in low for m in US_EXPORT_MARKERS)
-
-
-def has_explicit_vat_excluded(html_or_soup) -> bool:
-    """True se il box prezzo dichiara esplicitamente IVA esclusa / Hors TVA / Import Fees Deposit."""
-    if isinstance(html_or_soup, BeautifulSoup):
-        nodes = html_or_soup.select(
-            "#corePriceDisplay_desktop_feature_div, #corePrice_feature_div, #taxInclusiveMessage"
-        )
-        if not nodes:
-            return False
-        low = " ".join(n.get_text(" ", strip=True) for n in nodes).lower()
-        return any(m in low for m in VAT_EXCLUDED_MARKERS) or bool(HT_MARKER_RE.search(low))
-    if "<" in str(html_or_soup):
-        return has_explicit_vat_excluded(BeautifulSoup(str(html_or_soup), "html.parser"))
-    low = str(html_or_soup).lower()
-    return any(m in low for m in VAT_EXCLUDED_MARKERS) or bool(HT_MARKER_RE.search(low))
-
-
-def has_explicit_vat_included(html: str) -> bool:
-    """True se la pagina dichiara esplicitamente che il prezzo include l'IVA."""
     low = html.lower()
-    return any(m in low for m in VAT_INCLUDED_MARKERS)
-
-
-def extract_product_details(soup: BeautifulSoup) -> str:
-    """Estrae testo completo da titolo, bullet, tabelle tecniche, descrizione e contenuti A+."""
-    return " ".join(e.get_text(" ", strip=True) for e in soup.select(DETAIL_SELECTORS))
-
-
-def has_osm_battery_marker(soup: BeautifulSoup) -> bool:
-    """True se le specifiche/descrizione/A+ contengono marcatori OSM o BEE-001 (-01)."""
-    return bool(OSM_MARKER_RE.search(extract_product_details(soup)))
-
-
-def detect_condition(soup: BeautifulSoup, title: str) -> str:
-    """Ritorna 'new', 'used' o 'unknown' ispezionando titolo, venditore e buybox."""
-    if USED_TITLE_RE.search(title):
-        return "used"
-    if soup.select_one("#usedOnlyBuybox"):
-        return "used"
-    for el in soup.select("#usedOnlyBuybox, #usedBuySection, #usedAccordionRow"):
-        el.decompose()
-    seller_buybox_nodes = soup.select(
-        "#merchant-info, #tabular-buybox, #merchantInfoFeature_feature_div, "
-        "#sellerProfileTriggerId, [offer-display-feature-name='desktop-merchant-info'], "
-        "#buybox, #desktop_qualifiedBuyBox, #exports_desktop_qualifiedBuybox_tlc_feature_div, "
-        "#corePrice_feature_div"
+    return (
+        '"countrycode":"us"' in low
+        or '"marketplaceid":"atvpdkikx0der"' in low
+        or any(m in low for m in NON_ITALY_MARKERS)
     )
-    if seller_buybox_nodes:
-        box_text = " ".join(n.get_text(" ", strip=True) for n in seller_buybox_nodes)
-        if USED_SELLER_BUYBOX_RE.search(box_text):
-            return "used"
-    for el in soup.select("#usedOnlyBuybox, #usedBuySection, #usedAccordionRow"):
-        el.decompose()
-    if soup.select_one("#add-to-cart-button, #buy-now-button"):
-        return "new"
-    return "unknown"
 
 
-def detect_amazon_seller(soup: BeautifulSoup, html: str) -> tuple[bool, str, bool]:
-    """Ritorna (sold_by_amazon, seller_text, is_us_geo)."""
-    is_us_geo = any(m in html.lower() for m in US_EXPORT_MARKERS)
-
-    el = soup.select_one(
-        "#sellerProfileTriggerId, "
-        "[offer-display-feature-name='desktop-merchant-info'] .offer-display-feature-text-message"
-    )
-    name = el.get_text(" ", strip=True) if el else ""
-
-    if not name:
-        for box in soup.select("#merchant-info, #tabular-buybox, #merchantInfoFeature_feature_div"):
-            box_text = box.get_text(" ", strip=True)
-            m = SOLD_BY_RE.search(box_text)
-            if m:
-                name = m.group(1).strip()
-                if name.lower().startswith("amazon"):
-                    name = "Amazon"
-                    if re.search(
-                        r"warehouse|resale|seconda mano|seconde main|segunda mano|gebraucht",
-                        box_text,
-                        re.IGNORECASE,
-                    ):
-                        name = "Amazon Warehouse (usato)"
-                break
-
-    if name:
-        if AMAZON_NAME_RE.match(name):
-            return True, "Venduto da Amazon", is_us_geo
-        return False, f"Venditore: {name[:60]}", is_us_geo
-
-    return False, "Venditore non rilevato", True
+def _parse_num(raw: str) -> float | None:
+    if not raw:
+        return None
+    cleaned = re.sub(r"[^\d,.]", "", str(raw))
+    m = re.fullmatch(r"(\d{1,3}(?:[.,]\d{3})*|\d+)[.,](\d{2})", cleaned)
+    if not m:
+        return None
+    whole = re.sub(r"[.,]", "", m.group(1))
+    val = float(f"{whole}.{m.group(2)}")
+    return val if val > 0 else None
 
 
-def classify_seller(soup: BeautifulSoup, sold_by_amazon: bool, seller_text: str) -> str:
-    """Ritorna 'amazon', 'fba' (venduto da altri, spedito da Amazon), 'third' o 'unknown'."""
-    if sold_by_amazon:
-        return "amazon"
-    if not seller_text.startswith("Venditore:"):
-        return "unknown"
-    el = soup.select_one(
-        "[offer-display-feature-name='desktop-fulfiller-info'] .offer-display-feature-text-message"
-    )
-    shipper = el.get_text(" ", strip=True) if el else ""
-    if not shipper:
-        box = soup.select_one("#merchant-info, #tabular-buybox, #merchantInfoFeature_feature_div")
-        text = box.get_text(" ", strip=True) if box else ""
-        if re.search(
-            r"(spedito|expédié|versand|enviado|ships)\s+(da|par|durch|por|from)\s+amazon",
-            text,
-            re.IGNORECASE,
-        ):
-            return "fba"
-        m = re.search(
-            r"(?:spedizione da|spedito da|expédié par|versand durch|enviado por|ships from)\s*:?\s*(\S+)",
-            text,
-            re.IGNORECASE,
-        )
-        shipper = m.group(1) if m else ""
-    if not shipper:
-        return "unknown"
-    return "fba" if shipper.lower().startswith("amazon") else "third"
+def extract_fallback_price(
+    soup: BeautifulSoup, html: str, expected_asin: str | None = None
+) -> float | None:
+    clean_soup = BeautifulSoup(str(soup), "html.parser")
+    for sel in SPONSORED_SELECTORS:
+        for bad in clean_soup.select(sel):
+            bad.decompose()
 
-
-def extract_fallback_price(soup: BeautifulSoup, html: str) -> float | None:
-    """Estrazione di riserva quando il blocco prezzo principale non è renderizzato."""
-    meta_price = soup.select_one("meta[itemprop='price'][content], [data-asin-price]")
-    if meta_price:
-        raw = meta_price.get("content") or meta_price.get("data-asin-price") or ""
-        try:
-            val = float(str(raw).replace(",", "."))
-            if val > 0:
-                return round(val, 2)
-        except ValueError:
-            pass
-
-    for pat in (
-        r'"priceAmount"\s*:\s*(\d+(?:\.\d{1,2})?)',
-        r'"buyingPrice"\s*:\s*(\d+(?:\.\d{1,2})?)',
+    for sel in (
+        "#priceblock_ourprice",
+        "#priceblock_dealprice",
+        "#priceblock_saleprice",
+        "#newBuyBoxPrice",
+        "#price_inside_buybox",
     ):
-        m = re.search(pat, html)
-        if m:
-            try:
-                val = float(m.group(1))
-                if val > 0:
-                    return round(val, 2)
-            except ValueError:
-                pass
+        el = clean_soup.select_one(sel)
+        if el:
+            val = _parse_num(el.get_text())
+            if val is not None:
+                return val
+
+    inp = clean_soup.select_one("input#attach-base-product-price, input#twister-plus-price-data-price")
+    if inp and inp.get("value"):
+        val = _parse_num(inp.get("value"))
+        if val is not None:
+            return val
+
+    clean_html = str(clean_soup)
+    exp = expected_asin.upper() if expected_asin else None
+    for m in re.finditer(r"\{[^{}]{0,400}\"priceAmount\"\s*:\s*([0-9]+(?:\.[0-9]{1,2})?)[^{}]{0,400}\}", clean_html):
+        blob = m.group(0)
+        if exp:
+            asin_m = re.search(r'"asin"\s*:\s*"([A-Z0-9]{10})"', blob, re.I)
+            if asin_m and asin_m.group(1).upper() != exp:
+                continue
+        try:
+            val = float(m.group(1))
+            if val > 0:
+                return val
+        except ValueError:
+            continue
+
     return None
 
 
 def extract_buying_choices_price(soup: BeautifulSoup) -> float | None:
-    """Estrae il prezzo dal box 'Tutte le opzioni di acquisto' quando la buybox principale è nascosta."""
     for sel in (
-        "#buybox-see-all-buying-choices .a-price .a-offscreen",
-        "#olpLinkWidget_feature_div .a-price .a-offscreen",
-        "#aod-ingress-link .a-price .a-offscreen",
-        "#exports_desktop_qualifiedBuybox_tlc_feature_div .a-price .a-offscreen",
+        "#olp_feature_div .a-color-price",
+        "#buybox-see-all-buying-choices .a-color-price",
+        "#olpLinkWidget_feature_div .a-color-price",
     ):
         for el in soup.select(sel):
-            digits = re.sub(r"[^\d,.]", "", el.get_text())
-            m = re.fullmatch(r"(\d{1,3}(?:[.,]\d{3})*|\d+)[.,](\d{2})", digits)
-            if m:
-                val = float(f"{re.sub(r'[.,]', '', m.group(1))}.{m.group(2)}")
-                if val > 0:
-                    return round(val, 2)
+            val = _parse_num(el.get_text())
+            if val is not None:
+                return val
     return None
 
 
-def parse_keepa_chart_png(png_bytes: bytes, min_val: float = 0.0, max_val: float = 0.0) -> float | None:
-    """Estrae via OCR in RAM il prezzo attuale dal riquadro arancione Amazon di un grafico PNG Keepa."""
+def extract_product_details(soup: BeautifulSoup) -> str:
+    selectors = (
+        "#productTitle",
+        "#feature-bullets",
+        "#productDetails_techSpec_section_1",
+        "#productDetails_techSpec_section_2",
+        "#productDetails_detailBullets_sections1",
+        "#detailBullets_feature_div",
+        "#productOverview_feature_div",
+        "#aplus",
+    )
+    parts = []
+    for sel in selectors:
+        for el in soup.select(sel):
+            txt = el.get_text(" ", strip=True)
+            if txt:
+                parts.append(txt)
+    return " ".join(parts)
+
+
+def detect_condition(soup: BeautifulSoup, title: str = "") -> str:
+    nodes = soup.select(
+        "#merchant-info, #tabular-buybox, #usedBuySection, "
+        "#usedAccordionRow, #buybox, #qualifiedBuybox"
+    )
+    blob = " ".join([title] + [n.get_text(" ", strip=True) for n in nodes]).lower()
+    if any(m in blob for m in USED_MARKERS):
+        return "used"
+    if soup.select_one("#add-to-cart-button, #buy-now-button, #newAccordionRow"):
+        return "new"
+    return "unknown"
+
+
+def detect_amazon_seller(soup: BeautifulSoup, html: str = "") -> tuple[bool, str, str]:
+    seller_name = ""
+    fulfiller_name = ""
+
+    tab_rows = soup.select("#tabular-buybox tr, #tabular-buybox .tabular-buybox-text")
+    tab_text = " ".join(r.get_text(" ", strip=True) for r in tab_rows)
+
+    s_el = soup.select_one("#sellerProfileTriggerId")
+    if s_el:
+        seller_name = s_el.get_text(strip=True)
+
+    m_el = soup.select_one("#merchant-info")
+    m_text = m_el.get_text(" ", strip=True) if m_el else ""
+
+    f_el = soup.select_one("#fulfillerInfoFeature_feature_div")
+    if f_el:
+        fulfiller_name = f_el.get_text(" ", strip=True)
+
+    combined = f"{tab_text} {m_text} {seller_name}".lower()
+    if not seller_name and "amazon" in combined and "warehouse" not in combined:
+        seller_name = "Amazon"
+
+    is_amazon = False
+    if seller_name.lower().startswith("amazon") and "warehouse" not in seller_name.lower():
+        is_amazon = True
+    elif re.search(
+        r"(?:venduto e spedito da|sold by|vendu par|verkauf durch|vendido por)\s*:?\s*amazon(?:\.[a-z]{2})?\b",
+        combined,
+    ):
+        is_amazon = True
+
+    return is_amazon, seller_name, fulfiller_name
+
+
+def classify_seller(soup: BeautifulSoup, amazon: bool, seller: str = "") -> str:
+    if amazon:
+        return "amazon"
+    blob = " ".join(
+        el.get_text(" ", strip=True).lower()
+        for el in soup.select("#tabular-buybox, #merchant-info, #fulfillerInfoFeature_feature_div")
+    )
+    if any(m in blob for m in FBA_MARKERS):
+        return "fba"
+    if seller or soup.select_one("#sellerProfileTriggerId"):
+        return "third"
+    return "unknown"
+
+
+def fetch_keepa_prices(asins: list[str], keepa_id: int = 8) -> dict[str, dict]:
+    api_key = os.environ.get("KEEPA_API_KEY", "").strip()
+    clean_asins = list(dict.fromkeys(a.upper() for a in asins if a))
+    if not api_key or not clean_asins:
+        return {}
+    out: dict[str, dict] = {}
     try:
-        from PIL import Image
-    except ImportError:
-        return None
-    try:
-        img = Image.open(io.BytesIO(png_bytes)).convert("RGB")
-    except Exception:
-        return None
-    w, h = img.size
-    if w < 200 or h < 100:
-        return None
-    strip = img.crop((int(w * 0.78), 0, w, h))
-    sw, sh = strip.size
-    px = strip.load()
-    orange_ys = []
-    for y in range(sh):
-        for x in range(sw):
-            r, g, b = px[x, y]
-            if r >= 200 and 100 <= g <= 190 and b <= 90:
-                orange_ys.append(y)
-                break
-    if len(orange_ys) < 6:
-        return None
-    y0 = max(0, min(orange_ys) - 6)
-    y1 = min(sh, max(orange_ys) + 7)
-    badge = strip.crop((0, y0, sw, y1))
-    bw, bh = badge.size
-    mask = Image.new("L", (bw, bh), 255)
-    bpx = badge.load()
-    mpx = mask.load()
-    for y in range(bh):
-        for x in range(bw):
-            r, g, b = bpx[x, y]
-            if r < 110 and g < 110 and b < 110:
-                mpx[x, y] = 0
-    up = mask.resize((bw * 2, bh * 2), Image.Resampling.LANCZOS)
-    buf = io.BytesIO()
-    up.save(buf, format="PNG")
-    try:
-        proc = subprocess.run(
-            [
-                "tesseract",
-                "stdin",
-                "stdout",
-                "--psm",
-                "6",
-                "-c",
-                "tessedit_char_whitelist=0123456789.,€",
-            ],
-            input=buf.getvalue(),
-            capture_output=True,
-            timeout=8,
+        resp = requests.get(
+            "https://api.keepa.com/product",
+            params={
+                "key": api_key,
+                "domain": keepa_id,
+                "asin": ",".join(clean_asins[:20]),
+                "stats": 1,
+            },
+            timeout=15,
         )
-    except Exception:
-        return None
-    if proc.returncode != 0:
-        return None
-    raw_txt = proc.stdout.decode("utf-8", errors="ignore")
-    for tok in re.findall(r"\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?", raw_txt):
-        if "." in tok or "," in tok:
-            digits = re.sub(r"[^\d,.]", "", tok)
-            m = re.fullmatch(r"(\d{1,3}(?:[.,]\d{3})*|\d+)[.,](\d{2})", digits)
-            if not m:
-                continue
-            val = float(f"{re.sub(r'[.,]', '', m.group(1))}.{m.group(2)}")
-        else:
-            val = float(tok)
-        if val <= 0:
-            continue
-        if min_val > 0 and val < min_val:
-            continue
-        if max_val > 0 and val > max_val:
-            continue
-        return round(val, 2)
-    return None
+        if resp.status_code != 200:
+            return {}
+        for prod in resp.json().get("products") or []:
+            asin = (prod.get("asin") or "").upper()
+            cur = ((prod.get("stats") or {}).get("current") or [])
+            if asin and len(cur) > 0 and isinstance(cur[0], int) and cur[0] > 0:
+                out[asin] = {"amazon": round(cur[0] / 100.0, 2)}
+    except (requests.RequestException, ValueError):
+        return {}
+    return out
 
 
 def fetch_keepa_chart_ocr(
-    asin: str, store_code: str, min_val: float = 0.0, max_val: float = 0.0
+    asin: str, store: str, min_val: float = 0.0, max_val: float = 5000.0
 ) -> float | None:
-    """Scarica in RAM il grafico Keepa (range=7, solo Amazon, 800x400) e legge via OCR il prezzo attuale."""
+    domain_map = {"IT": "it", "FR": "fr", "DE": "de", "ES": "es"}
+    dom = domain_map.get(store.upper())
+    if not dom or not asin:
+        return None
     try:
-        r = requests.get(
-            "https://graph.keepa.com/pricehistory.png",
-            params={
-                "asin": asin.upper(),
-                "domain": store_code.lower(),
-                "amazon": 1,
-                "new": 0,
-                "used": 0,
-                "range": 7,
-                "width": 800,
-                "height": 400,
-            },
-            headers={"User-Agent": random.choice(USER_AGENTS)},
-            timeout=12,
-        )
-        if r.status_code != 200 or not r.content:
-            return None
-        return parse_keepa_chart_png(r.content, min_val=min_val, max_val=max_val)
-    except Exception:
+        from PIL import Image
+        import pytesseract
+    except ImportError:
         return None
 
-
-def fetch_keepa_prices(asins: list, keepa_id: int) -> dict:
-    """Prezzi attuali dall'API ufficiale Keepa (serve il secret KEEPA_API_KEY)."""
-    key = os.environ.get("KEEPA_API_KEY", "").strip()
-    if not key or not asins:
-        return {}
+    url = (
+        f"https://graph.keepa.com/pricehistory.png"
+        f"?asin={asin.upper()}&domain={dom}&amazon=1&new=1&used=0&salesrank=0&range=30"
+    )
     try:
-        r = requests.get(
-            "https://api.keepa.com/product",
-            params={"key": key, "domain": keepa_id, "asin": ",".join(asins[:100]), "stats": 1},
-            timeout=30,
-        )
-        r.raise_for_status()
-        out = {}
-        for p in r.json().get("products") or []:
-            cur = (p.get("stats") or {}).get("current") or []
-            vals = [cur[i] / 100 if len(cur) > i and cur[i] and cur[i] > 0 else None for i in (0, 1)]
-            out[p.get("asin")] = {"amazon": vals[0], "new": vals[1]}
-        return out
-    except (requests.RequestException, ValueError) as exc:
-        print(f"Keepa API non disponibile: {type(exc).__name__}")
-        return {}
-
-
-def fetch_html_with_retry(
-    sess, url: str, retries: int = 2, referer: str | None = None
-) -> str | None:
-    """Scarica HTML gestendo 404 ('NOT_FOUND') senza retry e fermandosi subito su throttling WAF."""
-    req_headers = {"Referer": referer} if referer else None
-    for attempt in range(retries):
-        try:
-            r = sess.get(url, timeout=15, headers=req_headers) if req_headers else sess.get(url, timeout=15)
-            if r.status_code == 404:
-                return "NOT_FOUND"
-            if r.status_code in THROTTLE_STATUS_CODES or is_bot_blocked(r.text):
-                return None
-            if r.status_code == 200:
-                return r.text
-        except Exception:
-            pass
-        if attempt < retries - 1:
-            time.sleep(2.0 * (attempt + 1))
-    return None
+        resp = requests.get(url, headers={"User-Agent": random.choice(USER_AGENTS)}, timeout=15)
+        if resp.status_code != 200 or not resp.content:
+            return None
+        img = Image.open(io.BytesIO(resp.content))
+        w, h = img.size
+        crops = [
+            img.crop((int(w * 0.76), 0, w, int(h * 0.85))),
+            img.crop((int(w * 0.55), int(h * 0.72), w, h)),
+        ]
+        candidates = []
+        for idx, crop in enumerate(crops):
+            text = pytesseract.image_to_string(crop, config="--psm 6")
+            pattern = (
+                r"(?:€\s*)?(\d{1,4}[.,]\d{2})(?:\s*€)?"
+                if idx == 0
+                else r"€\s*(\d{1,4}(?:[.,]\d{2})?)|(\d{1,4}[.,]\d{2})\s*€"
+            )
+            for m in re.finditer(pattern, text):
+                raw = next((g for g in m.groups() if g), None)
+                if not raw:
+                    continue
+                val = _parse_num(raw if ("," in raw or "." in raw) else f"{raw}.00")
+                if val is not None and min_val <= val <= max_val:
+                    candidates.append(val)
+            if candidates:
+                return candidates[0]
+        return None
+    except Exception:
+        return None
