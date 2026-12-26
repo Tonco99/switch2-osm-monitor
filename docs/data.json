@@ -1,12 +1,12 @@
 {
- "updated_at": "2026-12-26 17:59 UTC",
- "read": 4,
- "pages": 11,
+ "updated_at": "2026-12-26 18:08 UTC",
+ "read": 0,
+ "pages": 4,
  "store_status": {
-  "FR": "ok",
   "DE": "blocked",
   "ES": "skipped",
-  "IT": "skipped"
+  "IT": "skipped",
+  "FR": "skipped"
  },
  "stores": {
   "IT": {
@@ -32,279 +32,153 @@
  },
  "items": [
   {
-   "product": "ps5",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0BN48Z569",
-   "title": "Sony PS5 825GB Digital Edition White EU1",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 850,
-   "variant": "base",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {},
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0BN48Z569",
-   "checked_at": "2026-12-26 17:57 UTC",
-   "stale": false,
-   "history": []
-  },
-  {
-   "product": "ps5",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0B5DM6254",
-   "title": "Sony PS5 Digital Edition 825GB with Horizon Forbidden West EU White",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 1,
-   "variant": "digital",
-   "bundle": false,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {},
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0B5DM6254",
-   "checked_at": "2026-12-26 16:32 UTC",
-   "stale": true,
-   "history": []
-  },
-  {
-   "product": "ps5",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0CQPMYTVM",
-   "title": "Playstation 5 Console: Disc Edition (SLIM) (EU) /PS5",
-   "price": 1089.99,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 850,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "third",
-   "tags": {},
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0CQPMYTVM",
-   "checked_at": "2026-12-26 16:32 UTC",
-   "stale": true,
-   "history": [
-    {
-     "t": "2026-12-26 05:46 UTC",
-     "p": 1089.99
-    }
-   ]
-  },
-  {
-   "product": "ps5",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B09ZYB72VP",
-   "title": "Playstation PS5 Digital Console + Horizon Forbidden West Bundle",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 1,
-   "variant": "digital",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {},
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B09ZYB72VP",
-   "checked_at": "2026-12-26 16:33 UTC",
-   "stale": true,
-   "history": []
-  },
-  {
-   "product": "ps5",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0BD5NZ6C6",
-   "title": "SONY PS5 825GB Digital Edition White Japan spec",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 850,
-   "variant": "base",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {},
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0BD5NZ6C6",
-   "checked_at": "2026-12-26 17:03 UTC",
-   "stale": true,
-   "history": []
-  },
-  {
-   "product": "ps5",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0DM8SFRJV",
-   "title": "Sony Playstation 5 PRO 2TB Digital, CUH-7021",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 800,
-   "variant": "base",
-   "bundle": false,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {},
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0DM8SFRJV",
-   "checked_at": "2026-12-26 17:03 UTC",
-   "stale": true,
-   "history": [
-    {
-     "t": "2026-12-26 05:46 UTC",
-     "p": 1849.99
-    },
-    {
-     "t": "2026-12-26 15:21 UTC",
-     "p": 1799.99
-    }
-   ]
-  },
-  {
    "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HCPTNRZJ",
-   "title": "Nintendo Console Switch 2 (batterie remplaçable par l'utilisateur)",
-   "price": 432.0,
-   "price_status": "estimated",
-   "net_price": 360.0,
-   "vat_excluded": true,
-   "vat_rate": 20,
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0HNPC5QQ3",
+   "title": "Nintendo Switch 2",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
    "target": 450,
    "variant": "base",
    "bundle": false,
    "condition": "new",
    "seller_type": "unknown",
-   "tags": {
-    "batteria": "ok"
-   },
+   "tags": {},
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HCPTNRZJ",
-   "checked_at": "2026-12-26 17:58 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-23 18:13 UTC",
-     "p": 431.04
-    },
-    {
-     "t": "2026-12-24 12:41 UTC",
-     "p": 380.69
-    },
-    {
-     "t": "2026-12-24 17:32 UTC",
-     "p": 414.72
-    },
-    {
-     "t": "2026-12-25 03:34 UTC",
-     "p": 423.36
-    },
-    {
-     "t": "2026-12-26 09:34 UTC",
-     "p": 414.72
-    }
-   ]
+   "url": "https://www.amazon.de/dp/B0HNPC5QQ3",
+   "checked_at": "2026-12-26 18:07 UTC",
+   "stale": true
   },
   {
    "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HNPC5QQ3",
-   "title": "Nintendo Switch 2 Console + le jeu Switch Sports Resort (batterie remplaçable par l'utilisateur)",
-   "price": 479.99,
-   "price_status": "estimated",
-   "net_price": 399.99,
-   "vat_excluded": true,
-   "vat_rate": 20,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "unknown",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HNPC5QQ3",
-   "checked_at": "2026-12-26 17:58 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-23 18:13 UTC",
-     "p": 403.67
-    },
-    {
-     "t": "2026-12-24 17:32 UTC",
-     "p": 455.9
-    },
-    {
-     "t": "2026-12-26 09:33 UTC",
-     "p": 467.95
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
+   "store": "DE",
+   "flag": "🇩🇪",
    "asin": "B0HK2C5R1M",
-   "title": "Nintendo Pack console Switch 2 + le jeu Mario Kart World",
+   "title": "Nintendo Switch 2",
    "price": null,
    "price_status": "unavailable",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 470,
+   "vat_rate": 19,
+   "target": 450,
    "variant": "base",
-   "bundle": true,
-   "condition": "unknown",
+   "bundle": false,
+   "condition": "new",
    "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B0HK2C5R1M",
+   "checked_at": "2026-12-26 18:07 UTC",
+   "stale": true
+  },
+  {
+   "product": "switch",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2 (2026)",
+   "price": 469.0,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "amazon",
    "tags": {
     "batteria": "probabile"
    },
-   "verified": false,
+   "verified": true,
    "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HK2C5R1M",
-   "checked_at": "2026-12-26 17:58 UTC",
-   "stale": false,
+   "url": "https://www.amazon.de/dp/B0HCPTNRZJ",
+   "checked_at": "2026-12-26 09:35 UTC",
+   "stale": true,
    "history": [
     {
-     "t": "2026-12-26 02:04 UTC",
-     "p": 580.0
+     "t": "2026-12-23 18:09 UTC",
+     "p": 469.0
     }
    ]
+  },
+  {
+   "product": "ps5",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0BN48Z569",
+   "title": "SONY PS5 825GB Digital Edition White EU1",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
+   "target": 1,
+   "variant": "digital",
+   "bundle": false,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B0BN48Z569",
+   "checked_at": "2026-12-26 15:22 UTC",
+   "stale": true,
+   "history": []
+  },
+  {
+   "product": "ps5",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0B5DM6254",
+   "title": "Console Sony PlayStation 5 Edition Digital Avec Horizon Forbidden West EU",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
+   "target": 1,
+   "variant": "digital",
+   "bundle": false,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B0B5DM6254",
+   "checked_at": "2026-12-26 15:23 UTC",
+   "stale": true,
+   "history": []
+  },
+  {
+   "product": "ps5",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B09ZYB72VP",
+   "title": "Playstation 5 Console Digital Edition - Horizon Forbidden West Bundle [No Code Included] (PS5)",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
+   "target": 1,
+   "variant": "digital",
+   "bundle": true,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B09ZYB72VP",
+   "checked_at": "2026-12-26 15:23 UTC",
+   "stale": true,
+   "history": []
   },
   {
    "product": "ps5",
@@ -445,88 +319,16 @@
    "stale": true
   },
   {
-   "product": "ps5",
-   "store": "DE",
-   "flag": "🇩🇪",
-   "asin": "B0BN48Z569",
-   "title": "SONY PS5 825GB Digital Edition White EU1",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 19,
-   "target": 1,
-   "variant": "digital",
-   "bundle": false,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {},
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.de/dp/B0BN48Z569",
-   "checked_at": "2026-12-26 15:22 UTC",
-   "stale": true,
-   "history": []
-  },
-  {
-   "product": "ps5",
-   "store": "DE",
-   "flag": "🇩🇪",
-   "asin": "B0B5DM6254",
-   "title": "Console Sony PlayStation 5 Edition Digital Avec Horizon Forbidden West EU",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 19,
-   "target": 1,
-   "variant": "digital",
-   "bundle": false,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {},
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.de/dp/B0B5DM6254",
-   "checked_at": "2026-12-26 15:23 UTC",
-   "stale": true,
-   "history": []
-  },
-  {
-   "product": "ps5",
-   "store": "DE",
-   "flag": "🇩🇪",
-   "asin": "B09ZYB72VP",
-   "title": "Playstation 5 Console Digital Edition - Horizon Forbidden West Bundle [No Code Included] (PS5)",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 19,
-   "target": 1,
-   "variant": "digital",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {},
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.de/dp/B09ZYB72VP",
-   "checked_at": "2026-12-26 15:23 UTC",
-   "stale": true,
-   "history": []
-  },
-  {
    "product": "switch",
-   "store": "DE",
-   "flag": "🇩🇪",
+   "store": "ES",
+   "flag": "🇪🇸",
    "asin": "B0HCPTNRZJ",
-   "title": "Nintendo Switch 2 (2026)",
-   "price": 469.0,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 19,
+   "title": "Nintendo Switch 2",
+   "price": 476.99,
+   "price_status": "estimated",
+   "net_price": 394.21,
+   "vat_excluded": true,
+   "vat_rate": 21,
    "target": 450,
    "variant": "base",
    "bundle": false,
@@ -535,17 +337,94 @@
    "tags": {
     "batteria": "probabile"
    },
-   "verified": true,
+   "verified": false,
    "alert": false,
-   "url": "https://www.amazon.de/dp/B0HCPTNRZJ",
-   "checked_at": "2026-12-26 09:35 UTC",
+   "url": "https://www.amazon.es/dp/B0HCPTNRZJ",
+   "checked_at": "2026-12-26 12:02 UTC",
    "stale": true,
    "history": [
     {
-     "t": "2026-12-23 18:09 UTC",
-     "p": 469.0
+     "t": "2026-12-23 20:34 UTC",
+     "p": 421.44
+    },
+    {
+     "t": "2026-12-25 06:03 UTC",
+     "p": 430.22
     }
    ]
+  },
+  {
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HNPC5QQ3",
+   "title": "Nintendo Switch 2 + Nintendo Switch Sport Resort + 3 meses Switch Online",
+   "price": 519.01,
+   "price_status": "estimated",
+   "net_price": 428.93,
+   "vat_excluded": true,
+   "vat_rate": 21,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.es/dp/B0HNPC5QQ3",
+   "checked_at": "2026-12-26 12:02 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 20:34 UTC",
+     "p": 403.67
+    },
+    {
+     "t": "2026-12-24 06:19 UTC",
+     "p": 465.4
+    },
+    {
+     "t": "2026-12-25 06:04 UTC",
+     "p": 455.9
+    },
+    {
+     "t": "2026-12-25 11:04 UTC",
+     "p": 465.4
+    },
+    {
+     "t": "2026-12-25 14:49 UTC",
+     "p": 467.95
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HK2C5R1M",
+   "title": "Nintendo Switch 2 + Mario Kart World + 3M NSO",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 21,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.es/dp/B0HK2C5R1M",
+   "checked_at": "2026-12-26 13:16 UTC",
+   "stale": true,
+   "history": []
   },
   {
    "product": "ps5",
@@ -764,111 +643,112 @@
   },
   {
    "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
+   "store": "IT",
+   "flag": "🇮🇹",
    "asin": "B0HCPTNRZJ",
    "title": "Nintendo Switch 2",
-   "price": 476.99,
-   "price_status": "estimated",
-   "net_price": 394.21,
-   "vat_excluded": true,
-   "vat_rate": 21,
+   "price": 477.99,
+   "price_status": "unconfirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
    "target": 450,
    "variant": "base",
    "bundle": false,
    "condition": "new",
+   "seller_type": "third",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HCPTNRZJ",
+   "checked_at": "2026-12-26 17:01 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 18:12 UTC",
+     "p": 481.0
+    },
+    {
+     "t": "2026-12-24 03:47 UTC",
+     "p": 460.0
+    },
+    {
+     "t": "2026-12-26 04:31 UTC",
+     "p": 460.49
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HNPC5QQ3",
+   "title": "Nintendo Switch 2 Switch Sports Resort",
+   "price": 499.99,
+   "price_status": "unconfirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "used",
    "seller_type": "amazon",
    "tags": {
     "batteria": "probabile"
    },
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.es/dp/B0HCPTNRZJ",
-   "checked_at": "2026-12-26 12:02 UTC",
+   "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
+   "checked_at": "2026-12-26 17:01 UTC",
    "stale": true,
    "history": [
     {
-     "t": "2026-12-23 20:34 UTC",
-     "p": 421.44
-    },
-    {
-     "t": "2026-12-25 06:03 UTC",
-     "p": 430.22
+     "t": "2026-12-23 18:13 UTC",
+     "p": 499.99
     }
    ]
   },
   {
    "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0HNPC5QQ3",
-   "title": "Nintendo Switch 2 + Nintendo Switch Sport Resort + 3 meses Switch Online",
-   "price": 519.01,
-   "price_status": "estimated",
-   "net_price": 428.93,
-   "vat_excluded": true,
-   "vat_rate": 21,
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HK2C5R1M",
+   "title": "Nintendo Switch 2 + Mario Kart World",
+   "price": 547.0,
+   "price_status": "unconfirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
    "target": 470,
    "variant": "base",
    "bundle": true,
    "condition": "new",
-   "seller_type": "amazon",
+   "seller_type": "third",
    "tags": {
     "batteria": "probabile"
    },
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.es/dp/B0HNPC5QQ3",
-   "checked_at": "2026-12-26 12:02 UTC",
+   "url": "https://www.amazon.it/dp/B0HK2C5R1M",
+   "checked_at": "2026-12-26 17:02 UTC",
    "stale": true,
    "history": [
     {
-     "t": "2026-12-23 20:34 UTC",
-     "p": 403.67
+     "t": "2026-12-24 03:46 UTC",
+     "p": 539.0
     },
     {
-     "t": "2026-12-24 06:19 UTC",
-     "p": 465.4
+     "t": "2026-12-24 15:02 UTC",
+     "p": 523.0
     },
     {
-     "t": "2026-12-25 06:04 UTC",
-     "p": 455.9
-    },
-    {
-     "t": "2026-12-25 11:04 UTC",
-     "p": 465.4
-    },
-    {
-     "t": "2026-12-25 14:49 UTC",
-     "p": 467.95
+     "t": "2026-12-24 17:31 UTC",
+     "p": 547.0
     }
    ]
-  },
-  {
-   "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0HK2C5R1M",
-   "title": "Nintendo Switch 2 + Mario Kart World + 3M NSO",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 21,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.es/dp/B0HK2C5R1M",
-   "checked_at": "2026-12-26 13:16 UTC",
-   "stale": true,
-   "history": []
   },
   {
    "product": "ps5",
@@ -1092,112 +972,347 @@
   },
   {
    "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
+   "store": "FR",
+   "flag": "🇫🇷",
    "asin": "B0HCPTNRZJ",
-   "title": "Nintendo Switch 2",
-   "price": 477.99,
-   "price_status": "unconfirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
+   "title": "Nintendo Console Switch 2 (batterie remplaçable par l'utilisateur)",
+   "price": 432.0,
+   "price_status": "estimated",
+   "net_price": 360.0,
+   "vat_excluded": true,
+   "vat_rate": 20,
    "target": 450,
    "variant": "base",
    "bundle": false,
    "condition": "new",
-   "seller_type": "third",
+   "seller_type": "unknown",
    "tags": {
-    "batteria": "probabile"
+    "batteria": "ok"
    },
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.it/dp/B0HCPTNRZJ",
-   "checked_at": "2026-12-26 17:01 UTC",
-   "stale": true,
-   "history": [
-    {
-     "t": "2026-12-23 18:12 UTC",
-     "p": 481.0
-    },
-    {
-     "t": "2026-12-24 03:47 UTC",
-     "p": 460.0
-    },
-    {
-     "t": "2026-12-26 04:31 UTC",
-     "p": 460.49
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0HNPC5QQ3",
-   "title": "Nintendo Switch 2 Switch Sports Resort",
-   "price": 499.99,
-   "price_status": "unconfirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "used",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
-   "checked_at": "2026-12-26 17:01 UTC",
+   "url": "https://www.amazon.fr/dp/B0HCPTNRZJ",
+   "checked_at": "2026-12-26 17:58 UTC",
    "stale": true,
    "history": [
     {
      "t": "2026-12-23 18:13 UTC",
-     "p": 499.99
+     "p": 431.04
+    },
+    {
+     "t": "2026-12-24 12:41 UTC",
+     "p": 380.69
+    },
+    {
+     "t": "2026-12-24 17:32 UTC",
+     "p": 414.72
+    },
+    {
+     "t": "2026-12-25 03:34 UTC",
+     "p": 423.36
+    },
+    {
+     "t": "2026-12-26 09:34 UTC",
+     "p": 414.72
     }
    ]
   },
   {
    "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0HK2C5R1M",
-   "title": "Nintendo Switch 2 + Mario Kart World",
-   "price": 547.0,
-   "price_status": "unconfirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0HNPC5QQ3",
+   "title": "Nintendo Switch 2 Console + le jeu Switch Sports Resort (batterie remplaçable par l'utilisateur)",
+   "price": 479.99,
+   "price_status": "estimated",
+   "net_price": 399.99,
+   "vat_excluded": true,
+   "vat_rate": 20,
    "target": 470,
    "variant": "base",
    "bundle": true,
    "condition": "new",
-   "seller_type": "third",
+   "seller_type": "unknown",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0HNPC5QQ3",
+   "checked_at": "2026-12-26 17:58 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-23 18:13 UTC",
+     "p": 403.67
+    },
+    {
+     "t": "2026-12-24 17:32 UTC",
+     "p": 455.9
+    },
+    {
+     "t": "2026-12-26 09:33 UTC",
+     "p": 467.95
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0HK2C5R1M",
+   "title": "Nintendo Pack console Switch 2 + le jeu Mario Kart World",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "unknown",
+   "seller_type": "unknown",
    "tags": {
     "batteria": "probabile"
    },
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.it/dp/B0HK2C5R1M",
-   "checked_at": "2026-12-26 17:02 UTC",
+   "url": "https://www.amazon.fr/dp/B0HK2C5R1M",
+   "checked_at": "2026-12-26 17:58 UTC",
    "stale": true,
    "history": [
     {
-     "t": "2026-12-24 03:46 UTC",
-     "p": 539.0
-    },
-    {
-     "t": "2026-12-24 15:02 UTC",
-     "p": 523.0
-    },
-    {
-     "t": "2026-12-24 17:31 UTC",
-     "p": 547.0
+     "t": "2026-12-26 02:04 UTC",
+     "p": 580.0
     }
    ]
+  },
+  {
+   "product": "ps5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0BN48Z569",
+   "title": "Sony PS5 825GB Digital Edition White EU1",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 850,
+   "variant": "base",
+   "bundle": true,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0BN48Z569",
+   "checked_at": "2026-12-26 17:57 UTC",
+   "stale": true,
+   "history": []
+  },
+  {
+   "product": "ps5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0B5DM6254",
+   "title": "Sony PS5 Digital Edition 825GB with Horizon Forbidden West EU White",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 1,
+   "variant": "digital",
+   "bundle": false,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0B5DM6254",
+   "checked_at": "2026-12-26 16:32 UTC",
+   "stale": true,
+   "history": []
+  },
+  {
+   "product": "ps5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0CQPMYTVM",
+   "title": "Playstation 5 Console: Disc Edition (SLIM) (EU) /PS5",
+   "price": 1089.99,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 850,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "third",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0CQPMYTVM",
+   "checked_at": "2026-12-26 16:32 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-26 05:46 UTC",
+     "p": 1089.99
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B09ZYB72VP",
+   "title": "Playstation PS5 Digital Console + Horizon Forbidden West Bundle",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 1,
+   "variant": "digital",
+   "bundle": true,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B09ZYB72VP",
+   "checked_at": "2026-12-26 16:33 UTC",
+   "stale": true,
+   "history": []
+  },
+  {
+   "product": "ps5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0BD5NZ6C6",
+   "title": "SONY PS5 825GB Digital Edition White Japan spec",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 850,
+   "variant": "base",
+   "bundle": true,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0BD5NZ6C6",
+   "checked_at": "2026-12-26 17:03 UTC",
+   "stale": true,
+   "history": []
+  },
+  {
+   "product": "ps5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0DM8SFRJV",
+   "title": "Sony Playstation 5 PRO 2TB Digital, CUH-7021",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 800,
+   "variant": "base",
+   "bundle": false,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0DM8SFRJV",
+   "checked_at": "2026-12-26 17:03 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-26 05:46 UTC",
+     "p": 1849.99
+    },
+    {
+     "t": "2026-12-26 15:21 UTC",
+     "p": 1799.99
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0CMXL75GH",
+   "title": "PlayStation 5",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 800,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0CMXL75GH",
+   "checked_at": "2026-12-26 18:08 UTC",
+   "stale": true
+  },
+  {
+   "product": "ps5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0CLTBHXWQ",
+   "title": "PlayStation 5",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 800,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0CLTBHXWQ",
+   "checked_at": "2026-12-26 18:08 UTC",
+   "stale": true
+  },
+  {
+   "product": "ps5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B08H93ZRK9",
+   "title": "PlayStation 5",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 20,
+   "target": 800,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B08H93ZRK9",
+   "checked_at": "2026-12-26 18:08 UTC",
+   "stale": true
   }
  ],
  "products": [
@@ -1246,28 +1361,24 @@
     "base"
    ],
    "rules": []
+  },
+  {
+   "id": "decoder-humax-tivusat",
+   "name": "decoder humax tivusat",
+   "labels": {},
+   "soglie": {
+    "base": [
+     100,
+     100
+    ]
+   },
+   "variants": [
+    "base"
+   ],
+   "rules": []
   }
  ],
  "store_metrics": {
-  "FR": {
-   "status": "ok",
-   "geo_ok": true,
-   "pages": 7,
-   "read": 4,
-   "priced": 2,
-   "blocks": 0,
-   "no_buybox_trip": false,
-   "requests": 7,
-   "ok_200": 7,
-   "not_found": 0,
-   "http_403": 0,
-   "http_429": 0,
-   "http_503": 0,
-   "waf_blocks": 0,
-   "net_errors": 0,
-   "retries": 0,
-   "last_error": null
-  },
   "DE": {
    "status": "blocked",
    "geo_ok": false,
@@ -1307,6 +1418,25 @@
    "last_error": null
   },
   "IT": {
+   "status": "skipped",
+   "geo_ok": false,
+   "pages": 0,
+   "read": 0,
+   "priced": 0,
+   "blocks": 0,
+   "no_buybox_trip": false,
+   "requests": 0,
+   "ok_200": 0,
+   "not_found": 0,
+   "http_403": 0,
+   "http_429": 0,
+   "http_503": 0,
+   "waf_blocks": 0,
+   "net_errors": 0,
+   "retries": 0,
+   "last_error": null
+  },
+  "FR": {
    "status": "skipped",
    "geo_ok": false,
    "pages": 0,
