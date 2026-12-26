@@ -864,18 +864,28 @@ def search_esito(
 
     ignored = {a.upper() for a in (p.get("ignored_asins") or []) if a}
     found: list[str] = []
-    for el in BeautifulSoup(fetched.html, "html.parser").select(
+    cards = BeautifulSoup(fetched.html, "html.parser").select(
         "[data-component-type='s-search-result']"
-    ):
+    )
+    rejected: list[str] = []
+    for el in cards:
         asin = (el.get("data-asin") or "").upper()
         if not asin or asin in ignored:
             continue
-        h = el.select_one("h2")
-        if h and title_ok(h.get_text(" ", strip=True), p, default_excludes):
-            cost = el.select_one(".a-price:not(.a-text-price) .a-offscreen")
-            val = parse_price_text(cost.get_text()) if cost else None
-            if val is None or val >= p.get("min", 0):
-                found.append(asin)
+        # Il primo h2 può contenere solo la marca: unisce tutti gli h2 e il testo dell'immagine
+        parts = [h.get_text(" ", strip=True) for h in el.select("h2")]
+        parts += [img.get("alt", "") for img in el.select("img.s-image")]
+        title = " ".join(x for x in parts if x)
+        if not title_ok(title, p, default_excludes):
+            rejected.append(title[:90])
+            continue
+        cost = el.select_one(".a-price:not(.a-text-price) .a-offscreen")
+        val = parse_price_text(cost.get_text()) if cost else None
+        if val is None or val >= p.get("min", 0):
+            found.append(asin)
+    print(f"Ricerca {domain} '{q}': {len(cards)} risultati, {len(found)} accettati")
+    for title in rejected[:5]:
+        print(f"  scartato dal filtro titolo: {title}")
     return EsitoSearch(kind="ok", asins=found)
 
 

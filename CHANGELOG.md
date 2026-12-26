@@ -2,6 +2,27 @@
 
 Tutte le modifiche rilevanti al progetto **PriceTracker** (`switch2-osm-monitor`) sono documentate in questo file.
 
+## [2.5.0] - 2026-12-26
+
+### Added
+- **Gate scansione completa (`src/monitor.py`, `worker.js`):** i tick automatici del cron avviano una scansione completa solo dopo 230 minuti dall'ultima. I comandi manuali partono subito.
+- **Pulizia di `bot_state.json` (`src/monitor.py`):** a fine scansione vengono rimosse le chiavi orfane di `prev_prices`, `asin_stats`, `alerted`, `query_idx` e `last_discovery`.
+- **Circuit breaker Keepa OCR (`src/amazon.py`):** dopo il primo `403` o `429` i tentativi OCR si fermano per il resto della run.
+- **Log della ricerca ASIN (`src/raccolta.py`):** per ogni ricerca vengono stampati risultati trovati, accettati e fino a 5 titoli scartati dal filtro.
+
+### Changed
+- **Proxy solo per Amazon.it (`src/raccolta.py`, `.github/workflows/monitor.yml`):** `AMAZON_PROXY_URL` è usato soltanto per `/dp/<ASIN>` e `/s?k=` di `amazon.it`, con timeout di 45 secondi. FR, DE ed ES restano diretti.
+- **Prezzi netti letti da Amazon (`src/raccolta.py`, `src/monitor.py`, `worker.js`, `docs/index.html`):** diventano `confirmed` con l'IVA dello store calcolata ed esplicitata nelle notifiche e sulle card. Le stime Keepa OCR restano `estimated`.
+- **Filtro Disponibilità (`docs/index.html`):** opzioni rinominate in *Nascondi i non disponibili* e *Nascondi quelli con prezzo*. I riferimenti solo OCR contano come non disponibili.
+- **Suite di test estesa a 27 test (`tests/test_monitor.py`, `tests/test_monitor_fix.py`).**
+
+### Fixed
+- **Cron che forzava la scansione (`src/monitor.py`):** il `/scansiona` automatico non è più trattato come richiesta manuale.
+- **IVA aggiunta due volte via proxy (`src/raccolta.py`):** su `amazon.it` un blocco consegna senza la parola "Italia" non fa più considerare il prezzo netto.
+- **Schede riciclate (`src/monitor.py`):** soglia, variante e tag vengono ricalcolati dalla configurazione attuale; senza prezzo la condizione è `unknown`.
+- **Query e accenti (`src/raccolta.py`):** nella ricerca si usa la prima alternativa di `a|b` e il confronto ignora gli accenti (`tivusat` / `tivùsat`).
+- **Titoli nei risultati di ricerca (`src/raccolta.py`):** il filtro legge tutti gli `h2` e il testo dell'immagine, non solo il primo `h2`, che può contenere la sola marca.
+
 ## [2.4.0] - 2026-12-26
 
 ### Added

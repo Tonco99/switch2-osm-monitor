@@ -77,3 +77,12 @@ class FixMonitorTest(unittest.TestCase):
         self.assertEqual(m.r.clean_query("ricevitore|decoder humax"), "ricevitore humax")
         prod = {"include": ["tivusat"], "exclude": []}
         self.assertTrue(m.title_ok("Decoder Humax Tivùsat", prod))
+
+    def test_search_reads_title_after_brand_heading(self):
+        html = (
+            "<div data-component-type='s-search-result' data-asin='B09M76KMSH'>"
+            "<h2>Humax</h2><a><h2><span>HD-3801S2 Ricevitore satellitare TIVUSAT</span></h2></a></div>"
+        )
+        prod = {"name": "Decoder", "include": ["ricevitore|decoder", "humax", "tivusat|tivùsat"]}
+        with patch.object(m.c, "fetch_html_with_retry", lambda s, u, referer=None: html):
+            self.assertEqual(m.search(None, "amazon.it", prod), ["B09M76KMSH"])
