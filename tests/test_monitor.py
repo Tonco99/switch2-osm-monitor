@@ -128,15 +128,17 @@ class MonitorTest(unittest.TestCase):
         self.assertTrue(res["verified"])
         self.assertTrue(res["alert"])
 
-    def test_estimated_price_never_alerts(self):
+    def test_dom_net_price_is_promoted_with_vat(self):
         res = self._run_check(
             geo="<div id=glow-ingress-block>Deliver to United States</div>",
             price='<span class="a-price"><span class=a-offscreen>368,84 €</span></span>',
             store="IT",
         )
         self.assertEqual(res["price"], 449.98)
-        self.assertEqual(res["price_status"], "estimated")
-        self.assertFalse(res["alert"])
+        self.assertEqual(res["price_status"], "confirmed")
+        self.assertEqual(res["net_price"], 368.84)
+        self.assertTrue(res["vat_excluded"])
+        self.assertTrue(res["alert"])
 
     def test_foreign_round_price_360_not_treated_as_vat_included(self):
         res = self._run_check(
@@ -146,9 +148,8 @@ class MonitorTest(unittest.TestCase):
         )
         self.assertEqual(res["price"], 432.0)
         self.assertEqual(res["net_price"], 360.0)
-        self.assertEqual(res["price_status"], "estimated")
+        self.assertEqual(res["price_status"], "confirmed")
         self.assertTrue(res["vat_excluded"])
-        self.assertFalse(res["alert"])
 
     def test_save_with_used_box_does_not_mark_new_item_as_used(self):
         res = self._run_check(

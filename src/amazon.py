@@ -133,9 +133,20 @@ def fetch_keepa_prices(asins: list[str], keepa_id: int = 8) -> dict[str, dict]:
     return out
 
 
+_keepa_ocr_blocked = False
+
+
+def reset_keepa_ocr_breaker() -> None:
+    global _keepa_ocr_blocked
+    _keepa_ocr_blocked = False
+
+
 def fetch_keepa_chart_ocr(
     asin: str, store: str, min_val: float = 0.0, max_val: float = 5000.0
 ) -> float | None:
+    global _keepa_ocr_blocked
+    if _keepa_ocr_blocked:
+        return None
     domain_map = {"IT": "it", "FR": "fr", "DE": "de", "ES": "es"}
     dom = domain_map.get(store.upper())
     if not dom or not asin:
@@ -153,6 +164,8 @@ def fetch_keepa_chart_ocr(
     )
     try:
         resp = requests.get(url, timeout=15)
+        if resp.status_code in (403, 429):
+            _keepa_ocr_blocked = True
         if resp.status_code != 200 or not resp.content:
             logger.warning(
                 "Keepa OCR HTTP %s per %s (%s)", resp.status_code, asin.upper(), store.upper()

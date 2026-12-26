@@ -33,6 +33,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           KEEPA_API_KEY: ${{ secrets.KEEPA_API_KEY }}
+          AMAZON_PROXY_URL: ${{ secrets.AMAZON_PROXY_URL }}
           TELEGRAM_COMMAND_TEXT: ${{ github.event.client_payload.text }}
           TELEGRAM_COMMAND_CHAT_ID: ${{ github.event.client_payload.chat_id }}
           TELEGRAM_UPDATE_ID: ${{ github.event.client_payload.update_id }}

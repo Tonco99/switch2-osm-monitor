@@ -28,6 +28,8 @@ MAX_KEYWORD_LEN = 48
 MAX_HISTORY_POINTS = 12
 MAX_PROCESSED_UPDATES = 60
 DISCOVERY_INTERVAL_SEC = 8 * 3600
+# Poco meno di 4 ore: assorbe il ritardo dei tick del cron a 15 minuti
+FULL_SCAN_COOLDOWN_SEC = 230 * 60
 OCR_MAX_PRICE_CEILING = 5000.0
 MAX_OCR_PER_RUN = 10
 
@@ -336,6 +338,8 @@ def format_offer_html(x: dict, p: dict | None = None) -> str:
     if x.get("price_status") == "estimated":
         vat_pct = x.get("vat_rate") or 22
         price_str = f"~{price_str} (IVA non verificata · +{vat_pct}%)"
+    elif x.get("vat_excluded"):
+        price_str = f"{price_str} (IVA calcolata +{x.get('vat_rate') or 22}%)"
     price_line = f"💰 <b>{price_str}</b>"
     if isinstance(price, (int, float)) and isinstance(target, (int, float)) and target > 0:
         diff = target - price
@@ -779,11 +783,20 @@ def command(text: str, cfg: dict, state: dict, data: dict):
     return format_help_html()
 
 
+def _is_cron_tick() -> bool:
+    return os.environ.get("TELEGRAM_COMMAND_SOURCE", "").strip() == "cron" or os.environ.get(
+        "TELEGRAM_UPDATE_ID", ""
+    ).strip().startswith("cron-")
+
+
 def read_commands(cfg: dict, state: dict, data: dict) -> bool:
     """Esegue eventuali comandi da repository_dispatch o polling. Ritorna True se cfg è cambiato."""
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     chats = _authorized_chats()
     if not token or not chats:
+        return False
+    # Il tick del cron non è una richiesta manuale: non deve forzare la scansione
+    if _is_cron_tick():
         return False
     cmd_text = os.environ.get("TELEGRAM_COMMAND_TEXT", "").strip()
     if cmd_text:
@@ -936,6 +949,7 @@ def _normalize_stale_item(
     stores_map: dict,
     p: dict | None = None,
     default_excludes: list[str] | None = None,
+    bundle_keywords: list[str] | None = None,
 ) -> dict | None:
     if age_hours(x) > 12:
         return None
@@ -966,6 +980,11 @@ def _normalize_stale_item(
             if mode == "on" and st not in ("ok", "probabile"):
                 return None
         clean["tags"] = merged_tags
+        clean["variant"], clean["bundle"], clean["target"] = match_variant_and_bundle(
+            p, clean.get("title", ""), bundle_keywords
+        )
+    if clean.get("price") is None:
+        clean["condition"] = "unknown"
     sinfo = stores_map.get(clean.get("store", ""), {})
     clean.setdefault("flag", sinfo.get("flag", ""))
     clean.setdefault("vat_rate", round((float(sinfo.get("vat", 1.22)) - 1) * 100))
@@ -993,7 +1012,7 @@ def _placeholder_ocr_item(
         "target": target,
         "variant": variant,
         "bundle": bundle,
-        "condition": "new",
+        "condition": "unknown",
         "seller_type": "unknown",
         "tags": {},
         "verified": False,
@@ -1082,8 +1101,47 @@ def _build_store_metrics(
     }
 
 
+def _gc_state(state: dict, products: list[dict], items: list[dict]) -> None:
+    """Rimuove da bot_state.json le chiavi di prodotti, store o ASIN non più seguiti."""
+    stores_by_pid = {p["id"]: set(p.get("stores") or []) for p in products}
+    asins_by_pid = {
+        p["id"]: {a.upper() for a in (p.get("asins") or []) + (p.get("pinned_asins") or []) if a}
+        for p in products
+    }
+    ignored_by_pid = {
+        p["id"]: {a.upper() for a in (p.get("ignored_asins") or []) if a} for p in products
+    }
+    live = {(x.get("product"), x.get("store"), str(x.get("asin", "")).upper()) for x in items}
+
+    def keep_asin_key(key: str) -> bool:
+        parts = key.rsplit("_", 2)
+        if len(parts) != 3:
+            return False
+        pid, store, asin = parts
+        asin = asin.upper()
+        if store not in stores_by_pid.get(pid, ()) or asin in ignored_by_pid[pid]:
+            return False
+        return asin in asins_by_pid[pid] or (pid, store, asin) in live
+
+    def keep_query_key(key: str) -> bool:
+        pid, _, store = key.rpartition("_")
+        return store in stores_by_pid.get(pid, ())
+
+    rules = {
+        "prev_prices": keep_asin_key,
+        "asin_stats": keep_asin_key,
+        "alerted": keep_asin_key,
+        "query_idx": keep_query_key,
+        "last_discovery": stores_by_pid.__contains__,
+    }
+    for name, keep in rules.items():
+        if isinstance(state.get(name), dict):
+            state[name] = {k: v for k, v in state[name].items() if keep(k)}
+
+
 def scan(cfg: dict, state: dict, data: dict) -> None:
     started_ts = time.time()
+    c.reset_keepa_ocr_breaker()
     stores_map = get_stores(cfg)
     settings = get_settings(cfg)
     defaults = get_defaults(cfg)
@@ -1200,7 +1258,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             pages += 1
             store_pages[store] = store_pages.get(store, 0) + 1
             discovery_executed_pids.add(pid)
-            chosen_query = job.query or p["name"]
+            chosen_query = r.clean_query(job.query or p["name"])
             esito_s = c.search_esito(sess, domain, p, chosen_query, default_excludes)
             if esito_s.kind == r.ESITO_BLOCKED:
                 _register_block(store)
@@ -1247,7 +1305,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
 
         if esito.kind == r.ESITO_NOT_FOUND:
             if prev_item:
-                rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes)
+                rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes, bundle_keywords)
                 if rec:
                     items.append(rec)
             time.sleep(random.uniform(1.5, 3.0))
@@ -1256,7 +1314,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         if esito.kind == r.ESITO_BLOCKED:
             _register_block(store)
             if prev_item:
-                rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes)
+                rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes, bundle_keywords)
                 if rec:
                     items.append(rec)
             elif asin in saved_asins:
@@ -1266,7 +1324,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         if esito.kind == r.ESITO_NET_ERROR:
             time.sleep(random.uniform(1.5, 3.0))
             if prev_item:
-                rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes)
+                rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes, bundle_keywords)
                 if rec:
                     items.append(rec)
             elif asin in saved_asins:
@@ -1324,7 +1382,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
                     continue
                 prev_item = old.get(ckey)
                 if prev_item:
-                    rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes)
+                    rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes, bundle_keywords)
                     if rec:
                         items.append(rec)
                 elif asin in saved_set:
@@ -1417,7 +1475,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
     if pages > 0 and read == 0 and not items and old:
         for x in old.values():
             rec = _normalize_stale_item(
-                x, stores_map, prod_by_id.get(x.get("product")), default_excludes
+                x, stores_map, prod_by_id.get(x.get("product")), default_excludes, bundle_keywords
             )
             if rec:
                 items.append(rec)
@@ -1548,6 +1606,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         }
         for p in export_source_products
     ]
+    _gc_state(state, export_source_products, items)
     data.pop("processed_updates", None)
     data.update(
         updated_at=now.strftime(FMT),
@@ -1580,17 +1639,13 @@ def main() -> None:
 
     settings = get_settings(cfg)
     event = os.environ.get("GITHUB_EVENT_NAME", "")
+    cooldown_over = time.time() - state.get("last_scan", 0) >= FULL_SCAN_COOLDOWN_SEC
     should_scan = (
         bool(state.get("force"))
         or bool(settings.get("pending_scan"))
         or bool(settings.get("pending_discover"))
-        or (
-            event != "repository_dispatch"
-            and (
-                event == "workflow_dispatch"
-                or time.time() - state.get("last_scan", 0) > 55 * 60
-            )
-        )
+        or event == "workflow_dispatch"
+        or (cooldown_over and (_is_cron_tick() or event != "repository_dispatch"))
     )
 
     if should_scan:

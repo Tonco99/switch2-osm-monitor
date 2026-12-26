@@ -844,8 +844,8 @@
             <label for="only">Disponibilità</label>
             <select id="only">
               <option value="">Tutte le inserzioni</option>
-              <option value="priced">Solo con prezzo disponibile</option>
-              <option value="unavailable">Solo non disponibili</option>
+              <option value="priced">Nascondi i non disponibili</option>
+              <option value="unavailable">Nascondi quelli con prezzo</option>
               <option value="1">Solo offerte sotto soglia</option>
             </select>
           </div>
@@ -1372,8 +1372,8 @@
         if (condFilter === 'new' && x.condition !== 'new' && x.price !== null && !isOcrOnlyRef(x)) return false;
         if (condFilter === 'used' && x.condition !== 'used') return false;
         if (onlyMode === '1' && !isValidDeal(x)) return false;
-        if (onlyMode === 'priced' && typeof x.price !== 'number') return false;
-        if (onlyMode === 'unavailable' && typeof x.price === 'number') return false;
+        if (onlyMode === 'priced' && (typeof x.price !== 'number' || isOcrOnlyRef(x))) return false;
+        if (onlyMode === 'unavailable' && typeof x.price === 'number' && !isOcrOnlyRef(x)) return false;
         if ($('seller').value && x.seller_type !== $('seller').value) return false;
         if ($('format').value && Number(x.bundle) !== Number($('format').value)) return false;
         if (qualityMode === 'verified' && !x.verified) return false;
@@ -1461,6 +1461,10 @@
           statusBadge = '<span class="badge warn">IVA non verificata</span>';
         } else {
           statusBadge = '<span class="badge danger">Non disponibile</span>';
+        }
+
+        if (confirmed && x.vat_excluded) {
+          statusBadge += `<span class="badge info">IVA calcolata +${Number(x.vat_rate) || 22}%</span>`;
         }
 
         const condBadge = x.condition === 'used'

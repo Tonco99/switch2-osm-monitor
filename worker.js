@@ -531,6 +531,9 @@ function formatOfferHtml(x, prod) {
         ? ` <s>${targetStr}</s> (<b>-${diff.toFixed(2)} €</b> · -${pct.toFixed(1)}%)`
         : ` (soglia ${targetStr})`;
   }
+  if (x.vat_excluded && x.price_status === "confirmed") {
+    priceLine += `\nIVA calcolata +${Number(x.vat_rate) || 22}% sul netto Amazon`;
+  }
   const condMap = { new: "Nuovo", used: "Usato", unknown: "n.d." };
   const condLbl = condMap[x.condition] || "n.d.";
   const sellers = { amazon: "Amazon", fba: "FBA (Sped. Amazon)", third: "Terzi", unknown: "n.d." };
@@ -1040,7 +1043,7 @@ async function runScheduledScan(env) {
           const rawTs = String(doc?.updated_at || doc?.generated_at || "").trim();
           const isoTs = rawTs.replace(" UTC", "Z").replace(" ", "T");
           const ts = Date.parse(isoTs);
-          if (Number.isFinite(ts) && Date.now() - ts < 60 * 60 * 1000) {
+          if (Number.isFinite(ts) && Date.now() - ts < 230 * 60 * 1000) {
             return;
           }
         }

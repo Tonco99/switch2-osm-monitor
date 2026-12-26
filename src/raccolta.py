@@ -7,7 +7,8 @@ import os
 import random
 import re
 import time
-from urllib.parse import quote, quote_plus
+import unicodedata
+from urllib.parse import quote, quote_plus, urlsplit
 from bs4 import BeautifulSoup
 import requests
 
@@ -279,8 +280,14 @@ def is_bot_blocked(html: str) -> bool:
 
 
 def _apply_proxy_url(url: str) -> str:
-    proxy = os.environ.get("AMAZON_PROXY_URL", "").strip()
+    """Instrada tramite proxy solo schede prodotto e ricerche di amazon.it."""
+    proxy = os.environ.get("AMAZON_PROXY_URL", "").strip().strip("\"'")
     if not proxy:
+        return url
+    parts = urlsplit(url)
+    if parts.hostname not in ("amazon.it", "www.amazon.it"):
+        return url
+    if not (parts.path.startswith("/dp/") or parts.path == "/s"):
         return url
     if "{url}" in proxy:
         return proxy.replace("{url}", quote(url, safe=""))
@@ -299,6 +306,7 @@ def fetch_page(
     if not isinstance(tele, dict):
         tele = None
     target_url = _apply_proxy_url(url)
+    timeout = 45 if target_url != url else 22
     last_status = ESITO_NET_ERROR
     last_reason = "unknown"
 
@@ -311,7 +319,7 @@ def fetch_page(
         if referer:
             headers["Referer"] = referer
         try:
-            resp = client.get(target_url, headers=headers or None, timeout=22)
+            resp = client.get(target_url, headers=headers or None, timeout=timeout)
         except Exception as exc:
             err_name = type(exc).__name__
             if tele is not None:
@@ -627,13 +635,33 @@ def price_of(soup: BeautifulSoup, html: str = "", asin: str | None = None) -> fl
     return extract_buying_choices_price(soup)
 
 
-def price_with_status(soup: BeautifulSoup, html: str, price: float | None, store_vat: float = 1.22):
+def is_foreign_delivery(soup: BeautifulSoup) -> bool:
+    blocks = soup.select(
+        "#glow-ingress-block, #contextualIngressPtLabel_deliveryShortLine, "
+        "#deliveryBlockMessage, #mir-layout-DELIVERY_BLOCK"
+    )
+    txt = " ".join(b.get_text(" ", strip=True).lower() for b in blocks)
+    return any(m in txt for m in NON_ITALY_MARKERS)
+
+
+def price_with_status(
+    soup: BeautifulSoup,
+    html: str,
+    price: float | None,
+    store_vat: float = 1.22,
+    domestic: bool = False,
+):
+    """Restituisce (prezzo lordo, stato, netto). Il netto è valorizzato solo se l'IVA è stata calcolata.
+
+    domestic: pagina amazon.it letta con IP italiano (proxy), dove il blocco
+    consegna può riportare solo città e CAP senza la parola "Italia".
+    """
     if price is None:
         return None, "unavailable", None
-    italy = is_italian_delivery(soup)
+    italy = is_italian_delivery(soup) or (domestic and not is_foreign_delivery(soup))
     explicit_net = has_explicit_vat_excluded(soup)
     if explicit_net or not italy:
-        return round(price * store_vat, 2), "estimated", price
+        return round(price * store_vat, 2), "confirmed", price
     return price, "confirmed", None
 
 
@@ -721,8 +749,19 @@ def classify_seller(soup: BeautifulSoup, amazon: bool, seller: str = "") -> str:
     return "unknown"
 
 
+def _fold(text: str) -> str:
+    """Minuscolo senza accenti (tivùsat == tivusat)."""
+    norm = unicodedata.normalize("NFKD", text.lower())
+    return "".join(ch for ch in norm if not unicodedata.combining(ch))
+
+
+def clean_query(query: str) -> str:
+    """Per la ricerca Amazon tiene solo la prima alternativa di "a|b"."""
+    return re.sub(r"\s*\|\s*[^\s|]+", "", query).strip()
+
+
 def _kw_in_text(kw: str, low_text: str) -> bool:
-    return bool(re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", low_text))
+    return bool(re.search(rf"(?<!\w){re.escape(_fold(kw))}(?!\w)", _fold(low_text)))
 
 
 def title_ok(title: str, p: dict, default_excludes: list[str] | None = None) -> bool:
@@ -733,9 +772,9 @@ def title_ok(title: str, p: dict, default_excludes: list[str] | None = None) -> 
         if alts and not any(_kw_in_text(alt, t) for alt in alts):
             return False
         inc_terms.extend(alts)
-    inc_joined = " ".join(inc_terms)
+    inc_joined = _fold(" ".join(inc_terms))
     base_excl = default_excludes if default_excludes is not None else DEFAULT_EXCLUDE_WORDS
-    auto_exclude = [w for w in base_excl if w not in inc_joined]
+    auto_exclude = [w for w in base_excl if _fold(w) not in inc_joined]
     return not any(_kw_in_text(w.lower(), t) for w in (p.get("exclude", []) + auto_exclude))
 
 
@@ -817,7 +856,7 @@ def search_esito(
     query: str | None = None,
     default_excludes: list[str] | None = None,
 ) -> EsitoSearch:
-    q = query or p["name"]
+    q = clean_query(query or p["name"])
     search_url = f"https://www.{domain}/s?k={quote_plus(q)}"
     fetched = _obtain_page(sess, search_url, referer=f"https://www.{domain}/")
     if fetched.status != "ok" or not fetched.html:
@@ -883,8 +922,9 @@ def check_esito(
     amazon, seller, _ = detect_amazon_seller(soup, html)
     seller_type = classify_seller(soup, amazon, seller)
     raw_price = price_of(soup, html, asin=asin)
-    price, price_status, net_price = price_with_status(soup, html, raw_price, vat_mult)
-    vat_excluded = price_status == "estimated"
+    domestic = store.upper() == "IT" and _apply_proxy_url(url) != url
+    price, price_status, net_price = price_with_status(soup, html, raw_price, vat_mult, domestic)
+    vat_excluded = net_price is not None
 
     if price is not None and price < p.get("min", 0):
         if not pinned:
