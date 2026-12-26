@@ -132,6 +132,7 @@
       font-size: 0.82rem;
       color: var(--muted);
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 6px;
     }
@@ -142,8 +143,44 @@
       border-radius: 50%;
       background: var(--accent);
       display: inline-block;
+      flex-shrink: 0;
     }
     .dot.warn { background: var(--warn); }
+    .dot.live {
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+      animation: live-pulse 2.4s infinite;
+    }
+    @keyframes live-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      letter-spacing: 0.02em;
+    }
+    .live-pill.paused {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .live-pill.fresh {
+      background: var(--info-soft);
+      color: var(--info);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .live-pill:not(.paused):not(.fresh) { color: var(--accent); }
+    }
+    [data-theme="dark"] .live-pill:not(.paused):not(.fresh) { color: var(--accent); }
 
     .header-actions {
       display: flex;
@@ -282,6 +319,9 @@
     }
 
     .health-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       font-size: 0.72rem;
       font-weight: 700;
       padding: 2px 7px;
@@ -289,6 +329,11 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--muted);
+      cursor: help;
+    }
+    .health-pill .pill-meta {
+      font-weight: 600;
+      opacity: 0.86;
     }
     .health-pill.ok { background: var(--accent-soft); color: var(--accent-dark); border-color: transparent; }
     .health-pill.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
@@ -865,6 +910,7 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
     const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
     const eur = v => typeof v === 'number' ? v.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : 'n.d.';
+    const POLL_INTERVAL_MS = 60000;
     const FALLBACK_STORES = {
       IT: { domain: 'amazon.it', vat: 1.22, flag: '🇮🇹' },
       FR: { domain: 'amazon.fr', vat: 1.20, flag: '🇫🇷' },
@@ -881,10 +927,15 @@
     const THEME_MODES = ['auto', 'light', 'dark'];
     const THEME_LABELS = { auto: 'Tema: Auto', light: 'Tema: Chiaro', dark: 'Tema: Scuro' };
     const GLOBAL_FILTER_IDS = ['search', 'store', 'condition', 'only', 'seller', 'format', 'quality', 'sort'];
-    let data = { items: [], products: [], stores: FALLBACK_STORES, store_status: {} };
+    let data = { items: [], products: [], stores: FALLBACK_STORES, store_status: {}, store_metrics: {} };
     let selectedProduct = '';
     let activeRuleFilters = {};
     let lastRenderedRows = [];
+    let lastLoadedStamp = '';
+    let lastFetchAt = 0;
+    let isFetching = false;
+    let freshBadgeTimer = null;
+    let showFreshBadge = false;
 
     function storesMeta() {
       return (data.stores && Object.keys(data.stores).length) ? data.stores : FALLBACK_STORES;
@@ -959,6 +1010,22 @@
       return ` (${hrs}h ${mins % 60}m fa)`;
     }
 
+    function renderStatusBar() {
+      const isVisible = document.visibilityState === 'visible';
+      const livePill = showFreshBadge
+        ? '<span class="live-pill fresh" title="Nuovi dati ricevuti ora">● Nuovi dati</span>'
+        : isVisible
+          ? '<span class="live-pill" title="Aggiornamento automatico attivo ogni 60s">● Live</span>'
+          : '<span class="live-pill paused" title="Aggiornamento in pausa (scheda nascosta)">In pausa</span>';
+
+      if (!data || !data.updated_at) {
+        $('status').innerHTML = `<span class="dot warn"></span> In attesa della prima ricerca del bot ${livePill}`;
+        return;
+      }
+      const dotCls = isVisible ? 'dot live' : 'dot';
+      $('status').innerHTML = `<span class="${dotCls}"></span> Aggiornato: ${esc(data.updated_at)}${esc(formatRelativeAge(data.updated_at))} ${livePill}`;
+    }
+
     function copyAsin(el, asin) {
       navigator.clipboard?.writeText(asin);
       el.textContent = 'Copiato!';
@@ -983,15 +1050,53 @@
       $('store').value = codes.includes(prev) ? prev : '';
     }
 
+    function formatStorePillMeta(m) {
+      if (!m || typeof m !== 'object') return { short: '', tip: '' };
+      const readC = Number(m.read || 0);
+      const pagesC = Number(m.pages || 0);
+      const pricedC = Number(m.priced || 0);
+      const shortBits = [];
+      if (pagesC > 0) shortBits.push(`${readC}/${pagesC}`);
+      if (m.no_buybox_trip) shortBits.push('no-buybox');
+      const errBits = [];
+      if (m.http_403) errBits.push(`403×${m.http_403}`);
+      if (m.http_429) errBits.push(`429×${m.http_429}`);
+      if (m.http_503) errBits.push(`503×${m.http_503}`);
+      if (m.waf_blocks) errBits.push(`WAF×${m.waf_blocks}`);
+      if (m.net_errors) errBits.push(`net×${m.net_errors}`);
+      if (errBits.length) shortBits.push(errBits.join(','));
+      else if (m.last_error && ['blocked', 'partial', 'skipped'].includes(m.status)) {
+        shortBits.push(String(m.last_error));
+      }
+
+      const tipLines = [
+        `Pagine lette: ${readC}/${pagesC} (con prezzo: ${pricedC})`,
+        `Geo consegna IT: ${m.geo_ok ? 'attiva' : 'non confermata'}`,
+      ];
+      if (m.no_buybox_trip) tipLines.push('Stop anticipato: nessuna buybox consecutiva');
+      if (errBits.length) tipLines.push(`Errori HTTP/anti-bot: ${errBits.join(', ')}`);
+      if (m.last_error) tipLines.push(`Ultimo errore: ${m.last_error}`);
+
+      return {
+        short: shortBits.join(' · '),
+        tip: tipLines.join(' • '),
+      };
+    }
+
     function renderStoreHealth() {
       const smap = storesMeta();
       const st = data.store_status || {};
+      const smetrics = data.store_metrics || {};
       const labels = { ok: 'OK', partial: 'Parziale', stale: 'Non aggiornato', warn: '1 blocco', blocked: 'Bloccato', skipped: 'Saltato' };
       $('kpi-health').innerHTML = Object.keys(smap).map(code => {
         const s = st[code] || '';
+        const m = smetrics[code] || null;
         const cls = s === 'ok' ? 'ok' : ((s === 'warn' || s === 'partial') ? 'warn' : (s ? 'blocked' : ''));
         const txt = s ? `${code}: ${labels[s] || s}` : code;
-        return `<span class="health-pill ${cls}">${esc(txt)}</span>`;
+        const meta = formatStorePillMeta(m);
+        const metaHtml = meta.short ? `<span class="pill-meta">· ${esc(meta.short)}</span>` : '';
+        const tipAttr = meta.tip ? ` title="${esc(meta.tip)}"` : '';
+        return `<span class="health-pill ${cls}"${tipAttr}>${esc(txt)}${metaHtml}</span>`;
       }).join('');
     }
 
@@ -1172,16 +1277,25 @@
 
     function renderTrendLine(item) {
       const hist = Array.isArray(item.history) ? item.history : [];
-      if (hist.length < 2 || typeof item.price !== 'number') return '';
-      const prices = hist.map(h => h.p).filter(v => typeof v === 'number');
-      if (prices.length < 2) return '';
-      const minP = Math.min(...prices);
-      const prevP = prices[prices.length - 2];
-      const diffPrev = item.price - prevP;
-      const diffTxt = diffPrev < 0
-        ? `↓ ${eur(Math.abs(diffPrev))} vs precedente`
-        : (diffPrev > 0 ? `↑ +${eur(diffPrev)} vs precedente` : '');
-      return `<div class="trend-line"><span>Min rilevato: <strong>${eur(minP)}</strong></span><span>${esc(diffTxt)}</span></div>`;
+      if (!hist.length || typeof item.price !== 'number') return '';
+      const confirmedEntries = hist.filter(h => typeof h.p === 'number');
+      if (!confirmedEntries.length) return '';
+      const minP = Math.min(...confirmedEntries.map(h => h.p));
+      const lastEntry = confirmedEntries[confirmedEntries.length - 1];
+      const currentAlreadyInHist =
+        item.price_status === 'confirmed' &&
+        lastEntry.p === item.price &&
+        (lastEntry.t === item.checked_at || confirmedEntries.length > 1);
+      const prevEntry = currentAlreadyInHist
+        ? confirmedEntries[confirmedEntries.length - 2]
+        : lastEntry;
+      let diffTxt = '';
+      if (item.price_status === 'confirmed' && prevEntry && typeof prevEntry.p === 'number') {
+        const diffPrev = item.price - prevEntry.p;
+        if (diffPrev < 0) diffTxt = `↓ ${eur(Math.abs(diffPrev))} vs precedente`;
+        else if (diffPrev > 0) diffTxt = `↑ +${eur(diffPrev)} vs precedente`;
+      }
+      return `<div class="trend-line"><span>Min confermato: <strong>${eur(minP)}</strong></span><span>${esc(diffTxt)}</span></div>`;
     }
 
     function sortItems(list, mode) {
@@ -1276,7 +1390,7 @@
         $('kpi-best-sub').textContent = `Amazon.${bestConfirmed.store.toLowerCase()} · ${bestConfirmed.asin}`;
       } else if (bestEstimated) {
         $('kpi-best').textContent = '~' + eur(bestEstimated.price);
-        $('kpi-best-sub').textContent = `Stima IVA · Amazon.${bestEstimated.store.toLowerCase()}`;
+        $('kpi-best-sub').textContent = `IVA non verificata · Amazon.${bestEstimated.store.toLowerCase()}`;
       } else {
         $('kpi-best').textContent = '—';
         $('kpi-best-sub').textContent = 'Nessun prezzo attivo';
@@ -1318,10 +1432,10 @@
           const vatPct = Number(x.vat_rate) || Math.round(((sinfo.vat || 1.22) - 1) * 100);
           const lbl = x.price_source === 'keepa_ocr'
             ? 'Riferimento Keepa OCR · Senza buybox'
-            : `Stima IVA ${vatPct}% · Consegna da verificare`;
+            : `IVA non verificata · Stima +${vatPct}%`;
           statusBadge = `<span class="badge warn">${esc(lbl)}</span>`;
         } else if (hasPrice) {
-          statusBadge = '<span class="badge warn">Consegna IT da verificare</span>';
+          statusBadge = '<span class="badge warn">IVA non verificata</span>';
         } else {
           statusBadge = '<span class="badge">Non disponibile</span>';
         }
@@ -1389,8 +1503,12 @@
       }
     }
 
-    function loadData() {
-      $('status').innerHTML = '<span class="dot warn"></span> Aggiornamento in corso…';
+    function loadData({ silent = false, isInitial = false } = {}) {
+      if (isFetching) return;
+      isFetching = true;
+      if (!silent) {
+        $('status').innerHTML = '<span class="dot warn"></span> Aggiornamento in corso…';
+      }
       fetch(`data.json?t=${Date.now()}`, { cache: 'no-store' })
         .then(r => {
           if (r.status === 404) return null;
@@ -1398,34 +1516,61 @@
           return r.json();
         })
         .then(d => {
+          lastFetchAt = Date.now();
           if (!d || !d.products) {
-            $('status').innerHTML = '<span class="dot warn"></span> In attesa della prima ricerca del bot';
+            data = { items: [], products: [], stores: FALLBACK_STORES, store_status: {}, store_metrics: {} };
+            renderStatusBar();
             $('kpi-pages').textContent = 'Pagine: 0/0';
             renderStoreOptions();
             renderStoreHealth();
-            restoreGlobalFilters();
+            if (isInitial) restoreGlobalFilters();
             renderProductControls();
             syncCustomControls(false);
             draw();
             return;
           }
+
+          const stamp = `${d.updated_at || ''}|${(d.items || []).length}|${(d.products || []).length}`;
+          const changed = stamp !== lastLoadedStamp;
+          if (silent && !changed) {
+            renderStatusBar();
+            return;
+          }
+
+          const hadPrevious = Boolean(lastLoadedStamp);
+          lastLoadedStamp = stamp;
           data = d;
-          $('status').innerHTML = `<span class="dot"></span> Aggiornato: ${esc(d.updated_at)}${esc(formatRelativeAge(d.updated_at))}`;
+
+          if (silent && hadPrevious && changed) {
+            showFreshBadge = true;
+            clearTimeout(freshBadgeTimer);
+            freshBadgeTimer = setTimeout(() => {
+              showFreshBadge = false;
+              renderStatusBar();
+            }, 8000);
+          }
+
+          renderStatusBar();
           $('kpi-pages').textContent = `Pagine lette: ${d.read ?? 0}/${d.pages ?? 0}`;
           renderStoreOptions();
           renderStoreHealth();
-          restoreGlobalFilters();
+          if (isInitial) restoreGlobalFilters();
           renderProductControls();
           syncCustomControls(false);
           draw();
         })
         .catch(() => {
-          $('status').innerHTML = '<span class="dot warn"></span> Impossibile caricare data.json';
+          if (!silent) {
+            $('status').innerHTML = '<span class="dot warn"></span> Impossibile caricare data.json';
+          }
+        })
+        .finally(() => {
+          isFetching = false;
         });
     }
 
     initTheme();
-    $('refresh').onclick = loadData;
+    $('refresh').onclick = () => loadData({ silent: false });
     $('export-csv').onclick = exportCsv;
     $('kpi-deals-card').onclick = () => {
       $('only').value = $('only').value === '1' ? '' : '1';
@@ -1464,7 +1609,21 @@
       };
     });
     $('variant').onchange = draw;
-    loadData();
+
+    setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadData({ silent: true });
+      }
+    }, POLL_INTERVAL_MS);
+
+    document.addEventListener('visibilitychange', () => {
+      renderStatusBar();
+      if (document.visibilityState === 'visible' && Date.now() - lastFetchAt >= 30000) {
+        loadData({ silent: true });
+      }
+    });
+
+    loadData({ silent: false, isInitial: true });
   </script>
 </body>
 </html>

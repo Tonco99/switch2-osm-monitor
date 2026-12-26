@@ -2,6 +2,15 @@
 
 Tutte le modifiche rilevanti al progetto **PriceTracker** (`switch2-osm-monitor`) sono documentate in questo file.
 
+## [2.3.0] - 2026-12-26
+
+### Added
+- **Comando `/sfissa ID ASIN` e gestione tetto ASIN fissati (`worker.js`):** nuovo comando Telegram (registrato anche in `BOT_COMMANDS_MENU` e `/aiuto`) per rimuovere il blocco da `pinned_asins` mantenendo l'ASIN nel catalogo seguito, affiancato da `enforceAsinCap()` per garantire la priorità degli ASIN fissati entro `max_asins` e dall'inizializzazione esplicita `pinned_asins: []` su `/aggiungi`.
+- **Polling automatico silenzioso e indicatore Live (`docs/index.html`):** aggiornamento periodico ogni `60s` sospeso automaticamente quando la scheda è nascosta (`visibilitychange`), con refresh immediato al ritorno dopo almeno `30s`, diff su `updated_at` per evitare sfarfallii e badge di stato **`● Live`**, **`● Nuovi dati`** e **`In pausa`**.
+
+### Changed
+- **Stato coda in `/stato` (`worker.js`):** `buildStatusView()` segnala `🔄 Scansione in coda` quando `pending_scan` o `pending_discover` è attivo in `data/products.json` prima dell'avvio effettivo del runner GitHub Actions.
+
 ## [2.2.0] - 2026-12-26
 
 ### Added
@@ -65,4 +74,3 @@ Tutte le modifiche rilevanti al progetto **PriceTracker** (`switch2-osm-monitor`
 ### Removed
 - Menu a tendina duplicato per la selezione del prodotto nei filtri generali della dashboard web (mantenuta la barra a schede in alto).
 - Ricaricamento infinito degli ASIN senza prezzo valido nella coda `previous`.
-```[cite: 5]

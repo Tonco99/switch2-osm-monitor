@@ -4,6 +4,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from bs4 import BeautifulSoup
 
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "src"))
@@ -135,6 +136,30 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(res["price_status"], "estimated")
         self.assertFalse(res["alert"])
 
+    def test_foreign_round_price_360_not_treated_as_vat_included(self):
+        res = self._run_check(
+            geo="<div id=glow-ingress-block>Livrer en France</div>",
+            price='<span class="a-price"><span class=a-offscreen>360,00 €</span></span>',
+            store="FR",
+        )
+        self.assertEqual(res["price"], 432.0)
+        self.assertEqual(res["net_price"], 360.0)
+        self.assertEqual(res["price_status"], "estimated")
+        self.assertTrue(res["vat_excluded"])
+        self.assertFalse(res["alert"])
+
+    def test_save_with_used_box_does_not_mark_new_item_as_used(self):
+        res = self._run_check(
+            buybox=(
+                '<div id="buybox">'
+                '<div id="newAccordionRow"><input id="add-to-cart-button"></div>'
+                '<div id="usedAccordionRow">Risparmia con usato: 399,00 €</div>'
+                '</div>'
+            ),
+        )
+        self.assertEqual(res["condition"], "new")
+        self.assertTrue(res["alert"])
+
     def test_amazon_warehouse_detected_as_used(self):
         res = self._run_check(
             seller='<div id="merchant-info">Venduto e spedito da Amazon Warehouse</div>',
@@ -206,13 +231,101 @@ class MonitorTest(unittest.TestCase):
             self.assertEqual(len(dp_calls), 3)
             checked_asins = {u.split("/dp/")[1].split("/")[0].split("?")[0] for u in dp_calls}
             skipped_asin = (set(p["asins"]) - checked_asins).pop()
-            # Tutti e 4 gli ASIN restano visibili in dashboard (3 unavailable + 1 stale)
             self.assertEqual(len(data["items"]), 4)
             by_asin = {x["asin"]: x for x in data["items"]}
             for asin in checked_asins:
                 self.assertEqual(by_asin[asin]["price_status"], "unavailable")
                 self.assertIsNone(by_asin[asin]["price"])
             self.assertTrue(by_asin[skipped_asin]["stale"])
+
+    def test_keepa_ocr_attempted_as_reference_when_store_blocked(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            prod_path = os.path.join(tmpdir, "products.json")
+            m.PRODUCTS = prod_path
+            p = copy.deepcopy(PRODUCT)
+            p["stores"] = ["IT"]
+            p["asins"] = ["B0HCPTNRZJ"]
+            cfg = {"settings": {"max_asins": 16, "summary": False}, "products": [p]}
+            m.save(prod_path, cfg)
+            state = {"last_discovery": {"switch": 9999999999.0}}
+            data = {}
+            sent = []
+
+            m.c.create_italian_shipping_session = lambda store, domain, lang=None: (None, False)
+            m.c.fetch_html_with_retry = lambda s, u, referer=None: None
+            m.c.fetch_keepa_prices = lambda asins, kid: {}
+            m.c.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: 439.99
+            m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: sent.append(text) or True
+            m.time.sleep = lambda sec: None
+
+            m.scan(cfg, state, data)
+            self.assertEqual(len(data["items"]), 1)
+            item = data["items"][0]
+            self.assertEqual(item["price"], 439.99)
+            self.assertEqual(item["price_source"], "keepa_ocr")
+            self.assertEqual(item["price_status"], "estimated")
+            self.assertFalse(item["alert"])
+            self.assertEqual(len(sent), 0)
+
+    def test_store_metrics_populated_per_store_on_scan(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            prod_path = os.path.join(tmpdir, "products.json")
+            m.PRODUCTS = prod_path
+            p = copy.deepcopy(PRODUCT)
+            p["stores"] = ["IT", "DE", "FR"]
+            p["asins"] = ["B0HCPTNRZJ", "B0HCPTNRZK"]
+            cfg = {"settings": {"max_asins": 16, "no_buybox_limit": 2, "summary": False}, "products": [p]}
+            m.save(prod_path, cfg)
+            state = {"last_discovery": {"switch": 9999999999.0}}
+            data = {}
+
+            def fake_session(store, domain, lang=None):
+                return (None, store in ("IT", "DE"))
+
+            def fake_fetch(s, u, referer=None):
+                if "amazon.it" in u:
+                    return PAGE.format(
+                        title="Nintendo Switch 2",
+                        geo="<div id=glow-ingress-block>Italia</div>",
+                        price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>',
+                        details="",
+                        seller="<a id=sellerProfileTriggerId>Amazon</a>",
+                        buybox="<input id=add-to-cart-button>",
+                    )
+                if "amazon.de" in u:
+                    return PAGE.format(
+                        title="Nintendo Switch 2",
+                        geo="<div id=glow-ingress-block>Italia</div>",
+                        price="",
+                        details="",
+                        seller="",
+                        buybox="",
+                    )
+                return None
+
+            m.c.create_italian_shipping_session = fake_session
+            m.c.fetch_html_with_retry = fake_fetch
+            m.c.fetch_keepa_prices = lambda asins, kid: {}
+            m.c.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: None
+            m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: True
+            m.time.sleep = lambda sec: None
+
+            m.scan(cfg, state, data)
+            metrics = data.get("store_metrics", {})
+            self.assertEqual(metrics["IT"]["status"], "ok")
+            self.assertEqual(metrics["IT"]["read"], 2)
+            self.assertEqual(metrics["IT"]["pages"], 2)
+            self.assertEqual(metrics["IT"]["priced"], 2)
+            self.assertTrue(metrics["IT"]["geo_ok"])
+            self.assertFalse(metrics["IT"]["no_buybox_trip"])
+
+            self.assertEqual(metrics["DE"]["status"], "skipped")
+            self.assertEqual(metrics["DE"]["read"], 2)
+            self.assertEqual(metrics["DE"]["priced"], 0)
+            self.assertTrue(metrics["DE"]["no_buybox_trip"])
+
+            self.assertEqual(metrics["FR"]["status"], "blocked")
+            self.assertFalse(metrics["FR"]["geo_ok"])
 
     def test_or_synonyms_and_pro_variant_priority(self):
         self.assertTrue(m.title_ok("Console PS5 Slim 1TB", PS5_PRODUCT))
@@ -311,6 +424,59 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(res, "NOT_FOUND")
         self.assertTrue(m.c.is_bot_blocked("<script src='https://xx.awswaf.com/challenge.js'></script>"))
 
+    def test_generic_captcha_word_not_blocked_without_specific_marker(self):
+        valid_html = (
+            "<html><body><span id='productTitle'>Nintendo Switch 2</span>"
+            "<!-- optional captcha widget script -->" + ("x" * 4500) + "</body></html>"
+        )
+        self.assertFalse(m.c.is_bot_blocked(valid_html))
+        self.assertTrue(m.c.is_bot_blocked("<form action='/errors/validateCaptcha'>Robot Check</form>"))
+
+    def test_session_headers_keep_native_user_agent_and_no_br_override(self):
+        captured_headers = []
+
+        class DummyResp:
+            status_code = 200
+            text = "<html><span id='productTitle'>Nintendo Switch 2</span>" + ("a" * 4500) + "</html>"
+
+        class DummySession:
+            def __init__(self):
+                self.headers = {"User-Agent": "ChromeImpersonated/131"}
+                self.cookies = type("C", (), {"set": lambda *a, **k: None})()
+
+            def get(self, url, headers=None, timeout=None):
+                captured_headers.append(dict(headers or {}))
+                return DummyResp()
+
+            def post(self, url, data=None, headers=None, timeout=None):
+                return DummyResp()
+
+        with patch.object(m.c, "_new_http_session", return_value=DummySession()):
+            sess, ok = m.c.create_italian_shipping_session("IT", "amazon.it")
+            self.assertTrue(ok)
+            self.assertNotIn("Accept-Encoding", sess.headers)
+            self.assertEqual(sess.headers["User-Agent"], "ChromeImpersonated/131")
+            html = m.c.fetch_html_with_retry(sess, "https://www.amazon.it/dp/B0HCPTNRZJ")
+            self.assertIsNotNone(html)
+            self.assertNotIn("User-Agent", captured_headers[-1])
+
+    def test_keepa_ocr_logs_warning_on_http_error(self):
+        class DummyGraphResp:
+            status_code = 503
+            content = b""
+
+        dummy_pil = type("PIL", (), {"Image": object()})()
+        dummy_tess = object()
+        with patch.dict(
+            sys.modules,
+            {"PIL": dummy_pil, "PIL.Image": dummy_pil.Image, "pytesseract": dummy_tess},
+        ):
+            with patch.object(m.c.requests, "get", return_value=DummyGraphResp()):
+                with self.assertLogs(m.c.logger, level="WARNING") as cm:
+                    val = m.c.fetch_keepa_chart_ocr("B0HCPTNRZJ", "IT")
+                    self.assertIsNone(val)
+                    self.assertTrue(any("503" in line for line in cm.output))
+
     def test_unlimited_products_and_comma_exclude_and_ignore(self):
         cfg = {"settings": {"max_products": 0}, "products": [copy.deepcopy(PS5_PRODUCT)]}
         for i in range(6):
@@ -323,8 +489,12 @@ class MonitorTest(unittest.TestCase):
         self.assertIn("graugear", cfg["products"][0]["exclude"])
 
         cfg["products"][0]["asins"] = ["B0BSLTXBPP", "B0CQMPN7DY"]
+        m.command("/segui ps5 B0BSLTXBPP", cfg, {}, {})
+        self.assertIn("B0BSLTXBPP", cfg["products"][0].get("pinned_asins", []))
+
         m.command("/ignora ps5 B0BSLTXBPP", cfg, {}, {})
         self.assertNotIn("B0BSLTXBPP", cfg["products"][0]["asins"])
+        self.assertNotIn("B0BSLTXBPP", cfg["products"][0].get("pinned_asins", []))
         self.assertIn("B0BSLTXBPP", cfg["products"][0]["ignored_asins"])
 
     def test_webhook_env_command_execution_and_idempotency(self):
@@ -352,6 +522,15 @@ class MonitorTest(unittest.TestCase):
         """
         soup = BeautifulSoup(sponsored_only, "html.parser")
         self.assertIsNone(m.c.extract_fallback_price(soup, sponsored_only, expected_asin="B0HCPTNRZJ"))
+
+        unscoped_outside_box = """
+        <div id="otherWidget">{"priceAmount":389.99}</div>
+        <div id="corePrice_feature_div"></div>
+        """
+        soup_unscoped = BeautifulSoup(unscoped_outside_box, "html.parser")
+        self.assertIsNone(
+            m.c.extract_fallback_price(soup_unscoped, unscoped_outside_box, expected_asin="B0HCPTNRZJ")
+        )
 
         matching_box = """
         <div id="corePrice_feature_div">{"asin":"B0HCPTNRZJ","priceAmount":449.99}</div>

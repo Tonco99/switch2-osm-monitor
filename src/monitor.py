@@ -64,7 +64,6 @@ MULTI_CONTROLLER_RE = re.compile(
     re.I,
 )
 EDITION_WORD_RE = re.compile(r"\b(?:edizion[ei]|[eé]dition|edici[oó]n)\b", re.I)
-RETAIL_CENTS = (0.0, 0.49, 0.5, 0.8, 0.9, 0.95, 0.99)
 MAX_OCR_PER_RUN = 10
 NO_BUYBOX_LIMIT = 3
 
@@ -77,7 +76,8 @@ BOT_COMMANDS = [
     {"command": "scopri", "description": "Cerca nuovi ASIN (ID)"},
     {"command": "aggiungi", "description": "Aggiungi prodotto (Nome | soglia | bundle)"},
     {"command": "soglia", "description": "Imposta soglie (ID [var] solo [bundle])"},
-    {"command": "segui", "description": "Segui ASIN (ID ASIN)"},
+    {"command": "segui", "description": "Fissa e segui ASIN (ID ASIN)"},
+    {"command": "sfissa", "description": "Rimuovi blocco fisso ASIN (ID ASIN)"},
     {"command": "ignora", "description": "Ignora ASIN (ID ASIN)"},
     {"command": "rimuovi", "description": "Rimuovi prodotto (ID)"},
 ]
@@ -154,6 +154,26 @@ def save(path: str, data) -> None:
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
+
+
+def _enforce_asin_cap(p: dict, max_asins: int) -> None:
+    """Garantisce che gli ASIN in pinned_asins restino sempre in testa e non vengano mai espulsi dal limite max_asins."""
+    ignored = {a.upper() for a in (p.get("ignored_asins") or []) if a}
+    cap_n = max(1, int(max_asins))
+    pinned = [
+        a.upper()
+        for a in dict.fromkeys(p.get("pinned_asins") or [])
+        if a and a.upper() not in ignored
+    ][:cap_n]
+    p["pinned_asins"] = pinned
+    pinned_set = set(pinned)
+    others = [
+        a.upper()
+        for a in dict.fromkeys(p.get("asins") or [])
+        if a and a.upper() not in ignored and a.upper() not in pinned_set
+    ]
+    rem_slots = max(0, cap_n - len(pinned))
+    p["asins"] = pinned + (others[-rem_slots:] if rem_slots > 0 else [])
 
 
 def _authorized_chats() -> set[str]:
@@ -300,12 +320,14 @@ def format_product_detail(p: dict, max_asins: int, stores_map: dict) -> str:
     esc = html_lib.escape
     base = format_product_slim(p, max_asins, stores_map)
     asins = p.get("asins") or []
+    pinned = p.get("pinned_asins") or []
     ignored = p.get("ignored_asins") or []
     inc = p.get("include") or []
     exc = p.get("exclude") or []
     lines = [
         base,
         f"• ASIN seguiti: <code>{esc(', '.join(asins)) if asins else 'nessuno'}</code>",
+        f"• ASIN fissati: <code>{esc(', '.join(pinned)) if pinned else 'nessuno'}</code>",
         f"• ASIN ignorati: <code>{esc(', '.join(ignored)) if ignored else 'nessuno'}</code>",
         f"• Includi: <code>{esc(', '.join(inc)) if inc else '-'}</code>",
         f"• Escludi: <code>{esc(', '.join(exc)) if exc else '-'}</code>",
@@ -330,7 +352,7 @@ def format_help_html() -> str:
         "• /scopri <code>ID</code> — Cerca nuovi ASIN\n"
         "• /aggiungi <code>Nome | soglia | bundle</code>\n"
         "• /soglia <code>ID [var] solo [bundle]</code>\n"
-        "• /segui <code>ID ASIN</code> · /ignora <code>ID ASIN</code>\n"
+        "• /segui <code>ID ASIN</code> · /sfissa <code>ID ASIN</code> · /ignora <code>ID ASIN</code>\n"
         "• /rimuovi <code>ID</code> — Elimina prodotto\n\n"
         "<blockquote expandable><b>Comandi avanzati ed esempi</b>\n"
         "• /filtro <code>ID condizione nuovo|usato|tutti</code>\n"
@@ -349,7 +371,7 @@ def format_offer_html(x: dict, p: dict | None = None) -> str:
     head = (
         "★ <b>OFFERTA CONFERMATA</b>"
         if x.get("price_status") == "confirmed"
-        else "⚠️ <b>PREZZO STIMATO</b>"
+        else "⚠️ <b>IVA NON VERIFICATA</b>"
     )
     flag = x.get("flag", "")
     store_code = str(x.get("store", "")).lower()
@@ -361,7 +383,7 @@ def format_offer_html(x: dict, p: dict | None = None) -> str:
     target_str = f"{target:.2f} €" if isinstance(target, (int, float)) else "n.d."
     if x.get("price_status") == "estimated":
         vat_pct = x.get("vat_rate") or 22
-        price_str = f"~{price_str} (stima IVA {vat_pct}%)"
+        price_str = f"~{price_str} (IVA non verificata · +{vat_pct}%)"
     price_line = f"💰 <b>{price_str}</b>"
     if isinstance(price, (int, float)) and isinstance(target, (int, float)) and target > 0:
         diff = target - price
@@ -493,7 +515,39 @@ def status_keyboard(cfg: dict, state: dict) -> dict:
     return {"inline_keyboard": rows}
 
 
-def _format_store_badges(store_status: dict, stores_map: dict) -> str:
+def _store_metric_detail(m: dict) -> str:
+    if not isinstance(m, dict):
+        return ""
+    notes = []
+    read_c = int(m.get("read") or 0)
+    pages_c = int(m.get("pages") or 0)
+    if pages_c > 0:
+        notes.append(f"{read_c}/{pages_c} pag")
+    if m.get("geo_ok"):
+        notes.append("geo✓")
+    if m.get("no_buybox_trip"):
+        notes.append("no-buybox")
+    err_bits = []
+    if m.get("http_403"):
+        err_bits.append(f"403×{m['http_403']}")
+    if m.get("http_429"):
+        err_bits.append(f"429×{m['http_429']}")
+    if m.get("http_503"):
+        err_bits.append(f"503×{m['http_503']}")
+    if m.get("waf_blocks"):
+        err_bits.append(f"WAF×{m['waf_blocks']}")
+    if m.get("net_errors"):
+        err_bits.append(f"net×{m['net_errors']}")
+    if err_bits:
+        notes.append(",".join(err_bits))
+    elif m.get("last_error") and m.get("status") in ("blocked", "partial", "skipped"):
+        notes.append(str(m["last_error"]))
+    return f" ({' · '.join(notes)})" if notes else ""
+
+
+def _format_store_badges(
+    store_status: dict, stores_map: dict, store_metrics: dict | None = None
+) -> str:
     badge_map = {
         "ok": "🟢 OK",
         "partial": "🟡 Parziale",
@@ -501,12 +555,14 @@ def _format_store_badges(store_status: dict, stores_map: dict) -> str:
         "skipped": "⚪ Saltato",
         "blocked": "🔴 Bloccato",
     }
+    smetrics = store_metrics or {}
     parts = []
     for scode, sinfo in stores_map.items():
         st = store_status.get(scode)
         if not st:
             continue
-        parts.append(f"{sinfo.get('flag', '')} {scode}: {badge_map.get(st, st)}")
+        detail = _store_metric_detail(smetrics.get(scode) or {})
+        parts.append(f"{sinfo.get('flag', '')} {scode}: {badge_map.get(st, st)}{html_lib.escape(detail)}")
     return " · ".join(parts)
 
 
@@ -548,7 +604,9 @@ def command(text: str, cfg: dict, state: dict, data: dict):
         total_asins = sum(len(p.get("asins", [])) for p in products)
         queued = bool(state.get("force") or settings.get("pending_scan") or settings.get("pending_discover"))
         runner_txt = "🔄 Scansione in coda" if queued else "🟢 Pronto"
-        st_line = _format_store_badges(data.get("store_status") or {}, stores_map)
+        st_line = _format_store_badges(
+            data.get("store_status") or {}, stores_map, data.get("store_metrics")
+        )
         store_row = f"\n• Store: {st_line}" if st_line else ""
         return (
             f"📊 <b>Stato PriceTracker</b>\n"
@@ -608,6 +666,7 @@ def command(text: str, cfg: dict, state: dict, data: dict):
                 "min_manual": True,
                 "regole": {},
                 "asins": [],
+                "pinned_asins": [],
                 "ignored_asins": [],
             }
         )
@@ -675,9 +734,16 @@ def command(text: str, cfg: dict, state: dict, data: dict):
             return "Uso: <code>/segui ID ASIN</code> (codice di 10 caratteri)"
         asin = args[1].upper()
         p["ignored_asins"] = [a for a in p.get("ignored_asins", []) if a != asin]
-        p["asins"] = list(dict.fromkeys(p.get("asins", []) + [asin]))[-max_asins:]
         p["pinned_asins"] = list(dict.fromkeys((p.get("pinned_asins") or []) + [asin]))
-        return f"✅ ASIN <code>{asin}</code> seguito su <b>{html_lib.escape(p['id'])}</b>"
+        p["asins"] = list(dict.fromkeys(p.get("asins", []) + [asin]))
+        _enforce_asin_cap(p, max_asins)
+        return f"📌 ASIN <code>{asin}</code> fissato e seguito su <b>{html_lib.escape(p['id'])}</b>"
+    if cmd == "/sfissa":
+        if len(args) < 2 or not re.fullmatch(r"[A-Z0-9]{10}", args[1].upper()):
+            return "Uso: <code>/sfissa ID ASIN</code> (codice di 10 caratteri)"
+        asin = args[1].upper()
+        p["pinned_asins"] = [a for a in (p.get("pinned_asins") or []) if a.upper() != asin]
+        return f"🔓 ASIN <code>{asin}</code> rimosso dai fissati su <b>{html_lib.escape(p['id'])}</b>"
     if cmd == "/ignora":
         if len(args) < 2 or not re.fullmatch(r"[A-Z0-9]{10}", args[1].upper()):
             return "Uso: <code>/ignora ID ASIN</code>"
@@ -865,17 +931,16 @@ def parse_price_text(text: str) -> float | None:
 
 
 def price_with_status(soup, html: str, price: float | None, store_vat: float = 1.22):
-    """Ritorna (prezzo, stato, netto): 'confirmed', 'estimated', 'unconfirmed' o 'unavailable'."""
+    """Ritorna (prezzo, stato, netto): 'confirmed', 'estimated' o 'unavailable'.
+    Con consegna non italiana non deduce l'IVA dai centesimi (.00) ed applica sempre store_vat.
+    """
     if price is None:
         return None, "unavailable", None
     italy = c.is_italian_delivery(soup)
-    looks_retail_gross = round(price % 1, 2) in RETAIL_CENTS
     explicit_net = c.has_explicit_vat_excluded(soup)
-    us_net = not italy and c.is_us_vat_excluded(html) and not looks_retail_gross
-    suspicious = not looks_retail_gross and round(price * store_vat % 1, 2) in RETAIL_CENTS
-    if explicit_net or us_net or (not italy and suspicious):
+    if explicit_net or not italy:
         return round(price * store_vat, 2), "estimated", price
-    return price, "confirmed" if italy and not suspicious else "unconfirmed", None
+    return price, "confirmed", None
 
 
 def price_of(soup, html: str = "", asin: str | None = None) -> float | None:
@@ -923,6 +988,7 @@ def evaluate_rules(p: dict, details: str, asin: str) -> tuple[dict[str, str], bo
     low = details.lower()
     tags = {}
     rules_ok = True
+    tracked_asins = set(p.get("asins") or []) | set(p.get("pinned_asins") or [])
     for rname, rule in p.get("regole", {}).items():
         mode = rule.get("mode", "on")
         if mode == "off":
@@ -933,7 +999,7 @@ def evaluate_rules(p: dict, details: str, asin: str) -> tuple[dict[str, str], bo
             status = "no"
         elif any(_kw_in_text(k, low) for k in match_kws):
             status = "ok"
-        elif rule.get("trust_saved") and asin in p.get("asins", []):
+        elif rule.get("trust_saved") and asin in tracked_asins:
             status = "probabile"
         else:
             status = "n.d."
@@ -973,6 +1039,35 @@ def match_variant_and_bundle(
     pair = soglie.get(matched_variant) or soglie.get("base") or [0, 0]
     target = pair[int(bundle)]
     return matched_variant, bundle, target
+
+
+def _rank_candidates(
+    p: dict,
+    store: str,
+    saved_asins: list[str],
+    found: list[str],
+    previous: list[str],
+    old: dict,
+    max_asins: int,
+) -> list[str]:
+    """Priorità ai fissati (pinned_asins), poi salvati, poi scoperti/precedenti, ordinati per checked_at."""
+    ignored = set(p.get("ignored_asins") or [])
+    pinned = [a.upper() for a in (p.get("pinned_asins") or []) if a and a.upper() not in ignored]
+    pinned_set = set(pinned)
+    saved_set = set(saved_asins)
+    pool = list(dict.fromkeys(pinned + saved_asins + found + previous))
+
+    def sort_key(asin: str) -> tuple[int, str]:
+        if asin in pinned_set:
+            tier = 0
+        elif asin in saved_set:
+            tier = 1
+        else:
+            tier = 2
+        checked_at = old.get((p["id"], store, asin), {}).get("checked_at", "")
+        return (tier, checked_at)
+
+    return sorted(pool, key=sort_key)[:max_asins]
 
 
 def search(
@@ -1171,6 +1266,36 @@ def _normalize_stale_item(
     return {**clean, "stale": True, "alert": False}
 
 
+def _placeholder_ocr_item(
+    p: dict, store: str, asin: str, stores_map: dict, bundle_keywords: list[str] | None = None
+) -> dict:
+    sinfo = stores_map.get(store, {})
+    variant, bundle, target = match_variant_and_bundle(p, p["name"], bundle_keywords)
+    return {
+        "product": p["id"],
+        "store": store,
+        "flag": sinfo.get("flag", ""),
+        "asin": asin,
+        "title": p["name"][:140],
+        "price": None,
+        "price_status": "unavailable",
+        "net_price": None,
+        "vat_excluded": False,
+        "vat_rate": round((float(sinfo.get("vat", 1.22)) - 1) * 100),
+        "target": target,
+        "variant": variant,
+        "bundle": bundle,
+        "condition": "new",
+        "seller_type": "unknown",
+        "tags": {},
+        "verified": False,
+        "alert": False,
+        "url": canonical_url(sinfo.get("domain", store), asin),
+        "checked_at": datetime.now(timezone.utc).strftime(FMT),
+        "stale": True,
+    }
+
+
 def _update_item_history(item: dict, prev_item: dict | None) -> None:
     hist = list((prev_item or {}).get("history") or []) if (prev_item or {}).get("price_status") else []
     price = item.get("price")
@@ -1186,35 +1311,67 @@ def _merge_discovered_asins(
     clear_pending_scan: bool = False,
     clear_pending_discover: str | None = None,
 ) -> dict[str, set[str]]:
-    """Rilegge data/products.json dal disco e aggiorna gli ASIN scoperti. Ritorna gli ASIN effettivamente aggiunti."""
+    """Rilegge data/products.json dal disco preservando modifiche concorrenti e pinned_asins."""
     added_by_pid: dict[str, set[str]] = {}
     latest_cfg = load(PRODUCTS, None)
     if not latest_cfg or "products" not in latest_cfg:
         return added_by_pid
-    changed = False
+    before_dump = json.dumps(latest_cfg, sort_keys=True)
     latest_settings = latest_cfg.get("settings")
     if isinstance(latest_settings, dict):
         if clear_pending_scan and latest_settings.get("pending_scan"):
             latest_settings.pop("pending_scan", None)
-            changed = True
         if clear_pending_discover and latest_settings.get("pending_discover") == clear_pending_discover:
             latest_settings.pop("pending_discover", None)
-            changed = True
 
     for p in latest_cfg["products"]:
         pid = p.get("id")
-        ignored = set(p.get("ignored_asins") or [])
-        cur_asins = [a for a in p.get("asins", []) if a not in ignored]
-        for asin in discovered_by_pid.get(pid, []):
+        ignored = {a.upper() for a in (p.get("ignored_asins") or []) if a}
+        _enforce_asin_cap(p, max_asins)
+        cur_asins = list(p.get("asins") or [])
+        for raw_asin in discovered_by_pid.get(pid, []):
+            asin = raw_asin.upper()
             if asin not in ignored and asin not in cur_asins and len(cur_asins) < max_asins:
                 cur_asins.append(asin)
                 added_by_pid.setdefault(pid, set()).add(asin)
-        if cur_asins != p.get("asins", []):
-            p["asins"] = cur_asins
-            changed = True
-    if changed:
+        p["asins"] = cur_asins
+        _enforce_asin_cap(p, max_asins)
+
+    if json.dumps(latest_cfg, sort_keys=True) != before_dump:
         save(PRODUCTS, latest_cfg)
     return added_by_pid
+
+
+def _build_store_metrics(
+    status: str,
+    geo_ok: bool,
+    store_pages: int,
+    store_read: int,
+    store_priced: int,
+    store_blocks: int,
+    store_trip_no_buybox: bool,
+    raw_tele: dict | None = None,
+) -> dict:
+    tele = raw_tele or {}
+    return {
+        "status": status,
+        "geo_ok": bool(tele.get("geo_ok", geo_ok)),
+        "pages": store_pages,
+        "read": store_read,
+        "priced": store_priced,
+        "blocks": store_blocks,
+        "no_buybox_trip": bool(store_trip_no_buybox),
+        "requests": int(tele.get("requests") or 0),
+        "ok_200": int(tele.get("ok_200") or 0),
+        "not_found": int(tele.get("not_found") or 0),
+        "http_403": int(tele.get("http_403") or 0),
+        "http_429": int(tele.get("http_429") or 0),
+        "http_503": int(tele.get("http_503") or 0),
+        "waf_blocks": int(tele.get("waf_blocks") or 0),
+        "net_errors": int(tele.get("net_errors") or 0),
+        "retries": int(tele.get("retries") or 0),
+        "last_error": tele.get("last_error"),
+    }
 
 
 def scan(cfg: dict, state: dict, data: dict) -> None:
@@ -1223,6 +1380,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
     settings = get_settings(cfg)
     defaults = get_defaults(cfg)
     default_excludes = defaults.get("exclude_title_words")
+    bundle_keywords = defaults.get("bundle_keywords")
     max_asins = int(settings["max_asins"])
     max_pages = int(settings.get("max_pages_per_run", 32))
 
@@ -1262,11 +1420,15 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         active = active[rot_p:] + active[:rot_p]
         state["prod_rot"] = (rot_p + 1) % len(active)
 
+    active_store_codes = [
+        sc for sc in store_codes if any(sc in p.get("stores", []) for p in active)
+    ]
     global_blocked = 0
     cooldown_used = False
     store_status: dict[str, str] = {}
+    store_metrics: dict[str, dict] = {}
 
-    for store in store_codes:
+    for s_idx, store in enumerate(active_store_codes):
         sinfo = stores_map[store]
         domain = sinfo["domain"]
         keepa_id = sinfo.get("keepa_id", 8)
@@ -1274,69 +1436,106 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         wanted = [p for p in active if store in p["stores"]]
         if not wanted:
             continue
+
+        remaining_stores = len(active_store_codes) - s_idx
+        if max_pages > 0:
+            rem_global = max(0, max_pages - pages)
+            store_cap = math.ceil(rem_global / max(1, remaining_stores))
+            store_page_limit = pages + store_cap
+        else:
+            store_page_limit = 10**9
+
         if global_blocked >= 4:
             store_status[store] = "skipped"
+            store_metrics[store] = _build_store_metrics(
+                "skipped", False, 0, 0, 0, 0, False, None
+            )
             for p in wanted:
-                for asin in p.get("asins", []):
-                    x = old.get((p["id"], store, asin))
-                    if x:
+                seen_asins = set()
+                for k, x in old.items():
+                    if k[:2] == (p["id"], store):
+                        seen_asins.add(k[2])
                         rec = _normalize_stale_item(x, stores_map, p, default_excludes)
                         if rec:
                             items.append(rec)
+                for asin in p.get("asins", []):
+                    if asin not in seen_asins and asin not in ignored_by_pid.get(p["id"], set()):
+                        items.append(_placeholder_ocr_item(p, store, asin, stores_map, bundle_keywords))
             continue
 
-        sess, _ = c.create_italian_shipping_session(store, domain, lang)
+        sess, geo_ok = c.create_italian_shipping_session(store, domain, lang)
         store_blocks = 0
         consecutive_no_price = 0
         store_priced = 0
+        store_pages = 0
+        store_read = 0
         store_trip_no_buybox = False
-        for p in wanted:
+
+        for p_idx, p in enumerate(wanted):
+            remaining_prods = len(wanted) - p_idx
+            if max_pages > 0:
+                rem_store = max(0, store_page_limit - pages)
+                prod_cap = math.ceil(rem_store / max(1, remaining_prods))
+                prod_page_limit = pages + prod_cap
+            else:
+                prod_page_limit = 10**9
+
             saved_asins = [a for a in p.get("asins", []) if a not in ignored_by_pid.get(p["id"], set())]
             is_manual_disc = force_discover_pid == p["id"]
             due_disc = (started_ts - float(last_disc_map.get(p["id"], 0))) >= DISCOVERY_INTERVAL_SEC
             needs_discovery = is_manual_disc or (len(saved_asins) < max_asins and due_disc)
             previous = [
                 k[2]
-                for k, v in old.items()
+                for k in old
                 if k[:2] == (p["id"], store)
-                and v.get("price") is not None
                 and k[2] not in ignored_by_pid.get(p["id"], set())
             ]
 
             found = []
             search_referer = None
-            if needs_discovery and not store_trip_no_buybox and global_blocked < 4 and (max_pages <= 0 or pages < max_pages):
+            if (
+                needs_discovery
+                and not store_trip_no_buybox
+                and global_blocked < 4
+                and pages < prod_page_limit
+            ):
                 queries = discovery_queries(p)
                 q_idx = state.setdefault("query_idx", {}).get(f"{p['id']}_{store}", 0)
                 chosen_query = queries[q_idx % len(queries)]
                 state["query_idx"][f"{p['id']}_{store}"] = (q_idx + 1) % len(queries)
                 pages += 1
+                store_pages += 1
                 discovery_executed_pids.add(p["id"])
                 found = search(sess, domain, p, chosen_query, default_excludes)[:8]
                 if found:
                     search_referer = f"https://www.{domain}/s?k={quote_plus(chosen_query)}"
 
-            candidates = list(dict.fromkeys(saved_asins[:max_asins] + found + previous))
-            asins = sorted(
-                candidates,
-                key=lambda a: old.get((p["id"], store, a), {}).get("checked_at", ""),
-            )[:max_asins]
+            asins = _rank_candidates(
+                p, store, saved_asins, found, previous, old, max_asins
+            )
+            processed_asins = set(asins)
 
             for asin in asins:
+                prev_item = old.get((p["id"], store, asin))
                 if store_trip_no_buybox:
-                    prev_item = old.get((p["id"], store, asin))
                     if prev_item:
                         rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes)
                         if rec:
                             items.append(rec)
+                    elif asin in saved_asins:
+                        items.append(_placeholder_ocr_item(p, store, asin, stores_map, bundle_keywords))
                     continue
-                prev_item = old.get((p["id"], store, asin))
-                budget_ok = max_pages <= 0 or pages < max_pages
+                budget_ok = pages < prod_page_limit
                 if global_blocked < 4 and budget_ok:
                     pages += 1
+                    store_pages += 1
                     ref = search_referer if asin in found else None
                     res = check(sess, store, p, asin, stores_map, defaults, referer=ref)
                     if res == "NOT_FOUND":
+                        if prev_item:
+                            rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes)
+                            if rec:
+                                items.append(rec)
                         time.sleep(random.uniform(1.5, 3.0))
                         continue
                     if res is None:
@@ -1351,6 +1550,8 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
                             rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes)
                             if rec:
                                 items.append(rec)
+                        elif asin in saved_asins:
+                            items.append(_placeholder_ocr_item(p, store, asin, stores_map, bundle_keywords))
                         continue
                     if res is False:
                         time.sleep(random.uniform(2, 4))
@@ -1358,6 +1559,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
 
                     global_blocked = max(0, global_blocked - 1)
                     read += 1
+                    store_read += 1
                     if res.get("price") is None:
                         consecutive_no_price += 1
                         if consecutive_no_price >= int(settings.get("no_buybox_limit", NO_BUYBOX_LIMIT)):
@@ -1383,15 +1585,38 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
                         rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes)
                         if rec:
                             items.append(rec)
+                    elif asin in saved_asins:
+                        items.append(_placeholder_ocr_item(p, store, asin, stores_map, bundle_keywords))
+
+            # Conserva eventuali altre schede entro 12h non incluse nello slice [:max_asins]
+            for k, prev_item in old.items():
+                if k[:2] == (p["id"], store) and k[2] not in processed_asins:
+                    rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes)
+                    if rec:
+                        items.append(rec)
 
         if store_blocks >= 2:
-            store_status[store] = "blocked"
+            st_val = "blocked"
         elif store_trip_no_buybox:
-            store_status[store] = "partial" if store_priced > 0 else "skipped"
-        elif store_priced == 0 and read == 0:
-            store_status[store] = "skipped"
+            st_val = "partial" if store_priced > 0 else "skipped"
+        elif store_priced == 0 and store_read == 0:
+            st_val = "skipped"
         else:
-            store_status[store] = "partial" if store_blocks == 1 else "ok"
+            st_val = "partial" if store_blocks == 1 else "ok"
+        store_status[store] = st_val
+        get_tele = getattr(c, "get_store_telemetry", None)
+        raw_tele = get_tele(sess) if callable(get_tele) else {}
+        store_metrics[store] = _build_store_metrics(
+            st_val,
+            geo_ok,
+            store_pages,
+            store_read,
+            store_priced,
+            store_blocks,
+            store_trip_no_buybox,
+            raw_tele,
+        )
+
         keepa = c.fetch_keepa_prices([x["asin"] for x in items if x["store"] == store], keepa_id)
         for x in items:
             if x["store"] == store and x["asin"] in keepa:
@@ -1400,10 +1625,12 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
     for pid in discovery_executed_pids:
         last_disc_map[pid] = started_ts
 
-    # Fallback Keepa Chart OCR in RAM per ASIN salvati senza prezzo (tetto slegato dalle soglie)
+    # Fallback Keepa Chart OCR in RAM per ASIN salvati senza prezzo (anche su store bloccati/saltati, sempre come riferimento)
     ocr_used = 0
     for x in items:
-        if x.get("stale") or x.get("price") is not None:
+        if x.get("price") is not None:
+            continue
+        if x.get("stale") and store_status.get(x.get("store")) not in ("blocked", "skipped"):
             continue
         p = prod_by_id.get(x["product"])
         if not p or x["asin"] not in (p.get("asins") or []):
@@ -1420,6 +1647,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
                 x["price"] = ocr_price
                 x["price_status"] = "estimated"
                 x["price_source"] = "keepa_ocr"
+                x["alert"] = False
 
     added_by_pid = _merge_discovered_asins(
         discovered_by_pid,
@@ -1504,7 +1732,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             for x in items
             if x.get("alert") and x.get("price_status") == "confirmed"
         ]
-        st_line = _format_store_badges(store_status, stores_map)
+        st_line = _format_store_badges(store_status, stores_map, store_metrics)
         if pages > 0 and read == 0:
             recap_lines = [
                 f"⚠️ <b>Recap scansione</b> · {now.strftime('%H:%M')} UTC ({elapsed_s}s)",
@@ -1544,6 +1772,12 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             reply_markup=recap_kb,
         )
 
+    latest_disk_cfg = load(PRODUCTS, None)
+    export_source_products = (
+        latest_disk_cfg["products"]
+        if isinstance(latest_disk_cfg, dict) and isinstance(latest_disk_cfg.get("products"), list)
+        else cfg["products"]
+    )
     export_stores = {
         code: {
             "domain": s["domain"],
@@ -1561,7 +1795,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             "variants": list((p.get("soglie") or {}).keys()),
             "rules": list((p.get("regole") or {}).keys()),
         }
-        for p in cfg["products"]
+        for p in export_source_products
     ]
     data.pop("processed_updates", None)
     data.update(
@@ -1569,6 +1803,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         read=read,
         pages=pages,
         store_status=store_status,
+        store_metrics=store_metrics,
         stores=export_stores,
         items=items,
         products=export_products,
@@ -1587,6 +1822,9 @@ def main() -> None:
     cfg_changed = read_commands(cfg, state, data)
     updates_changed = list(state.get("processed_updates") or []) != prev_updates
     if cfg_changed:
+        max_asins = int(get_settings(cfg)["max_asins"])
+        for p in cfg.get("products", []):
+            _enforce_asin_cap(p, max_asins)
         save(PRODUCTS, cfg)
 
     settings = get_settings(cfg)

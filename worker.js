@@ -15,7 +15,8 @@ const BOT_COMMANDS_MENU = [
   { command: "scopri", description: "Cerca nuovi ASIN (ID)" },
   { command: "aggiungi", description: "Aggiungi prodotto (Nome | soglia | bundle)" },
   { command: "soglia", description: "Imposta soglie (ID [var] solo [bundle])" },
-  { command: "segui", description: "Segui ASIN (ID ASIN)" },
+  { command: "segui", description: "Fissa e segui ASIN (ID ASIN)" },
+  { command: "sfissa", description: "Rimuovi blocco fisso ASIN (ID ASIN)" },
   { command: "ignora", description: "Ignora ASIN (ID ASIN)" },
   { command: "rimuovi", description: "Rimuovi prodotto (ID)" },
 ];
@@ -30,6 +31,31 @@ function escHtml(s) {
 
 function canonicalUrl(storeCode, asin) {
   return `https://www.amazon.${String(storeCode || "it").toLowerCase()}/dp/${String(asin || "").toUpperCase()}`;
+}
+
+function enforceAsinCap(p, maxAsins) {
+  const ignored = new Set(
+    (p.ignored_asins || []).map((a) => String(a).toUpperCase()).filter(Boolean)
+  );
+  const capN = Math.max(1, Number(maxAsins || 16));
+  const pinned = [
+    ...new Set(
+      (p.pinned_asins || [])
+        .map((a) => String(a).toUpperCase())
+        .filter((a) => a && !ignored.has(a))
+    ),
+  ].slice(0, capN);
+  p.pinned_asins = pinned;
+  const pinnedSet = new Set(pinned);
+  const others = [
+    ...new Set(
+      (p.asins || [])
+        .map((a) => String(a).toUpperCase())
+        .filter((a) => a && !ignored.has(a) && !pinnedSet.has(a))
+    ),
+  ];
+  const remSlots = Math.max(0, capN - pinned.length);
+  p.asins = [...pinned, ...(remSlots > 0 ? others.slice(-remSlots) : [])];
 }
 
 async function timingSafeEqualStr(a, b) {
@@ -218,7 +244,7 @@ function splitHtmlBlocks(text, maxLen = 3800) {
   const chunks = [];
   let cur = "";
   for (const block of blocks) {
-    const candidate = cur ? `${cur}\n\n{block}` : block;
+    const candidate = cur ? `${cur}\n\n${block}` : block;
     if (candidate.length <= maxLen) {
       cur = candidate;
     } else {
@@ -344,7 +370,7 @@ function formatHelpHtml() {
     "• /scopri <code>ID</code> — Cerca nuovi ASIN\n" +
     "• /aggiungi <code>Nome | soglia | bundle</code>\n" +
     "• /soglia <code>ID [var] solo [bundle]</code>\n" +
-    "• /segui <code>ID ASIN</code> · /ignora <code>ID ASIN</code>\n" +
+    "• /segui <code>ID ASIN</code> · /sfissa <code>ID ASIN</code> · /ignora <code>ID ASIN</code>\n" +
     "• /rimuovi <code>ID</code> — Elimina prodotto\n\n" +
     "<blockquote expandable><b>Comandi avanzati ed esempi</b>\n" +
     "• <code>/filtro ID condizione nuovo|usato|tutti</code>\n" +
@@ -358,7 +384,29 @@ function formatHelpHtml() {
   );
 }
 
-function formatStoreBadges(storeStatus, storesMap) {
+function storeMetricDetail(m) {
+  if (!m || typeof m !== "object") return "";
+  const notes = [];
+  const readC = Number(m.read || 0);
+  const pagesC = Number(m.pages || 0);
+  if (pagesC > 0) notes.push(`${readC}/${pagesC} pag`);
+  if (m.geo_ok) notes.push("geo✓");
+  if (m.no_buybox_trip) notes.push("no-buybox");
+  const errBits = [];
+  if (m.http_403) errBits.push(`403×${m.http_403}`);
+  if (m.http_429) errBits.push(`429×${m.http_429}`);
+  if (m.http_503) errBits.push(`503×${m.http_503}`);
+  if (m.waf_blocks) errBits.push(`WAF×${m.waf_blocks}`);
+  if (m.net_errors) errBits.push(`net×${m.net_errors}`);
+  if (errBits.length) {
+    notes.push(errBits.join(","));
+  } else if (m.last_error && ["blocked", "partial", "skipped"].includes(m.status)) {
+    notes.push(String(m.last_error));
+  }
+  return notes.length ? ` (${notes.join(" · ")})` : "";
+}
+
+function formatStoreBadges(storeStatus, storesMap, storeMetrics = null) {
   const badgeMap = {
     ok: "🟢 OK",
     partial: "🟡 Parziale",
@@ -372,7 +420,8 @@ function formatStoreBadges(storeStatus, storesMap) {
     const st = storeStatus?.[code];
     if (!st) continue;
     const flag = storesMap?.[code]?.flag || STORE_FLAGS[code] || "";
-    parts.push(`${flag} ${code}: ${badgeMap[st] || escHtml(st)}`);
+    const detail = storeMetricDetail(storeMetrics?.[code]);
+    parts.push(`${flag} ${code}: ${badgeMap[st] || escHtml(st)}${escHtml(detail)}`);
   }
   return parts.join(" · ");
 }
@@ -435,12 +484,14 @@ function formatProductSlim(p, maxAsins, storesMap) {
 function formatProductDetail(p, maxAsins, storesMap) {
   const base = formatProductSlim(p, maxAsins, storesMap);
   const asins = p.asins || [];
+  const pinned = p.pinned_asins || [];
   const ignored = p.ignored_asins || [];
   const inc = p.include || [];
   const exc = p.exclude || [];
   const lines = [
     base,
     `• ASIN seguiti: <code>${asins.length ? escHtml(asins.join(", ")) : "nessuno"}</code>`,
+    `• ASIN fissati: <code>${pinned.length ? escHtml(pinned.join(", ")) : "nessuno"}</code>`,
     `• ASIN ignorati: <code>${ignored.length ? escHtml(ignored.join(", ")) : "nessuno"}</code>`,
     `• Includi: <code>${inc.length ? escHtml(inc.join(", ")) : "-"}</code>`,
     `• Escludi: <code>${exc.length ? escHtml(exc.join(", ")) : "-"}</code>`,
@@ -567,6 +618,7 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
       min_manual: true,
       regole: {},
       asins: [],
+      pinned_asins: [],
       ignored_asins: [],
     });
     cfg.settings.pending_discover = pid;
@@ -663,22 +715,31 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
       return { ok: false, reply: "Uso: <code>/segui ID ASIN</code> (codice di 10 caratteri)" };
     }
     const asin = args[1].toUpperCase();
-    const current = p.asins || [];
-    if (!current.includes(asin) && current.length >= maxAsins) {
-      return { ok: false, reply: `Limite di ${maxAsins} ASIN raggiunto: usa prima /ignora` };
+    const pinnedCur = (p.pinned_asins || []).map((a) => String(a).toUpperCase());
+    if (!pinnedCur.includes(asin) && pinnedCur.length >= maxAsins) {
+      return { ok: false, reply: `Limite di ${maxAsins} ASIN fissati raggiunto: usa prima /sfissa` };
     }
-    p.ignored_asins = (p.ignored_asins || []).filter((a) => a !== asin);
-    p.asins = [...new Set([...current, asin])];
-    p.pinned_asins = [...new Set([...(p.pinned_asins || []), asin])];
-    return { ok: true, reply: `✅ ASIN <code>${asin}</code> seguito su <b>${escHtml(p.id)}</b>` };
+    p.ignored_asins = (p.ignored_asins || []).filter((a) => String(a).toUpperCase() !== asin);
+    p.pinned_asins = [...new Set([...pinnedCur, asin])];
+    p.asins = [...new Set([...(p.asins || []), asin])];
+    enforceAsinCap(p, maxAsins);
+    return { ok: true, reply: `📌 ASIN <code>${asin}</code> fissato e seguito su <b>${escHtml(p.id)}</b>` };
+  }
+  if (cmd === "/sfissa") {
+    if (args.length < 2 || !/^[A-Z0-9]{10}$/.test(args[1].toUpperCase())) {
+      return { ok: false, reply: "Uso: <code>/sfissa ID ASIN</code> (codice di 10 caratteri)" };
+    }
+    const asin = args[1].toUpperCase();
+    p.pinned_asins = (p.pinned_asins || []).filter((a) => String(a).toUpperCase() !== asin);
+    return { ok: true, reply: `🔓 ASIN <code>${asin}</code> rimosso dai fissati su <b>${escHtml(p.id)}</b>` };
   }
   if (cmd === "/ignora") {
     if (args.length < 2 || !/^[A-Z0-9]{10}$/.test(args[1].toUpperCase())) {
       return { ok: false, reply: "Uso: <code>/ignora ID ASIN</code>" };
     }
     const asin = args[1].toUpperCase();
-    p.asins = (p.asins || []).filter((a) => a !== asin);
-    p.pinned_asins = (p.pinned_asins || []).filter((a) => a !== asin);
+    p.asins = (p.asins || []).filter((a) => String(a).toUpperCase() !== asin);
+    p.pinned_asins = (p.pinned_asins || []).filter((a) => String(a).toUpperCase() !== asin);
     p.ignored_asins = [...new Set([...(p.ignored_asins || []), asin])];
     return { ok: true, pid: p.id, asin, reply: `🚫 ASIN <code>${asin}</code> ignorato su <b>${escHtml(p.id)}</b>` };
   }
@@ -775,8 +836,11 @@ function buildStatusView(env, cfg, data, runnerLine) {
   const deals = (data?.items || []).filter((x) => x.alert && x.price_status === "confirmed").length;
   const activeCount = products.filter((p) => !p.paused).length;
   const totalAsins = products.reduce((acc, p) => acc + (p.asins || []).length, 0);
-  const runnerRow = runnerLine ? `\n• Runner: ${escHtml(runnerLine)}` : "";
-  const storeBadges = formatStoreBadges(data?.store_status, cfg?.stores);
+  const hasPending = Boolean(cfg?.settings?.pending_scan || cfg?.settings?.pending_discover);
+  const effectiveRunner =
+    runnerLine === "🟢 Runner pronto" && hasPending ? "🔄 Scansione in coda" : runnerLine;
+  const runnerRow = effectiveRunner ? `\n• Runner: ${escHtml(effectiveRunner)}` : "";
+  const storeBadges = formatStoreBadges(data?.store_status, cfg?.stores, data?.store_metrics);
   const storeRow = storeBadges ? `\n• Store: ${storeBadges}` : "";
   const text =
     `📊 <b>Stato PriceTracker</b>\n` +
@@ -822,6 +886,7 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
     "/escludi",
     "/negozi",
     "/segui",
+    "/sfissa",
     "/ignora",
     "/filtro",
     "/regola",

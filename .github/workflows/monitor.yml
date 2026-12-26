@@ -15,6 +15,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -35,6 +36,7 @@ jobs:
           TELEGRAM_COMMAND_TEXT: ${{ github.event.client_payload.text }}
           TELEGRAM_COMMAND_CHAT_ID: ${{ github.event.client_payload.chat_id }}
           TELEGRAM_UPDATE_ID: ${{ github.event.client_payload.update_id }}
+          TELEGRAM_COMMAND_SOURCE: ${{ github.event.client_payload.source }}
         run: python src/monitor.py
 
       - name: Salva dati
@@ -44,13 +46,29 @@ jobs:
           git add data/ docs/
           if ! git diff --cached --quiet; then
             git commit -m "Aggiorna monitor prezzi"
-            for i in 1 2 3; do
-              git pull --rebase origin main || { git rebase --abort; echo "::error::Conflitto sui dati"; exit 1; }
-              if git push; then
+            for i in 1 2 3 4 5; do
+              git fetch origin main
+              if ! git rebase origin/main; then
+                CONFLICTS=$(git diff --name-only --diff-filter=U)
+                if [ "$CONFLICTS" = "data/products.json" ]; then
+                  git checkout --ours data/products.json
+                  git add data/products.json
+                  if ! GIT_EDITOR=true git rebase --continue; then
+                    git rebase --abort
+                    echo "::error::Impossibile completare rebase su data/products.json"
+                    exit 1
+                  fi
+                else
+                  git rebase --abort
+                  echo "::error::Conflitto sui dati: $CONFLICTS"
+                  exit 1
+                fi
+              fi
+              if git push origin HEAD:main; then
                 exit 0
               fi
-              sleep 2
+              sleep $((i * 2))
             done
-            echo "::error::Push fallito dopo 3 tentativi"
+            echo "::error::Push fallito dopo 5 tentativi"
             exit 1
           fi

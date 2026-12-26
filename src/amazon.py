@@ -1,4 +1,5 @@
 import io
+import logging
 import os
 import random
 import re
@@ -6,6 +7,13 @@ import time
 from urllib.parse import quote
 from bs4 import BeautifulSoup
 import requests
+
+try:
+    from curl_cffi import requests as curl_requests
+except ImportError:
+    curl_requests = None
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_STORE_LANGS = {
     "IT": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
@@ -50,18 +58,10 @@ DEFAULT_EXCLUDE_WORDS = [
     "hong kong",
 ]
 
-USER_AGENTS = [
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
-]
-
 BOT_MARKERS = (
     "awswaf.com",
     "validatecaptcha",
     "opfcaptcha",
-    "captcha",
     "automated access to amazon data",
     "api-services-support@amazon.com",
     "robot check",
@@ -140,6 +140,45 @@ SPONSORED_SELECTORS = (
     "#rhf",
 )
 
+SECONDARY_USED_SELECTORS = (
+    "#usedAccordionRow",
+    "#usedBuySection",
+    "#secondaryUsedAndNew_feature_div",
+    "#olp_feature_div",
+    "#buybox-see-all-buying-choices",
+    "#usedOnlyBuybox",
+)
+
+
+def new_telemetry() -> dict:
+    return {
+        "geo_ok": False,
+        "home_status": None,
+        "geo_status": None,
+        "requests": 0,
+        "ok_200": 0,
+        "not_found": 0,
+        "http_403": 0,
+        "http_429": 0,
+        "http_503": 0,
+        "waf_blocks": 0,
+        "net_errors": 0,
+        "retries": 0,
+        "last_error": None,
+    }
+
+
+def get_store_telemetry(sess) -> dict:
+    tele = getattr(sess, "telemetry", None) if sess is not None else None
+    return dict(tele) if isinstance(tele, dict) else {}
+
+
+def _new_http_session():
+    if curl_requests is not None:
+        return curl_requests.Session(impersonate="chrome")
+    logger.warning("curl_cffi non disponibile: uso fallback requests.Session")
+    return requests.Session()
+
 
 def is_bot_blocked(html: str) -> bool:
     if not html:
@@ -160,52 +199,86 @@ def _apply_proxy_url(url: str) -> str:
 
 
 def fetch_html_with_retry(
-    sess: requests.Session | None,
+    sess,
     url: str,
     referer: str | None = None,
     retries: int = 3,
 ) -> str | None:
-    client = sess or requests.Session()
+    client = sess or _new_http_session()
+    tele = getattr(sess, "telemetry", None) if sess is not None else None
+    if not isinstance(tele, dict):
+        tele = None
     target_url = _apply_proxy_url(url)
     for attempt in range(retries):
-        headers = {"User-Agent": random.choice(USER_AGENTS)}
+        if tele is not None:
+            tele["requests"] = tele.get("requests", 0) + 1
+            if attempt > 0:
+                tele["retries"] = tele.get("retries", 0) + 1
+        headers = {}
         if referer:
             headers["Referer"] = referer
         try:
-            resp = client.get(target_url, headers=headers, timeout=22)
-        except requests.RequestException:
+            resp = client.get(target_url, headers=headers or None, timeout=22)
+        except Exception as exc:
+            if tele is not None:
+                tele["net_errors"] = tele.get("net_errors", 0) + 1
+                tele["last_error"] = type(exc).__name__
             if attempt < retries - 1:
                 time.sleep(random.uniform(1.5, 3.0))
                 continue
             return None
 
         if resp.status_code == 404:
+            if tele is not None:
+                tele["not_found"] = tele.get("not_found", 0) + 1
             return "NOT_FOUND"
         text = resp.text or ""
         low = text.lower()
         if any(m in low for m in NOT_FOUND_MARKERS) and "producttitle" not in low:
+            if tele is not None:
+                tele["not_found"] = tele.get("not_found", 0) + 1
             return "NOT_FOUND"
-        if resp.status_code in (403, 429, 503) or is_bot_blocked(text):
+        if resp.status_code in (403, 429, 503):
+            if tele is not None:
+                key = f"http_{resp.status_code}"
+                tele[key] = tele.get(key, 0) + 1
+                tele["last_error"] = f"HTTP_{resp.status_code}"
+            if attempt < retries - 1:
+                time.sleep(random.uniform(2.0, 4.5) * (attempt + 1))
+                continue
+            return None
+        if is_bot_blocked(text):
+            if tele is not None:
+                tele["waf_blocks"] = tele.get("waf_blocks", 0) + 1
+                has_marker = any(m in low for m in BOT_MARKERS)
+                tele["last_error"] = "WAF_BLOCK" if has_marker else "SHORT_HTML"
             if attempt < retries - 1:
                 time.sleep(random.uniform(2.0, 4.5) * (attempt + 1))
                 continue
             return None
         if resp.status_code == 200:
+            if tele is not None:
+                tele["ok_200"] = tele.get("ok_200", 0) + 1
             return text
+        if tele is not None:
+            tele["last_error"] = f"HTTP_{resp.status_code}"
     return None
 
 
 def create_italian_shipping_session(
     store: str, domain: str, lang: str | None = None
-) -> tuple[requests.Session, bool]:
-    sess = requests.Session()
+) -> tuple[object, bool]:
+    sess = _new_http_session()
+    tele = new_telemetry()
+    try:
+        sess.telemetry = tele
+    except Exception:
+        pass
     accept_lang = lang or DEFAULT_STORE_LANGS.get(store.upper(), "it-IT,it;q=0.9,en;q=0.8")
     sess.headers.update(
         {
-            "User-Agent": random.choice(USER_AGENTS),
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
             "Accept-Language": accept_lang,
-            "Accept-Encoding": "gzip, deflate, br",
             "Upgrade-Insecure-Requests": "1",
             "Sec-Fetch-Dest": "document",
             "Sec-Fetch-Mode": "navigate",
@@ -222,6 +295,7 @@ def create_italian_shipping_session(
     ok = False
     try:
         r_home = sess.get(f"{base_url}/", timeout=18)
+        tele["home_status"] = getattr(r_home, "status_code", None)
         csrf_match = re.search(
             r'anti-csrftoken-a2z["\']?\s*(?:value=|content=|:)\s*["\']([^"\']+)["\']',
             r_home.text or "",
@@ -261,10 +335,14 @@ def create_italian_shipping_session(
             headers=ajax_headers,
             timeout=15,
         )
-        ok = r_geo.status_code == 200
-    except requests.RequestException:
+        geo_code = getattr(r_geo, "status_code", None)
+        tele["geo_status"] = geo_code
+        ok = geo_code == 200
+    except Exception as exc:
         ok = False
+        tele["last_error"] = f"GEO_{type(exc).__name__}"
 
+    tele["geo_ok"] = ok
     return sess, ok
 
 
@@ -340,20 +418,32 @@ def extract_fallback_price(
         if val is not None:
             return val
 
-    clean_html = str(clean_soup)
     exp = expected_asin.upper() if expected_asin else None
-    for m in re.finditer(r"\{[^{}]{0,400}\"priceAmount\"\s*:\s*([0-9]+(?:\.[0-9]{1,2})?)[^{}]{0,400}\}", clean_html):
-        blob = m.group(0)
-        if exp:
+    price_containers = clean_soup.select(
+        "#corePriceDisplay_desktop_feature_div, #corePrice_feature_div, #apex_desktop"
+    )
+    search_targets = [(str(node), True) for node in price_containers]
+    if exp:
+        search_targets.append((str(clean_soup), False))
+
+    for target_html, in_product_box in search_targets:
+        for m in re.finditer(
+            r"\{[^{}]{0,400}\"priceAmount\"\s*:\s*([0-9]+(?:\.[0-9]{1,2})?)[^{}]{0,400}\}",
+            target_html,
+        ):
+            blob = m.group(0)
             asin_m = re.search(r'"asin"\s*:\s*"([A-Z0-9]{10})"', blob, re.I)
-            if asin_m and asin_m.group(1).upper() != exp:
+            if asin_m:
+                if exp and asin_m.group(1).upper() != exp:
+                    continue
+            elif not in_product_box:
                 continue
-        try:
-            val = float(m.group(1))
-            if val > 0:
-                return val
-        except ValueError:
-            continue
+            try:
+                val = float(m.group(1))
+                if val > 0:
+                    return val
+            except ValueError:
+                continue
 
     return None
 
@@ -392,14 +482,17 @@ def extract_product_details(soup: BeautifulSoup) -> str:
 
 
 def detect_condition(soup: BeautifulSoup, title: str = "") -> str:
-    nodes = soup.select(
-        "#merchant-info, #tabular-buybox, #usedBuySection, "
-        "#usedAccordionRow, #buybox, #qualifiedBuybox"
+    clean_soup = BeautifulSoup(str(soup), "html.parser")
+    for sel in SECONDARY_USED_SELECTORS:
+        for bad in clean_soup.select(sel):
+            bad.decompose()
+    nodes = clean_soup.select(
+        "#merchant-info, #tabular-buybox, #newAccordionRow, #buybox, #qualifiedBuybox"
     )
     blob = " ".join([title] + [n.get_text(" ", strip=True) for n in nodes]).lower()
     if any(m in blob for m in USED_MARKERS):
         return "used"
-    if soup.select_one("#add-to-cart-button, #buy-now-button, #newAccordionRow"):
+    if clean_soup.select_one("#add-to-cart-button, #buy-now-button, #newAccordionRow"):
         return "new"
     return "unknown"
 
@@ -491,7 +584,8 @@ def fetch_keepa_chart_ocr(
     try:
         from PIL import Image
         import pytesseract
-    except ImportError:
+    except ImportError as exc:
+        logger.warning("Keepa OCR disabilitato (dipendenze mancanti): %s", exc)
         return None
 
     url = (
@@ -499,8 +593,11 @@ def fetch_keepa_chart_ocr(
         f"?asin={asin.upper()}&domain={dom}&amazon=1&new=1&used=0&salesrank=0&range=30"
     )
     try:
-        resp = requests.get(url, headers={"User-Agent": random.choice(USER_AGENTS)}, timeout=15)
+        resp = requests.get(url, timeout=15)
         if resp.status_code != 200 or not resp.content:
+            logger.warning(
+                "Keepa OCR HTTP %s per %s (%s)", resp.status_code, asin.upper(), store.upper()
+            )
             return None
         img = Image.open(io.BytesIO(resp.content))
         w, h = img.size
@@ -526,5 +623,8 @@ def fetch_keepa_chart_ocr(
             if candidates:
                 return candidates[0]
         return None
-    except Exception:
+    except Exception as exc:
+        logger.warning(
+            "Keepa OCR errore su %s (%s): %s", asin.upper(), store.upper(), exc
+        )
         return None
