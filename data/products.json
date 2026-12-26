@@ -304,8 +304,12 @@
    "min": 50,
    "min_manual": true,
    "regole": {},
-   "asins": [],
-   "pinned_asins": [],
+   "asins": [
+    "B09M76KMSH"
+   ],
+   "pinned_asins": [
+    "B09M76KMSH"
+   ],
    "ignored_asins": []
   }
  ]
