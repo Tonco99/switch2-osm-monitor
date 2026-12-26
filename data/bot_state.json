@@ -42,22 +42,24 @@
  "alerted": {
   "switch_DE_B0HNPC5QQ3": 469.0
  },
- "missing_counts": {},
+ "missing_counts": {
+  "switch_B0HK2C5R1M": 1
+ },
  "last_update_id": 332101366,
  "force": false,
- "store_rot": 1,
- "prod_rot": 1,
+ "store_rot": 2,
+ "prod_rot": 0,
  "query_idx": {
   "switch_IT": 0,
-  "ps5_IT": 1,
+  "ps5_IT": 2,
   "switch_FR": 0,
-  "ps5_FR": 1,
-  "ps5_DE": 0,
+  "ps5_FR": 2,
+  "ps5_DE": 1,
   "switch_DE": 0,
-  "ps5_ES": 2,
+  "ps5_ES": 0,
   "switch_ES": 0
  },
  "asin_meta": {},
- "last_scan": 1798259731.116157,
+ "last_scan": 1798264184.204572,
  "discover": null
 }
