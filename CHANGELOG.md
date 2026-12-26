@@ -2,26 +2,25 @@
 
 Tutte le modifiche rilevanti al progetto **PriceTracker** (`switch2-osm-monitor`) sono documentate in questo file.
 
-## [Unreleased] - 2026-12-24
+## [2.2.0] - 2026-12-26
 
 ### Added
-- Nuovo workflow CI `.github/workflows/tests.yml` (esclusi `data/**` e `docs/data.json`) per eseguire la suite di test su push.
-- Aggiunto file `LICENSE` (MIT).
-- Aggiunto il test di regressione `test_pinned_asin_survives_invalid_title_and_nan_threshold_rejected` in `tests/test_monitor.py`.
+- **Modalità scoperta completa ("Trova Tutto") (`src/monitor.py`, `data/products.json`):** discovery disaccoppiata dalle soglie prezzo con ingresso automatico nel catalogo di tutti gli ASIN validi (inclusi venditori terzi e listini sopra soglia) e notifica Telegram silenziosa con pulsante rapido `🚫 Ignora ASIN`.
+- **Catalogo PlayStation 5 (`data/products.json`, `src/monitor.py`):** supporto al prodotto `ps5` con sinonimi OR (`ps5|playstation 5`), pavimento `min: 200` e varianti `base`, `digital` e `pro`.
+- **Schede "Non disponibile" e filtro dedicato (`src/monitor.py`, `docs/index.html`):** conservazione in `docs/data.json` e dashboard delle inserzioni temporaneamente prive di buybox (`price: null`, `price_status: "unavailable"`), filtro *"Solo non disponibili"*, visibilità anche con *"Solo Nuovo"* attivo e ripristino automatico dell'allerta al rientro in stock.
+- **Supporto proxy opzionale (`src/amazon.py`):** instradamento delle richieste HTML tramite variabile d'ambiente `AMAZON_PROXY_URL` (supporto sia a prefisso URL sia a placeholder `{url}`).
+- **CI e licenza:** workflow `.github/workflows/tests.yml` (esclusi `data/**` e `docs/data.json`) per eseguire la suite `unittest` su push e file `LICENSE` (MIT).
 
 ### Changed
-- `data/products.json`: rimosse esclusioni generiche (`joy-con`, `joycon`, `super mario` su `switch`; `gioco`, `controller` su `ps5`) e aggiunta `dualsense wireless controller`.
-- `src/monitor.py`: match a parola intera in `title_ok`, validazione `math.isfinite`, stato `skipped` su store senza letture, conteggio scarti multi-store (`rejected`) e deduplica `update_id` senza scarto per ordine.
-- `worker.js` e `src/monitor.py`: supporto `pinned_asins` in `/segui` e `/ignora` e controllo limite ASIN in `/segui`.
-- `.github/workflows/monitor.yml`: sostituito `git pull --rebase -X ours` con abort e exit esplicito su conflitto.
-- `docs/index.html`: `try/catch` sugli accessi `localStorage` per tema e filtri.
+- **Priorità varianti e limiti catalogo (`data/products.json`, `src/monitor.py`):** priorità di matching per `pro` prima di `digital`, limite `max_asins` portato a `16` per prodotto, match a parola intera in `title_ok` e rimozione di esclusioni generiche (`joy-con`, `joycon`, `super mario` su `switch`; `gioco`, `controller` su `ps5`).
+- **Tetto Keepa OCR indipendente (`src/amazon.py`, `src/monitor.py`):** lettura OCR del grafico Keepa estesa fino a `5000 €` indipendentemente dalle soglie di notifica, con scansione sia della colonna destra sia del riquadro inferiore del grafico.
+- **Hardening Worker & Workflow (`worker.js`, `.github/workflows/monitor.yml`):** confronto costante SHA-256 per `WEBHOOK_SECRET`, compatibilità ES2020 (`Object.prototype.hasOwnProperty`), `pinned_asins` su `/segui` e `/ignora`, controllo limite ASIN in `/segui` e abort esplicito su conflitto rebase nel workflow.
+- **Suite di test (`tests/test_monitor.py`):** consolidamento in 13 test end-to-end deterministici su discovery, circuit breaker (`no_buybox_limit`), OCR fallback, rientro in stock, protezione `pinned_asins` e idempotenza webhook.
 
 ### Fixed
-- `src/amazon.py`: gestione `#usedOnlyBuybox` e pulizia sezioni usato prima dell'analisi del buybox.
-- Protezione ASIN fissati da rimozioni improprie in `check()`, `_normalize_stale_item()` e `_merge_discovered_asins()`.
-
-### Notes
-- `node --check worker.js` non eseguito in locale; deploy Worker, separazione proprietari JSON e refactoring modulare ancora aperti.
+- **Concatenazione blocchi HTML su Telegram (`worker.js`):** corretto template literal `${block}` in `splitHtmlBlocks()` per evitare il troncamento dei messaggi sopra i 3800 caratteri.
+- **Pulizia sezioni usato & storage (`src/amazon.py`, `docs/index.html`):** gestione `#usedOnlyBuybox` e pulizia delle sezioni usato prima dell'analisi del buybox principale; protezione `try/catch` sugli accessi `localStorage` per tema e filtri.
+- **Protezione ASIN fissati (`src/monitor.py`):** evitata la rimozione impropria degli ASIN in `pinned_asins` durante `check()`, `_normalize_stale_item()` e `_merge_discovered_asins()`.
 
 ## [2.1.0] - 2026-12-23
 
@@ -66,3 +65,4 @@ Tutte le modifiche rilevanti al progetto **PriceTracker** (`switch2-osm-monitor`
 ### Removed
 - Menu a tendina duplicato per la selezione del prodotto nei filtri generali della dashboard web (mantenuta la barra a schede in alto).
 - Ricaricamento infinito degli ASIN senza prezzo valido nella coda `previous`.
+```[cite: 5]
