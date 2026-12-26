@@ -271,34 +271,6 @@
     "condizione": "nuovo"
    },
    "pinned_asins": []
-  },
-  {
-   "id": "decoder-humax-tivusat",
-   "name": "decoder humax tivusat",
-   "include": [
-    "decoder",
-    "humax",
-    "tivusat"
-   ],
-   "exclude": [],
-   "stores": [
-    "IT"
-   ],
-   "filters": {
-    "condizione": "nuovo"
-   },
-   "soglie": {
-    "base": [
-     100,
-     100
-    ]
-   },
-   "min": 50,
-   "min_manual": true,
-   "regole": {},
-   "asins": [],
-   "pinned_asins": [],
-   "ignored_asins": []
   }
  ]
 }
