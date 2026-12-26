@@ -4,8 +4,7 @@
   "max_asins": 16,
   "max_pages_per_run": 32,
   "dead_scan_limit": 15,
-  "summary": true,
-  "pending_discover": "ps5"
+  "summary": true
  },
  "stores": {
   "IT": {
@@ -261,7 +260,14 @@
     "B09ZYB72VP",
     "B0CQPMYTVM",
     "B0DM8SFRJV",
-    "B08H93ZRK9"
+    "B08H93ZRK9",
+    "B0FX33LHHD",
+    "B0FX2VBNMF",
+    "B08HKDSVV2",
+    "B08H98GVK8",
+    "B0BRQ7DYQJ",
+    "B0H4FCRCKX",
+    "B0FPMPCJZC"
    ],
    "ignored_asins": [
     "B0BSLTXBPP",
