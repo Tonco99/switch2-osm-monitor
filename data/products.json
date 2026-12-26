@@ -305,10 +305,12 @@
    "min_manual": true,
    "regole": {},
    "asins": [
-    "B09M76KMSH"
+    "B09M76KMSH",
+    "B08HJ2HK8Y"
    ],
    "pinned_asins": [
-    "B09M76KMSH"
+    "B09M76KMSH",
+    "B08HJ2HK8Y"
    ],
    "ignored_asins": []
   }
