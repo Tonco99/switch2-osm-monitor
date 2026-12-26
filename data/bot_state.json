@@ -67,8 +67,8 @@
  },
  "missing_counts": {},
  "force": false,
- "store_rot": 2,
- "prod_rot": 1,
+ "store_rot": 3,
+ "prod_rot": 2,
  "query_idx": {
   "switch_IT": 0,
   "ps5_IT": 1,
@@ -78,15 +78,20 @@
   "switch_DE": 0,
   "ps5_ES": 2,
   "switch_ES": 0,
-  "decoder-humax-tivusat_IT": 0
+  "decoder-humax-tivusat_IT": 0,
+  "ricevitore-tivusat-humax_DE": 0,
+  "ricevitore-tivusat-humax_ES": 0,
+  "ricevitore-tivusat-humax_IT": 0,
+  "ricevitore-tivusat-humax_FR": 0
  },
  "asin_meta": {},
- "last_scan": 1798312697.118944,
+ "last_scan": 1798313067.515808,
  "discover": null,
  "last_discovery": {
   "switch": 1798299188.3211334,
   "ps5": 1798290984.821398,
-  "decoder-humax-tivusat": 1798312424.710201
+  "decoder-humax-tivusat": 1798312424.710201,
+  "ricevitore-tivusat-humax": 1798312878.0926828
  },
  "processed_updates": [
   332101367,
@@ -97,11 +102,12 @@
   332101392,
   332101399,
   332101403,
-  332101405
+  332101405,
+  332101407
  ],
  "asin_stats": {
   "switch_IT_B0HCPTNRZJ": {
-   "last_attempt": 1798312424.710201,
+   "last_attempt": 1798312878.0926828,
    "no_price": 0
   },
   "ps5_IT_B0BN48Z569": {
@@ -109,7 +115,7 @@
    "no_price": 2
   },
   "switch_FR_B0HCPTNRZJ": {
-   "last_attempt": 1798312424.710201,
+   "last_attempt": 1798312878.0926828,
    "no_price": 0
   },
   "ps5_FR_B0DM8SFRJV": {
@@ -117,7 +123,7 @@
    "no_price": 2
   },
   "switch_ES_B0HCPTNRZJ": {
-   "last_attempt": 1798312424.710201,
+   "last_attempt": 1798312878.0926828,
    "no_price": 0
   },
   "ps5_ES_B09ZYB72VP": {
@@ -125,7 +131,7 @@
    "no_price": 2
   },
   "switch_IT_B0HNPC5QQ3": {
-   "last_attempt": 1798312424.710201,
+   "last_attempt": 1798312878.0926828,
    "no_price": 0
   },
   "ps5_IT_B0B5DM6254": {
@@ -133,12 +139,12 @@
    "no_price": 2
   },
   "switch_ES_B0HNPC5QQ3": {
-   "last_attempt": 1798312424.710201,
+   "last_attempt": 1798312878.0926828,
    "no_price": 0
   },
   "ps5_ES_B0CQPMYTVM": {
-   "last_attempt": 1798312424.710201,
-   "no_price": 1
+   "last_attempt": 1798312878.0926828,
+   "no_price": 2
   },
   "switch_IT_B0HK2C5R1M": {
    "last_attempt": 1798312424.710201,
@@ -149,8 +155,8 @@
    "no_price": 2
   },
   "switch_ES_B0HK2C5R1M": {
-   "last_attempt": 1798312424.710201,
-   "no_price": 1
+   "last_attempt": 1798312878.0926828,
+   "no_price": 2
   },
   "ps5_ES_B0DM8SFRJV": {
    "last_attempt": 1798312424.710201,
@@ -181,36 +187,36 @@
    "no_price": 2
   },
   "ps5_IT_B08H93ZRK9": {
-   "last_attempt": 1798311988.0109131,
-   "no_price": 1
+   "last_attempt": 1798312878.0926828,
+   "no_price": 2
   },
   "ps5_ES_B0B5DM6254": {
    "last_attempt": 1798312424.710201,
    "no_price": 2
   },
   "switch_FR_B0HNPC5QQ3": {
-   "last_attempt": 1798312424.710201,
+   "last_attempt": 1798312878.0926828,
    "no_price": 0
   },
   "ps5_FR_B0BN48Z569": {
-   "last_attempt": 1798312424.710201,
-   "no_price": 1
+   "last_attempt": 1798312878.0926828,
+   "no_price": 2
   },
   "switch_FR_B0HK2C5R1M": {
-   "last_attempt": 1798312424.710201,
-   "no_price": 1
+   "last_attempt": 1798312878.0926828,
+   "no_price": 2
   },
   "ps5_FR_B0B5DM6254": {
-   "last_attempt": 1798312424.710201,
-   "no_price": 1
+   "last_attempt": 1798312878.0926828,
+   "no_price": 2
   },
   "ps5_FR_B09ZYB72VP": {
-   "last_attempt": 1798312424.710201,
-   "no_price": 1
+   "last_attempt": 1798312878.0926828,
+   "no_price": 2
   },
   "ps5_FR_B0CQPMYTVM": {
-   "last_attempt": 1798312424.710201,
-   "no_price": 1
+   "last_attempt": 1798312878.0926828,
+   "no_price": 2
   }
  }
 }
