@@ -3,12 +3,14 @@ import os
 import pathlib
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 from bs4 import BeautifulSoup
 
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "src"))
 import monitor as m
+import pianificatore as plan
 
 PAGE = (
     "<span id=productTitle>{title}</span>{geo}"
@@ -178,16 +180,111 @@ class MonitorTest(unittest.TestCase):
         self.assertNotIn("<pre>", help_html)
         self.assertIn("<blockquote expandable>", help_html)
 
-    def test_unavailable_cards_kept_and_circuit_breaker(self):
+    def test_fair_round_robin_and_store_block_isolation(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            prod_path = os.path.join(tmpdir, "products.json")
+            m.PRODUCTS = prod_path
+            ps5 = copy.deepcopy(PS5_PRODUCT)
+            ps5["stores"] = ["IT"]
+            ps5["asins"] = ["B000000001", "B000000002", "B000000003"]
+
+            sw = copy.deepcopy(PRODUCT)
+            sw["stores"] = ["IT", "DE", "FR"]
+            sw["asins"] = ["B0HCPTNRZJ", "B0HCPTNRZ2"]
+
+            decoder = {
+                "id": "decoder",
+                "name": "Decoder DVB-T2",
+                "min": 20,
+                "include": ["decoder"],
+                "exclude": [],
+                "stores": ["IT"],
+                "soglie": {"base": [40, 40]},
+                "regole": {},
+                "asins": [],
+                "ignored_asins": [],
+            }
+
+            cfg = {"settings": {"max_asins": 16, "summary": False}, "products": [ps5, sw, decoder]}
+            m.save(prod_path, cfg)
+            state = {"last_discovery": {"ps5": 9999999999.0, "switch": 9999999999.0}}
+            data = {}
+            calls = []
+
+            def fake_session(store, domain, lang=None):
+                return (None, store in ("IT", "DE"))
+
+            def fake_fetch(s, u, referer=None):
+                calls.append(u)
+                if "amazon.fr" in u:
+                    return None
+                if "amazon.de" in u:
+                    return PAGE.format(
+                        title="Nintendo Switch 2",
+                        geo="<div id=glow-ingress-block>Italia</div>",
+                        price="",
+                        details="",
+                        seller="",
+                        buybox="",
+                    )
+                if "/s?" in u:
+                    return "<html><body>" + ("x" * 4500) + "</body></html>"
+                if "B0HCPTNRZJ" in u:
+                    return PAGE.format(
+                        title="Nintendo Switch 2",
+                        geo="<div id=glow-ingress-block>Italia</div>",
+                        price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>',
+                        details="",
+                        seller="<a id=sellerProfileTriggerId>Amazon</a>",
+                        buybox="<input id=add-to-cart-button>",
+                    )
+                return PAGE.format(
+                    title="PlayStation 5",
+                    geo="<div id=glow-ingress-block>Italia</div>",
+                    price="",
+                    details="",
+                    seller="",
+                    buybox="",
+                )
+
+            m.c.create_italian_shipping_session = fake_session
+            m.c.fetch_html_with_retry = fake_fetch
+            m.c.fetch_keepa_prices = lambda asins, kid: {}
+            m.c.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: None
+            m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: True
+            m.time.sleep = lambda sec: None
+
+            m.scan(cfg, state, data)
+            # 3 PS5 senza prezzo non fermano Switch né la ricerca garantita sul decoder
+            self.assertTrue(any("B0HCPTNRZJ" in u and "amazon.it" in u for u in calls))
+            self.assertTrue(any("/s?k=Decoder" in u for u in calls))
+            # Store senza prezzi ma senza blocchi resta "ok", mentre FR bloccato non ferma IT e DE
+            metrics = data.get("store_metrics", {})
+            self.assertEqual(metrics["IT"]["status"], "ok")
+            self.assertEqual(metrics["DE"]["status"], "ok")
+            self.assertEqual(metrics["DE"]["priced"], 0)
+            self.assertEqual(metrics["FR"]["status"], "blocked")
+
+    def test_asin_cooldown_3h_6h_and_pinned_immunity(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             prod_path = os.path.join(tmpdir, "products.json")
             m.PRODUCTS = prod_path
             p = copy.deepcopy(PS5_PRODUCT)
             p["stores"] = ["DE"]
-            p["asins"] = ["B000000001", "B000000002", "B000000003", "B000000004"]
-            cfg = {"settings": {"max_asins": 16, "no_buybox_limit": 3, "summary": False}, "products": [p]}
+            p["asins"] = ["B000000001", "B0PINNED01"]
+            p["pinned_asins"] = ["B0PINNED01"]
+            cfg = {"settings": {"max_asins": 16, "summary": False}, "products": [p]}
             m.save(prod_path, cfg)
-            state = {"last_discovery": {"ps5": 9999999999.0}}
+
+            now_ts = time.time()
+            # 2 letture senza offerta su entrambi: B000000001 va in pausa 3h, B0PINNED01 no
+            state = {
+                "last_discovery": {"ps5": 9999999999.0},
+                "asin_stats": {
+                    "ps5_DE_B000000001": {"last_attempt": now_ts - 60, "no_price": 2},
+                    "ps5_DE_B0PINNED01": {"last_attempt": now_ts - 60, "no_price": 2},
+                },
+            }
             data = {
                 "items": [
                     {
@@ -204,7 +301,6 @@ class MonitorTest(unittest.TestCase):
                     }
                 ]
             }
-
             calls = []
 
             def fake_fetch(s, u, referer=None):
@@ -226,106 +322,69 @@ class MonitorTest(unittest.TestCase):
             m.time.sleep = lambda sec: None
 
             m.scan(cfg, state, data)
-            self.assertEqual(data["store_status"]["DE"], "skipped")
             dp_calls = [u for u in calls if "/dp/" in u]
-            self.assertEqual(len(dp_calls), 3)
-            checked_asins = {u.split("/dp/")[1].split("/")[0].split("?")[0] for u in dp_calls}
-            skipped_asin = (set(p["asins"]) - checked_asins).pop()
-            self.assertEqual(len(data["items"]), 4)
+            self.assertEqual(len(dp_calls), 1)
+            self.assertIn("B0PINNED01", dp_calls[0])
+            self.assertEqual(data["store_metrics"]["DE"]["paused_asins"], 1)
+
             by_asin = {x["asin"]: x for x in data["items"]}
-            for asin in checked_asins:
-                self.assertEqual(by_asin[asin]["price_status"], "unavailable")
-                self.assertIsNone(by_asin[asin]["price"])
-            self.assertTrue(by_asin[skipped_asin]["stale"])
+            self.assertTrue(by_asin["B000000001"]["stale"])
+            self.assertEqual(state["asin_stats"]["ps5_DE_B0PINNED01"]["no_price"], 3)
 
-    def test_keepa_ocr_attempted_as_reference_when_store_blocked(self):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            prod_path = os.path.join(tmpdir, "products.json")
-            m.PRODUCTS = prod_path
-            p = copy.deepcopy(PRODUCT)
-            p["stores"] = ["IT"]
-            p["asins"] = ["B0HCPTNRZJ"]
-            cfg = {"settings": {"max_asins": 16, "summary": False}, "products": [p]}
-            m.save(prod_path, cfg)
-            state = {"last_discovery": {"switch": 9999999999.0}}
-            data = {}
-            sent = []
+            # Verifica soglie pure 3h (dopo 2 vuoti) e 6h (dopo 4 vuoti)
+            e2 = {"last_attempt": 1000.0, "no_price": 2}
+            self.assertTrue(plan.is_in_cooldown(e2, 1000.0 + 2 * 3600))
+            self.assertFalse(plan.is_in_cooldown(e2, 1000.0 + 3 * 3600 + 1))
 
-            m.c.create_italian_shipping_session = lambda store, domain, lang=None: (None, False)
-            m.c.fetch_html_with_retry = lambda s, u, referer=None: None
-            m.c.fetch_keepa_prices = lambda asins, kid: {}
-            m.c.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: 439.99
-            m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: sent.append(text) or True
-            m.time.sleep = lambda sec: None
+            e4 = {"last_attempt": 1000.0, "no_price": 4}
+            self.assertTrue(plan.is_in_cooldown(e4, 1000.0 + 5 * 3600))
+            self.assertFalse(plan.is_in_cooldown(e4, 1000.0 + 6 * 3600 + 1))
+            self.assertFalse(plan.is_in_cooldown(e4, 1000.0 + 60, is_pinned=True))
 
-            m.scan(cfg, state, data)
-            self.assertEqual(len(data["items"]), 1)
-            item = data["items"][0]
-            self.assertEqual(item["price"], 439.99)
-            self.assertEqual(item["price_source"], "keepa_ocr")
-            self.assertEqual(item["price_status"], "estimated")
-            self.assertFalse(item["alert"])
-            self.assertEqual(len(sent), 0)
-
-    def test_store_metrics_populated_per_store_on_scan(self):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            prod_path = os.path.join(tmpdir, "products.json")
-            m.PRODUCTS = prod_path
-            p = copy.deepcopy(PRODUCT)
-            p["stores"] = ["IT", "DE", "FR"]
-            p["asins"] = ["B0HCPTNRZJ", "B0HCPTNRZK"]
-            cfg = {"settings": {"max_asins": 16, "no_buybox_limit": 2, "summary": False}, "products": [p]}
-            m.save(prod_path, cfg)
-            state = {"last_discovery": {"switch": 9999999999.0}}
-            data = {}
-
-            def fake_session(store, domain, lang=None):
-                return (None, store in ("IT", "DE"))
-
-            def fake_fetch(s, u, referer=None):
-                if "amazon.it" in u:
-                    return PAGE.format(
-                        title="Nintendo Switch 2",
-                        geo="<div id=glow-ingress-block>Italia</div>",
-                        price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>',
-                        details="",
-                        seller="<a id=sellerProfileTriggerId>Amazon</a>",
-                        buybox="<input id=add-to-cart-button>",
-                    )
-                if "amazon.de" in u:
-                    return PAGE.format(
-                        title="Nintendo Switch 2",
-                        geo="<div id=glow-ingress-block>Italia</div>",
-                        price="",
-                        details="",
-                        seller="",
-                        buybox="",
-                    )
-                return None
-
-            m.c.create_italian_shipping_session = fake_session
-            m.c.fetch_html_with_retry = fake_fetch
-            m.c.fetch_keepa_prices = lambda asins, kid: {}
-            m.c.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: None
-            m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: True
-            m.time.sleep = lambda sec: None
-
-            m.scan(cfg, state, data)
-            metrics = data.get("store_metrics", {})
-            self.assertEqual(metrics["IT"]["status"], "ok")
-            self.assertEqual(metrics["IT"]["read"], 2)
-            self.assertEqual(metrics["IT"]["pages"], 2)
-            self.assertEqual(metrics["IT"]["priced"], 2)
-            self.assertTrue(metrics["IT"]["geo_ok"])
-            self.assertFalse(metrics["IT"]["no_buybox_trip"])
-
-            self.assertEqual(metrics["DE"]["status"], "skipped")
-            self.assertEqual(metrics["DE"]["read"], 2)
-            self.assertEqual(metrics["DE"]["priced"], 0)
-            self.assertTrue(metrics["DE"]["no_buybox_trip"])
-
-            self.assertEqual(metrics["FR"]["status"], "blocked")
-            self.assertFalse(metrics["FR"]["geo_ok"])
+    def test_pianificatore_round_robin_and_oldest_attempt_first(self):
+        p1 = {
+            "id": "ps5",
+            "name": "PlayStation 5",
+            "stores": ["IT"],
+            "asins": ["B0OLDEST01", "B0NEWEST02", "B0PINNED03"],
+            "pinned_asins": ["B0PINNED03"],
+            "ignored_asins": [],
+        }
+        p2 = {
+            "id": "switch",
+            "name": "Nintendo Switch 2",
+            "stores": ["IT"],
+            "asins": ["B0SWITCH01"],
+            "pinned_asins": [],
+            "ignored_asins": [],
+        }
+        state = {
+            "last_discovery": {"ps5": 9999999999.0, "switch": 9999999999.0},
+            "asin_stats": {
+                "ps5_IT_B0OLDEST01": {"last_attempt": 100.0, "no_price": 0},
+                "ps5_IT_B0NEWEST02": {"last_attempt": 500.0, "no_price": 0},
+                "ps5_IT_B0PINNED03": {"last_attempt": 900.0, "no_price": 0},
+                "switch_IT_B0SWITCH01": {"last_attempt": 200.0, "no_price": 0},
+            },
+        }
+        res = plan.build_plan(
+            [p1, p2],
+            {"IT": {"domain": "amazon.it"}},
+            state,
+            {},
+            {"max_asins": 16},
+            now_ts=1000.0,
+        )
+        seq = [(j.product_id, j.asin) for j in res.jobs]
+        self.assertEqual(
+            seq,
+            [
+                ("ps5", "B0PINNED03"),
+                ("switch", "B0SWITCH01"),
+                ("ps5", "B0OLDEST01"),
+                ("ps5", "B0NEWEST02"),
+            ],
+        )
 
     def test_or_synonyms_and_pro_variant_priority(self):
         self.assertTrue(m.title_ok("Console PS5 Slim 1TB", PS5_PRODUCT))

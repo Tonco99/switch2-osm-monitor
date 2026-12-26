@@ -2,6 +2,17 @@
 
 Tutte le modifiche rilevanti al progetto **PriceTracker** (`switch2-osm-monitor`) sono documentate in questo file.
 
+## [2.4.0] - 2026-12-26
+
+### Added
+- **Selettore Prodotto / Categoria e badge contesto (`docs/index.html`):** aggiunto menu a tendina **Prodotto / Categoria** nei filtri generali sincronizzato bidirezionalmente con le tab superiori e con `localStorage`, oltre al badge identificativo del prodotto sulle card nella vista *Tutti i prodotti*.
+- **Telemetria ASIN in cooldown (`docs/index.html`, `worker.js`, `src/monitor.py`):** tracciamento esplicito del contatore `paused_asins` nei `store_metrics`, mostrato sia nelle pillole salute store della dashboard sia nel comando `/stato` su Telegram.
+
+### Changed
+- **Esiti HTTP/WAF espliciti e isolamento blocchi (`src/amazon.py`, `src/monitor.py`):** classificazione granulare delle risposte Amazon (`ok`, `blocked`, `not_found`, `net_error`) con circuit breaker per store su blocchi consecutivi e gestione dedicata del cooldown per singolo ASIN (`paused_asins`).
+- **Badge stato scheda più chiari (`docs/index.html`):** differenziazione visiva tra `★ Offerta valida`, `✓ Confermato IT`, `Prezzo rilevato`, `IVA non verificata` e `Non disponibile` nella `.status-strip` delle card.
+- **Suite di test estesa a 20 test (`tests/test_monitor.py`):** aggiunta copertura end-to-end per round-robin equo, isolamento dei blocchi per singolo store e gestione degli esiti di fetch.
+
 ## [2.3.0] - 2026-12-26
 
 ### Added

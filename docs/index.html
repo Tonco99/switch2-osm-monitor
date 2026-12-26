@@ -563,7 +563,7 @@
       background: linear-gradient(180deg, var(--accent-soft) 0%, var(--surface) 95px);
     }
 
-    .card.stale { opacity: 0.8; }
+    .card.stale { opacity: 0.84; }
 
     .card-top {
       display: flex;
@@ -821,6 +821,10 @@
         </div>
         <div class="filters-grid">
           <div class="field">
+            <label for="product">Prodotto / Categoria</label>
+            <select id="product"><option value="">Tutti i prodotti</option></select>
+          </div>
+          <div class="field">
             <label for="search">Cerca titolo / ASIN</label>
             <input type="search" id="search" placeholder="Titolo o ASIN…">
           </div>
@@ -975,6 +979,16 @@
       });
     }
 
+    function setSelectedProduct(pid, resetCustom = true) {
+      const validPid = data.products.some(p => p.id === pid) ? pid : '';
+      const changed = selectedProduct !== validPid;
+      selectedProduct = validPid;
+      if ($('product')) $('product').value = validPid;
+      saveGlobalFilters();
+      syncCustomControls(resetCustom && changed);
+      draw();
+    }
+
     function saveGlobalFilters() {
       const state = { product: selectedProduct };
       GLOBAL_FILTER_IDS.forEach(id => { state[id] = $(id).value; });
@@ -1055,9 +1069,10 @@
       const readC = Number(m.read || 0);
       const pagesC = Number(m.pages || 0);
       const pricedC = Number(m.priced || 0);
+      const pausedC = Number(m.paused_asins || 0);
       const shortBits = [];
       if (pagesC > 0) shortBits.push(`${readC}/${pagesC}`);
-      if (m.no_buybox_trip) shortBits.push('no-buybox');
+      if (pausedC > 0) shortBits.push(`${pausedC} in pausa`);
       const errBits = [];
       if (m.http_403) errBits.push(`403×${m.http_403}`);
       if (m.http_429) errBits.push(`429×${m.http_429}`);
@@ -1073,7 +1088,7 @@
         `Pagine lette: ${readC}/${pagesC} (con prezzo: ${pricedC})`,
         `Geo consegna IT: ${m.geo_ok ? 'attiva' : 'non confermata'}`,
       ];
-      if (m.no_buybox_trip) tipLines.push('Stop anticipato: nessuna buybox consecutiva');
+      if (pausedC > 0) tipLines.push(`ASIN in cooldown: ${pausedC}`);
       if (errBits.length) tipLines.push(`Errori HTTP/anti-bot: ${errBits.join(', ')}`);
       if (m.last_error) tipLines.push(`Ultimo errore: ${m.last_error}`);
 
@@ -1117,6 +1132,7 @@
         $('variant').value = '';
         activeRuleFilters = {};
       }
+      if ($('product')) $('product').value = selectedProduct;
       syncFormatLabels();
       renderThresholdsBar();
 
@@ -1245,14 +1261,15 @@
         `<button type="button" class="tab-btn ${selectedProduct === p.id ? 'active' : ''}" data-pid="${esc(p.id)}">${esc(p.name)}</button>`
       ).join('');
 
+      if ($('product')) {
+        $('product').innerHTML = tabs.map(p =>
+          `<option value="${esc(p.id)}">${esc(p.name)}</option>`
+        ).join('');
+        $('product').value = selectedProduct;
+      }
+
       document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.onclick = () => {
-          const changed = selectedProduct !== btn.dataset.pid;
-          selectedProduct = btn.dataset.pid;
-          saveGlobalFilters();
-          syncCustomControls(changed);
-          draw();
-        };
+        btn.onclick = () => setSelectedProduct(btn.dataset.pid, true);
       });
     }
 
@@ -1316,7 +1333,7 @@
     }
 
     function exportCsv() {
-      const headers = ['product', 'store', 'asin', 'title', 'price', 'target', 'alert', 'condition', 'seller_type', 'bundle', 'verified', 'url', 'checked_at'];
+      const headers = ['product', 'store', 'asin', 'title', 'price', 'price_status', 'target', 'alert', 'condition', 'seller_type', 'bundle', 'verified', 'stale', 'url', 'checked_at'];
       const lines = [headers.join(',')];
       for (const r of lastRenderedRows) {
         const vals = headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`);
@@ -1423,11 +1440,17 @@
           : (pmeta?.labels?.solo || 'Singolo');
         const validDeal = isValidDeal(x);
 
+        const categoryBadge = (!selectedProduct && pmeta?.name)
+          ? `<span class="badge info">${esc(pmeta.name)}</span>`
+          : '';
+
         let statusBadge = '';
         if (validDeal) {
           statusBadge = '<span class="badge ok">★ Offerta valida</span>';
         } else if (confirmed && x.verified) {
-          statusBadge = '<span class="badge ok">✓ Consegna IT ok</span>';
+          statusBadge = '<span class="badge ok">✓ Confermato IT</span>';
+        } else if (confirmed) {
+          statusBadge = '<span class="badge info">Prezzo rilevato</span>';
         } else if (estimated) {
           const vatPct = Number(x.vat_rate) || Math.round(((sinfo.vat || 1.22) - 1) * 100);
           const lbl = x.price_source === 'keepa_ocr'
@@ -1437,14 +1460,14 @@
         } else if (hasPrice) {
           statusBadge = '<span class="badge warn">IVA non verificata</span>';
         } else {
-          statusBadge = '<span class="badge">Non disponibile</span>';
+          statusBadge = '<span class="badge danger">Non disponibile</span>';
         }
 
         const condBadge = x.condition === 'used'
           ? '<span class="badge warn">Usato / Ricondizionato</span>'
           : '';
         const staleBadge = x.stale
-          ? '<span class="badge">Dato precedente</span>'
+          ? '<span class="badge warn">Dato precedente</span>'
           : '';
 
         return `
@@ -1467,6 +1490,7 @@
             ${renderTrendLine(x)}
 
             <div class="status-strip">
+              ${categoryBadge}
               ${statusBadge}
               ${condBadge}
               ${staleBadge}
@@ -1579,6 +1603,7 @@
     };
     $('show-all-deals').onclick = () => {
       selectedProduct = '';
+      if ($('product')) $('product').value = '';
       GLOBAL_FILTER_IDS.forEach(id => { $(id).value = id === 'sort' ? 'deals' : ''; });
       $('only').value = '1';
       saveGlobalFilters();
@@ -1587,6 +1612,7 @@
     };
     $('reset-global').onclick = () => {
       selectedProduct = '';
+      if ($('product')) $('product').value = '';
       GLOBAL_FILTER_IDS.forEach(id => {
         $(id).value = id === 'sort' ? 'deals' : (id === 'condition' ? 'new' : '');
       });
@@ -1598,6 +1624,7 @@
       syncCustomControls(true);
       draw();
     };
+    $('product').onchange = () => setSelectedProduct($('product').value, true);
     $('search').oninput = () => {
       saveGlobalFilters();
       draw();

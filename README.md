@@ -10,7 +10,7 @@ Monitoraggio automatico dei prezzi su **Amazon Italia, Francia, Germania e Spagn
 * **Comandi Telegram reattivi su Edge:** ogni comando inviato in chat (o tramite pulsanti inline) viene elaborato immediatamente tramite Cloudflare Worker + GitHub Actions.
 * **Notifiche mirate senza falsi positivi:** ricevi un avviso solo quando un prodotto rispetta i filtri attivi (`nuovo` di default), scende sotto soglia con consegna italiana confermata, torna disponibile o cala di almeno **5 €** rispetto all'ultimo alert.
 * **Dashboard web e app smartphone:**
-  * Mostra schede pulite con **mini-griglia specifiche a 2 colonne**, barra delle **Soglie attive** per variante e cassetto separato per i riferimenti **Keepa OCR** senza buybox.
+  * Mostra schede pulite con **mini-griglia specifiche a 2 colonne**, barra delle **Soglie attive** per variante, selettore **Prodotto / Categoria** sincronizzato con le tab, stato **Live** con polling silenzioso ogni 60s, telemetria salute store (`paused_asins` inclusi) e cassetto separato per i riferimenti **Keepa OCR** senza buybox.
   * **Android (Chrome):** apri la dashboard → menu `⋮` → **Installa app** (o *Aggiungi a schermata Home*).
   * **iPhone (Safari):** apri la dashboard → icona **Condividi** → **Aggiungi alla schermata Home**.
 
@@ -54,6 +54,7 @@ Sintassi: `/soglia ID [variante] solo [bundle]`
   * `/negozi switch IT,FR,DE,ES` — Seleziona gli store Amazon da monitorare.
 * **Gestione manuale degli ASIN:**
   * `/segui ps5 B0CLTBHXWQ` — Fissa manualmente un ASIN (protetto dalla rotazione automatica).
+  * `/sfissa ps5 B0CLTBHXWQ` — Rimuove il blocco fisso mantenendo l'ASIN nel catalogo seguito.
   * `/ignora ps5 B0BSLTXBPP` — Rimuove un ASIN e lo inserisce in blacklist.
 
 ### 4. Personalizzare i filtri delle notifiche

@@ -1,0 +1,945 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import logging
+import os
+import random
+import re
+import time
+from urllib.parse import quote, quote_plus
+from bs4 import BeautifulSoup
+import requests
+
+try:
+    from curl_cffi import requests as curl_requests
+except ImportError:
+    curl_requests = None
+
+logger = logging.getLogger(__name__)
+
+FMT = "%Y-%m-%d %H:%M UTC"
+
+ESITO_PRICED = "priced"
+ESITO_NO_OFFER = "no_offer"
+ESITO_NOT_FOUND = "not_found"
+ESITO_FILTERED = "filtered"
+ESITO_BLOCKED = "blocked"
+ESITO_NET_ERROR = "net_error"
+
+DEFAULT_STORES = {
+    "IT": {
+        "domain": "amazon.it",
+        "keepa_id": 8,
+        "lang": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
+        "vat": 1.22,
+        "flag": "🇮🇹",
+    },
+    "FR": {
+        "domain": "amazon.fr",
+        "keepa_id": 4,
+        "lang": "fr-FR,fr;q=0.9,it;q=0.8,en;q=0.7",
+        "vat": 1.20,
+        "flag": "🇫🇷",
+    },
+    "DE": {
+        "domain": "amazon.de",
+        "keepa_id": 3,
+        "lang": "de-DE,de;q=0.9,it;q=0.8,en;q=0.7",
+        "vat": 1.19,
+        "flag": "🇩🇪",
+    },
+    "ES": {
+        "domain": "amazon.es",
+        "keepa_id": 9,
+        "lang": "es-ES,es;q=0.9,it;q=0.8,en;q=0.7",
+        "vat": 1.21,
+        "flag": "🇪🇸",
+    },
+}
+
+DEFAULT_STORE_LANGS = {
+    "IT": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
+    "FR": "fr-FR,fr;q=0.9,it;q=0.8,en;q=0.7",
+    "DE": "de-DE,de;q=0.9,it;q=0.8,en;q=0.7",
+    "ES": "es-ES,es;q=0.9,it;q=0.8,en;q=0.7",
+}
+
+DEFAULT_EXCLUDE_WORDS = [
+    "solo custodia",
+    "custodia per",
+    "cover per",
+    "copri levette",
+    "thumb grip",
+    "pellicola per",
+    "vetro temperato",
+    "screen protector",
+    "carrying case",
+    "travel case",
+    "hard case",
+    "schutzhülle",
+    "docking station",
+    "charging dock",
+    "joy-con charging",
+    "alimentatore",
+    "caricatore",
+    "cavo hdmi",
+    "impugnatura",
+    "volante per",
+    "amiibo",
+    "codice download",
+    "gioco venduto",
+    "compatible with",
+    "compatibile con",
+    "per nintendo switch",
+    "for switch 2",
+    "für switch 2",
+    "mic bundle",
+    "let's sing",
+    "version ksa",
+    "version jp",
+    "hong kong",
+]
+
+BOT_MARKERS = (
+    "awswaf.com",
+    "validatecaptcha",
+    "opfcaptcha",
+    "automated access to amazon data",
+    "api-services-support@amazon.com",
+    "robot check",
+    "sorry, we just need to make sure you're not a robot",
+)
+
+NOT_FOUND_MARKERS = (
+    "sorry! we couldn't find that page",
+    "dogsofamazon",
+    "looking for something?",
+    "spiace! non riusciamo a trovare questa pagina",
+    "désolé ! nous ne pouvons pas trouver cette page",
+    "entschuldigung! wir konnten diese seite nicht finden",
+    "lo sentimos, no podemos encontrar esta página",
+)
+
+ITALY_MARKERS = ("italia", "italy", "italien", "italie")
+NON_ITALY_MARKERS = (
+    "united states",
+    "deliver to usa",
+    "deliver to u.s.",
+    "stati uniti",
+    "états-unis",
+    "vereinigte staaten",
+    "estados unidos",
+)
+
+VAT_EXCLUDED_MARKERS = (
+    "iva esclusa",
+    "esclusa iva",
+    "escl. iva",
+    "excl. vat",
+    "excluding vat",
+    "vat excluded",
+    "hors tva",
+    "prix ht",
+    "zzgl. mwst",
+    "ohne mwst",
+    "sin iva",
+)
+
+USED_MARKERS = (
+    "amazon warehouse",
+    "amazon seconda mano",
+    "seconda mano",
+    "usato",
+    "d'occasion",
+    "occasion",
+    "gebraucht",
+    "segunda mano",
+    "ricondizionato",
+    "reconditionné",
+    "generalüberholt",
+    "reacondicionado",
+    "renewed",
+    "refurbished",
+)
+
+FBA_MARKERS = (
+    "spedito da amazon",
+    "fulfilled by amazon",
+    "expédié par amazon",
+    "versand durch amazon",
+    "enviado por amazon",
+)
+
+SPONSORED_SELECTORS = (
+    "#sp_detail",
+    "#sp_detail2",
+    "#sp_detail_thematic",
+    "[data-cel-widget*='sp_detail']",
+    "[id*='sponsored']",
+    ".s-result-item",
+    "#sims-consolidated-1_feature_div",
+    "#sims-consolidated-2_feature_div",
+    "#rhf",
+)
+
+SECONDARY_USED_SELECTORS = (
+    "#usedAccordionRow",
+    "#usedBuySection",
+    "#secondaryUsedAndNew_feature_div",
+    "#olp_feature_div",
+    "#buybox-see-all-buying-choices",
+    "#usedOnlyBuybox",
+)
+
+SELLERS = {
+    "amazon": ("amazon",),
+    "fba": ("amazon", "fba"),
+    "tutti": ("amazon", "fba", "third", "unknown"),
+}
+
+GENERIC_BUNDLE_RE = re.compile(r"\+|\bbundle\b|\bpack\b|\bset\b", re.I)
+EDITION_WORD_RE = re.compile(r"\b(?:edizion[ei]|[eé]dition|edici[oó]n)\b", re.I)
+
+
+@dataclass(frozen=True)
+class FetchResult:
+    status: str  # "ok" | "not_found" | "blocked" | "net_error"
+    html: str | None = None
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class EsitoCheck:
+    kind: str  # "priced" | "no_offer" | "not_found" | "filtered" | "blocked" | "net_error"
+    reason: str | None = None
+    item: dict | None = None
+
+
+@dataclass(frozen=True)
+class EsitoSearch:
+    kind: str  # "ok" | "not_found" | "blocked" | "net_error"
+    asins: list[str]
+    reason: str | None = None
+
+
+def canonical_url(domain_or_store: str, asin: str) -> str:
+    sinfo = DEFAULT_STORES.get(domain_or_store.upper())
+    domain = sinfo["domain"] if sinfo else domain_or_store
+    return f"https://www.{domain}/dp/{asin.upper()}"
+
+
+def product_filters(p: dict) -> dict:
+    base = {
+        "venditore": "amazon",
+        "formato": "tutti",
+        "condizione": "nuovo",
+        "verificati": "off",
+    }
+    return {**base, **p.get("filters", {})}
+
+
+def new_telemetry() -> dict:
+    return {
+        "geo_ok": False,
+        "home_status": None,
+        "geo_status": None,
+        "requests": 0,
+        "ok_200": 0,
+        "not_found": 0,
+        "http_403": 0,
+        "http_429": 0,
+        "http_503": 0,
+        "waf_blocks": 0,
+        "net_errors": 0,
+        "retries": 0,
+        "last_error": None,
+    }
+
+
+def get_store_telemetry(sess) -> dict:
+    tele = getattr(sess, "telemetry", None) if sess is not None else None
+    return dict(tele) if isinstance(tele, dict) else {}
+
+
+def _new_http_session():
+    if curl_requests is not None:
+        return curl_requests.Session(impersonate="chrome")
+    logger.warning("curl_cffi non disponibile: uso fallback requests.Session")
+    return requests.Session()
+
+
+def is_bot_blocked(html: str) -> bool:
+    if not html:
+        return True
+    low = html.lower()
+    if any(m in low for m in BOT_MARKERS):
+        return True
+    return len(html) < 4000 and "#producttitle" not in low and "s-search-result" not in low
+
+
+def _apply_proxy_url(url: str) -> str:
+    proxy = os.environ.get("AMAZON_PROXY_URL", "").strip()
+    if not proxy:
+        return url
+    if "{url}" in proxy:
+        return proxy.replace("{url}", quote(url, safe=""))
+    return f"{proxy.rstrip('/')}/{url}"
+
+
+def fetch_page(
+    sess,
+    url: str,
+    referer: str | None = None,
+    retries: int = 3,
+) -> FetchResult:
+    """Scarica una pagina Amazon distinguendo esplicitamente 404, blocchi anti-bot ed errori di rete."""
+    client = sess or _new_http_session()
+    tele = getattr(sess, "telemetry", None) if sess is not None else None
+    if not isinstance(tele, dict):
+        tele = None
+    target_url = _apply_proxy_url(url)
+    last_status = ESITO_NET_ERROR
+    last_reason = "unknown"
+
+    for attempt in range(retries):
+        if tele is not None:
+            tele["requests"] = tele.get("requests", 0) + 1
+            if attempt > 0:
+                tele["retries"] = tele.get("retries", 0) + 1
+        headers = {}
+        if referer:
+            headers["Referer"] = referer
+        try:
+            resp = client.get(target_url, headers=headers or None, timeout=22)
+        except Exception as exc:
+            err_name = type(exc).__name__
+            if tele is not None:
+                tele["net_errors"] = tele.get("net_errors", 0) + 1
+                tele["last_error"] = err_name
+            last_status = ESITO_NET_ERROR
+            last_reason = err_name
+            if attempt < retries - 1:
+                time.sleep(random.uniform(1.5, 3.0))
+                continue
+            return FetchResult(status=ESITO_NET_ERROR, reason=err_name)
+
+        if resp.status_code == 404:
+            if tele is not None:
+                tele["not_found"] = tele.get("not_found", 0) + 1
+            return FetchResult(status=ESITO_NOT_FOUND, reason="http_404")
+
+        text = resp.text or ""
+        low = text.lower()
+        if any(m in low for m in NOT_FOUND_MARKERS) and "producttitle" not in low:
+            if tele is not None:
+                tele["not_found"] = tele.get("not_found", 0) + 1
+            return FetchResult(status=ESITO_NOT_FOUND, reason="not_found_marker")
+
+        if resp.status_code in (403, 429, 503):
+            reason = f"http_{resp.status_code}"
+            if tele is not None:
+                key = f"http_{resp.status_code}"
+                tele[key] = tele.get(key, 0) + 1
+                tele["last_error"] = f"HTTP_{resp.status_code}"
+            last_status = ESITO_BLOCKED
+            last_reason = reason
+            if attempt < retries - 1:
+                time.sleep(random.uniform(2.0, 4.5) * (attempt + 1))
+                continue
+            return FetchResult(status=ESITO_BLOCKED, reason=reason)
+
+        if is_bot_blocked(text):
+            has_marker = any(m in low for m in BOT_MARKERS)
+            reason = "waf_block" if has_marker else "short_html"
+            if tele is not None:
+                tele["waf_blocks"] = tele.get("waf_blocks", 0) + 1
+                tele["last_error"] = "WAF_BLOCK" if has_marker else "SHORT_HTML"
+            last_status = ESITO_BLOCKED
+            last_reason = reason
+            if attempt < retries - 1:
+                time.sleep(random.uniform(2.0, 4.5) * (attempt + 1))
+                continue
+            return FetchResult(status=ESITO_BLOCKED, reason=reason)
+
+        if resp.status_code == 200:
+            if tele is not None:
+                tele["ok_200"] = tele.get("ok_200", 0) + 1
+            return FetchResult(status="ok", html=text)
+
+        reason = f"http_{resp.status_code}"
+        if tele is not None:
+            tele["last_error"] = f"HTTP_{resp.status_code}"
+        last_status = ESITO_NET_ERROR
+        last_reason = reason
+
+    return FetchResult(status=last_status, reason=last_reason)
+
+
+def fetch_html_with_retry(
+    sess,
+    url: str,
+    referer: str | None = None,
+    retries: int = 3,
+) -> str | None:
+    res = fetch_page(sess, url, referer=referer, retries=retries)
+    if res.status == "ok":
+        return res.html
+    if res.status == ESITO_NOT_FOUND:
+        return "NOT_FOUND"
+    return None
+
+
+def create_italian_shipping_session(
+    store: str, domain: str, lang: str | None = None
+) -> tuple[object, bool]:
+    sess = _new_http_session()
+    tele = new_telemetry()
+    try:
+        sess.telemetry = tele
+    except Exception:
+        pass
+    accept_lang = lang or DEFAULT_STORE_LANGS.get(store.upper(), "it-IT,it;q=0.9,en;q=0.8")
+    sess.headers.update(
+        {
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+            "Accept-Language": accept_lang,
+            "Upgrade-Insecure-Requests": "1",
+            "Sec-Fetch-Dest": "document",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "same-origin",
+        }
+    )
+
+    tld_suffix = domain.split(".")[-1]
+    cookie_domain = f".{domain}"
+    sess.cookies.set("i18n-prefs", "EUR", domain=cookie_domain)
+    sess.cookies.set(
+        f"lc-acb{tld_suffix}",
+        "it_IT" if store.upper() == "IT" else "en_GB",
+        domain=cookie_domain,
+    )
+
+    base_url = f"https://www.{domain}"
+    ok = False
+    try:
+        r_home = sess.get(f"{base_url}/", timeout=18)
+        tele["home_status"] = getattr(r_home, "status_code", None)
+        csrf_match = re.search(
+            r'anti-csrftoken-a2z["\']?\s*(?:value=|content=|:)\s*["\']([^"\']+)["\']',
+            r_home.text or "",
+            re.I,
+        )
+        ajax_headers = {
+            "Referer": f"{base_url}/",
+            "Origin": base_url,
+            "X-Requested-With": "XMLHttpRequest",
+            "Accept": "application/json, text/javascript, */*; q=0.01",
+        }
+        if csrf_match:
+            ajax_headers["anti-csrftoken-a2z"] = csrf_match.group(1)
+
+        if store.upper() == "IT":
+            payload = {
+                "locationType": "LOCATION_INPUT",
+                "zipCode": "10121",
+                "storeContext": "generic",
+                "deviceType": "web",
+                "pageType": "Gateway",
+                "actionSource": "glow",
+            }
+        else:
+            payload = {
+                "locationType": "COUNTRY",
+                "district": "IT",
+                "countryCode": "IT",
+                "storeContext": "generic",
+                "deviceType": "web",
+                "pageType": "Gateway",
+                "actionSource": "glow",
+            }
+        r_geo = sess.post(
+            f"{base_url}/gp/delivery/ajax/address-change.html",
+            data=payload,
+            headers=ajax_headers,
+            timeout=15,
+        )
+        geo_code = getattr(r_geo, "status_code", None)
+        tele["geo_status"] = geo_code
+        ok = geo_code == 200
+    except Exception as exc:
+        ok = False
+        tele["last_error"] = f"GEO_{type(exc).__name__}"
+
+    tele["geo_ok"] = ok
+    return sess, ok
+
+
+def is_italian_delivery(soup: BeautifulSoup) -> bool:
+    blocks = soup.select(
+        "#glow-ingress-block, #contextualIngressPtLabel_deliveryShortLine, "
+        "#deliveryBlockMessage, #mir-layout-DELIVERY_BLOCK"
+    )
+    if not blocks:
+        return False
+    txt = " ".join(b.get_text(" ", strip=True).lower() for b in blocks)
+    if any(m in txt for m in NON_ITALY_MARKERS):
+        return False
+    return any(m in txt for m in ITALY_MARKERS)
+
+
+def has_explicit_vat_excluded(soup: BeautifulSoup) -> bool:
+    nodes = soup.select(
+        "#corePriceDisplay_desktop_feature_div, #corePrice_feature_div, "
+        "#taxInclusiveMessage, #vatMessage_feature_div, #price"
+    )
+    txt = " ".join(n.get_text(" ", strip=True).lower() for n in nodes)
+    return any(m in txt for m in VAT_EXCLUDED_MARKERS)
+
+
+def is_us_vat_excluded(html: str) -> bool:
+    if not html:
+        return False
+    low = html.lower()
+    return (
+        '"countrycode":"us"' in low
+        or '"marketplaceid":"atvpdkikx0der"' in low
+        or any(m in low for m in NON_ITALY_MARKERS)
+    )
+
+
+def _parse_num(raw: str) -> float | None:
+    if not raw:
+        return None
+    cleaned = re.sub(r"[^\d,.]", "", str(raw))
+    m = re.fullmatch(r"(\d{1,3}(?:[.,]\d{3})*|\d+)[.,](\d{2})", cleaned)
+    if not m:
+        return None
+    whole = re.sub(r"[.,]", "", m.group(1))
+    val = float(f"{whole}.{m.group(2)}")
+    return val if val > 0 else None
+
+
+def parse_price_text(text: str) -> float | None:
+    if not text:
+        return None
+    digits = re.sub(r"[^\d,.]", "", text)
+    m = re.fullmatch(r"(\d{1,3}(?:[.,]\d{3})*|\d+)[.,](\d{2})", digits)
+    if not m:
+        return None
+    whole = re.sub(r"[.,]", "", m.group(1))
+    return float(f"{whole}.{m.group(2)}")
+
+
+def extract_fallback_price(
+    soup: BeautifulSoup, html: str, expected_asin: str | None = None
+) -> float | None:
+    clean_soup = BeautifulSoup(str(soup), "html.parser")
+    for sel in SPONSORED_SELECTORS:
+        for bad in clean_soup.select(sel):
+            bad.decompose()
+
+    for sel in (
+        "#priceblock_ourprice",
+        "#priceblock_dealprice",
+        "#priceblock_saleprice",
+        "#newBuyBoxPrice",
+        "#price_inside_buybox",
+    ):
+        el = clean_soup.select_one(sel)
+        if el:
+            val = _parse_num(el.get_text())
+            if val is not None:
+                return val
+
+    inp = clean_soup.select_one(
+        "input#attach-base-product-price, input#twister-plus-price-data-price"
+    )
+    if inp and inp.get("value"):
+        val = _parse_num(inp.get("value"))
+        if val is not None:
+            return val
+
+    exp = expected_asin.upper() if expected_asin else None
+    price_containers = clean_soup.select(
+        "#corePriceDisplay_desktop_feature_div, #corePrice_feature_div, #apex_desktop"
+    )
+    search_targets = [(str(node), True) for node in price_containers]
+    if exp:
+        search_targets.append((str(clean_soup), False))
+
+    for target_html, in_product_box in search_targets:
+        for m in re.finditer(
+            r"\{[^{}]{0,400}\"priceAmount\"\s*:\s*([0-9]+(?:\.[0-9]{1,2})?)[^{}]{0,400}\}",
+            target_html,
+        ):
+            blob = m.group(0)
+            asin_m = re.search(r'"asin"\s*:\s*"([A-Z0-9]{10})"', blob, re.I)
+            if asin_m:
+                if exp and asin_m.group(1).upper() != exp:
+                    continue
+            elif not in_product_box:
+                continue
+            try:
+                val = float(m.group(1))
+                if val > 0:
+                    return val
+            except ValueError:
+                continue
+
+    return None
+
+
+def extract_buying_choices_price(soup: BeautifulSoup) -> float | None:
+    for sel in (
+        "#olp_feature_div .a-color-price",
+        "#buybox-see-all-buying-choices .a-color-price",
+        "#olpLinkWidget_feature_div .a-color-price",
+    ):
+        for el in soup.select(sel):
+            val = _parse_num(el.get_text())
+            if val is not None:
+                return val
+    return None
+
+
+def price_of(soup: BeautifulSoup, html: str = "", asin: str | None = None) -> float | None:
+    box = soup.select_one("#corePriceDisplay_desktop_feature_div, #corePrice_feature_div")
+    if box:
+        for sel in (
+            ".priceToPay .a-offscreen",
+            ".apexPriceToPay .a-offscreen",
+            ".reinventPricePriceToPayMargin .a-offscreen",
+            ".a-price:not(.a-text-price) .a-offscreen",
+        ):
+            for el in box.select(sel):
+                parent = el.find_parent(class_="a-price")
+                if parent and parent.get("data-a-color") == "secondary":
+                    continue
+                if el.find_parent(class_="basisPrice") or el.find_parent(class_="a-text-price"):
+                    continue
+                val = parse_price_text(el.get_text())
+                if val is not None:
+                    return val
+    fb = extract_fallback_price(soup, html, expected_asin=asin) if html else None
+    if fb is not None:
+        return fb
+    return extract_buying_choices_price(soup)
+
+
+def price_with_status(soup: BeautifulSoup, html: str, price: float | None, store_vat: float = 1.22):
+    if price is None:
+        return None, "unavailable", None
+    italy = is_italian_delivery(soup)
+    explicit_net = has_explicit_vat_excluded(soup)
+    if explicit_net or not italy:
+        return round(price * store_vat, 2), "estimated", price
+    return price, "confirmed", None
+
+
+def extract_product_details(soup: BeautifulSoup) -> str:
+    selectors = (
+        "#productTitle",
+        "#feature-bullets",
+        "#productDetails_techSpec_section_1",
+        "#productDetails_techSpec_section_2",
+        "#productDetails_detailBullets_sections1",
+        "#detailBullets_feature_div",
+        "#productOverview_feature_div",
+        "#aplus",
+    )
+    parts = []
+    for sel in selectors:
+        for el in soup.select(sel):
+            txt = el.get_text(" ", strip=True)
+            if txt:
+                parts.append(txt)
+    return " ".join(parts)
+
+
+def detect_condition(soup: BeautifulSoup, title: str = "") -> str:
+    clean_soup = BeautifulSoup(str(soup), "html.parser")
+    for sel in SECONDARY_USED_SELECTORS:
+        for bad in clean_soup.select(sel):
+            bad.decompose()
+    nodes = clean_soup.select(
+        "#merchant-info, #tabular-buybox, #newAccordionRow, #buybox, #qualifiedBuybox"
+    )
+    blob = " ".join([title] + [n.get_text(" ", strip=True) for n in nodes]).lower()
+    if any(m in blob for m in USED_MARKERS):
+        return "used"
+    if clean_soup.select_one("#add-to-cart-button, #buy-now-button, #newAccordionRow"):
+        return "new"
+    return "unknown"
+
+
+def detect_amazon_seller(soup: BeautifulSoup, html: str = "") -> tuple[bool, str, str]:
+    seller_name = ""
+    fulfiller_name = ""
+
+    tab_rows = soup.select("#tabular-buybox tr, #tabular-buybox .tabular-buybox-text")
+    tab_text = " ".join(r.get_text(" ", strip=True) for r in tab_rows)
+
+    s_el = soup.select_one("#sellerProfileTriggerId")
+    if s_el:
+        seller_name = s_el.get_text(strip=True)
+
+    m_el = soup.select_one("#merchant-info")
+    m_text = m_el.get_text(" ", strip=True) if m_el else ""
+
+    f_el = soup.select_one("#fulfillerInfoFeature_feature_div")
+    if f_el:
+        fulfiller_name = f_el.get_text(" ", strip=True)
+
+    combined = f"{tab_text} {m_text} {seller_name}".lower()
+    if not seller_name and "amazon" in combined and "warehouse" not in combined:
+        seller_name = "Amazon"
+
+    is_amazon = False
+    if seller_name.lower().startswith("amazon") and "warehouse" not in seller_name.lower():
+        is_amazon = True
+    elif re.search(
+        r"(?:venduto e spedito da|sold by|vendu par|verkauf durch|vendido por)\s*:?\s*amazon(?:\.[a-z]{2})?\b",
+        combined,
+    ):
+        is_amazon = True
+
+    return is_amazon, seller_name, fulfiller_name
+
+
+def classify_seller(soup: BeautifulSoup, amazon: bool, seller: str = "") -> str:
+    if amazon:
+        return "amazon"
+    blob = " ".join(
+        el.get_text(" ", strip=True).lower()
+        for el in soup.select("#tabular-buybox, #merchant-info, #fulfillerInfoFeature_feature_div")
+    )
+    if any(m in blob for m in FBA_MARKERS):
+        return "fba"
+    if seller or soup.select_one("#sellerProfileTriggerId"):
+        return "third"
+    return "unknown"
+
+
+def _kw_in_text(kw: str, low_text: str) -> bool:
+    return bool(re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", low_text))
+
+
+def title_ok(title: str, p: dict, default_excludes: list[str] | None = None) -> bool:
+    t = title.lower()
+    inc_terms = []
+    for group in p.get("include", []):
+        alts = [a.strip().lower() for a in str(group).split("|") if a.strip()]
+        if alts and not any(_kw_in_text(alt, t) for alt in alts):
+            return False
+        inc_terms.extend(alts)
+    inc_joined = " ".join(inc_terms)
+    base_excl = default_excludes if default_excludes is not None else DEFAULT_EXCLUDE_WORDS
+    auto_exclude = [w for w in base_excl if w not in inc_joined]
+    return not any(_kw_in_text(w.lower(), t) for w in (p.get("exclude", []) + auto_exclude))
+
+
+def evaluate_rules(p: dict, details: str, asin: str) -> tuple[dict[str, str], bool]:
+    low = details.lower()
+    tags = {}
+    rules_ok = True
+    tracked_asins = set(p.get("asins") or []) | set(p.get("pinned_asins") or [])
+    for rname, rule in p.get("regole", {}).items():
+        mode = rule.get("mode", "on")
+        if mode == "off":
+            continue
+        reject_kws = [k.lower() for k in rule.get("reject", []) if k]
+        match_kws = [k.lower() for k in rule.get("match", []) if k]
+        if any(_kw_in_text(k, low) for k in reject_kws):
+            status = "no"
+        elif any(_kw_in_text(k, low) for k in match_kws):
+            status = "ok"
+        elif rule.get("trust_saved") and asin in tracked_asins:
+            status = "probabile"
+        else:
+            status = "n.d."
+        tags[rname] = status
+        if mode == "on" and status not in ("ok", "probabile"):
+            rules_ok = False
+    return tags, rules_ok
+
+
+def match_variant_and_bundle(
+    p: dict, title: str, bundle_keywords: list[str] | None = None
+) -> tuple[str, bool, float]:
+    soglie = p.get("soglie") or {}
+    matched_variant = "base"
+    cleaned_title = title
+    ordered_variants = sorted(
+        [v for v in soglie if v != "base"],
+        key=lambda v: (0 if v.lower() == "pro" else 1, -len(v)),
+    )
+    for variant in ordered_variants:
+        pat = re.compile(rf"\b{re.escape(variant)}\w*\b", re.I)
+        if pat.search(title):
+            matched_variant = variant
+            cleaned_title = pat.sub("", cleaned_title)
+            break
+
+    has_bundle_kw = bool(GENERIC_BUNDLE_RE.search(cleaned_title))
+    if not has_bundle_kw and bundle_keywords:
+        has_bundle_kw = any(
+            re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", cleaned_title, re.I)
+            for kw in bundle_keywords
+            if kw
+        )
+    has_edition_kw = bool(EDITION_WORD_RE.search(cleaned_title))
+    bundle = has_bundle_kw or (has_edition_kw and matched_variant == "base")
+    pair = soglie.get(matched_variant) or soglie.get("base") or [0, 0]
+    target = pair[int(bundle)]
+    return matched_variant, bundle, target
+
+
+def _obtain_page(sess, url: str, referer: str | None = None) -> FetchResult:
+    """Usa fetch_page, rispettando eventuali monkeypatch su fetch_html_with_retry nei test."""
+    if fetch_html_with_retry is not _ORIG_FETCH_HTML:
+        raw = fetch_html_with_retry(sess, url, referer=referer)
+        if raw == "NOT_FOUND":
+            return FetchResult(status=ESITO_NOT_FOUND, reason="not_found")
+        if not raw:
+            return FetchResult(status=ESITO_BLOCKED, reason="blocked_or_empty")
+        return FetchResult(status="ok", html=raw)
+    return fetch_page(sess, url, referer=referer)
+
+
+_ORIG_FETCH_HTML = fetch_html_with_retry
+
+
+def search_esito(
+    sess,
+    domain: str,
+    p: dict,
+    query: str | None = None,
+    default_excludes: list[str] | None = None,
+) -> EsitoSearch:
+    q = query or p["name"]
+    search_url = f"https://www.{domain}/s?k={quote_plus(q)}"
+    fetched = _obtain_page(sess, search_url, referer=f"https://www.{domain}/")
+    if fetched.status != "ok" or not fetched.html:
+        return EsitoSearch(kind=fetched.status, asins=[], reason=fetched.reason)
+
+    ignored = {a.upper() for a in (p.get("ignored_asins") or []) if a}
+    found: list[str] = []
+    for el in BeautifulSoup(fetched.html, "html.parser").select(
+        "[data-component-type='s-search-result']"
+    ):
+        asin = (el.get("data-asin") or "").upper()
+        if not asin or asin in ignored:
+            continue
+        h = el.select_one("h2")
+        if h and title_ok(h.get_text(" ", strip=True), p, default_excludes):
+            cost = el.select_one(".a-price:not(.a-text-price) .a-offscreen")
+            val = parse_price_text(cost.get_text()) if cost else None
+            if val is None or val >= p.get("min", 0):
+                found.append(asin)
+    return EsitoSearch(kind="ok", asins=found)
+
+
+def check_esito(
+    sess,
+    store: str,
+    p: dict,
+    asin: str,
+    stores_map: dict | None = None,
+    defaults: dict | None = None,
+    referer: str | None = None,
+) -> EsitoCheck:
+    asin = asin.upper()
+    if asin in {a.upper() for a in (p.get("ignored_asins") or []) if a}:
+        return EsitoCheck(kind=ESITO_FILTERED, reason="ignored_asin")
+
+    smap = stores_map or DEFAULT_STORES
+    sinfo = smap[store]
+    domain = sinfo["domain"]
+    vat_mult = float(sinfo.get("vat", 1.22))
+    flag = sinfo.get("flag", "")
+    defs = defaults or {}
+    default_excludes = defs.get("exclude_title_words")
+    bundle_keywords = defs.get("bundle_keywords")
+
+    url = canonical_url(domain, asin)
+    fetched = _obtain_page(sess, url, referer=referer)
+    if fetched.status != "ok" or not fetched.html:
+        return EsitoCheck(kind=fetched.status, reason=fetched.reason)
+
+    html = fetched.html
+    soup = BeautifulSoup(html, "html.parser")
+    t = soup.select_one("#productTitle")
+    if not t:
+        return EsitoCheck(kind=ESITO_BLOCKED, reason="missing_product_title")
+
+    title = t.get_text(strip=True)
+    pinned = asin in {a.upper() for a in (p.get("pinned_asins") or []) if a}
+    if not pinned and not title_ok(title, p, default_excludes):
+        return EsitoCheck(kind=ESITO_FILTERED, reason="title_mismatch")
+
+    details = extract_product_details(soup)
+    condition = detect_condition(soup, title)
+    amazon, seller, _ = detect_amazon_seller(soup, html)
+    seller_type = classify_seller(soup, amazon, seller)
+    raw_price = price_of(soup, html, asin=asin)
+    price, price_status, net_price = price_with_status(soup, html, raw_price, vat_mult)
+    vat_excluded = price_status == "estimated"
+
+    if price is not None and price < p.get("min", 0):
+        if not pinned:
+            return EsitoCheck(kind=ESITO_FILTERED, reason="below_min")
+        price = None
+        price_status = "unavailable"
+
+    tags, rules_ok = evaluate_rules(p, details, asin)
+    variant, bundle, target = match_variant_and_bundle(p, title, bundle_keywords)
+    f = product_filters(p)
+
+    cond_ok = (
+        f["condizione"] == "tutti"
+        or (f["condizione"] == "usato" and condition == "used")
+        or (f["condizione"] == "nuovo" and condition != "used")
+    )
+    verified = price_status == "confirmed" and condition == "new" and (
+        amazon or (f["venditore"] != "amazon" and seller_type != "unknown")
+    )
+    ok = (
+        cond_ok
+        and price is not None
+        and price_status == "confirmed"
+        and target > 0
+        and price <= target
+        and rules_ok
+        and seller_type in SELLERS[f["venditore"]]
+        and f["formato"] in ("tutti", "bundle" if bundle else "console")
+        and (f["verificati"] == "off" or verified)
+    )
+
+    item = {
+        "product": p["id"],
+        "store": store,
+        "flag": flag,
+        "asin": asin,
+        "title": title[:140],
+        "price": price,
+        "price_status": price_status,
+        "net_price": net_price,
+        "vat_excluded": vat_excluded,
+        "vat_rate": round((vat_mult - 1) * 100),
+        "target": target,
+        "variant": variant,
+        "bundle": bundle,
+        "condition": condition,
+        "seller_type": seller_type,
+        "tags": tags,
+        "verified": verified,
+        "alert": ok,
+        "url": url,
+        "checked_at": datetime.now(timezone.utc).strftime(FMT),
+        "stale": False,
+    }
+
+    if price is None:
+        return EsitoCheck(kind=ESITO_NO_OFFER, reason="no_buybox", item=item)
+    return EsitoCheck(kind=ESITO_PRICED, reason="ok", item=item)

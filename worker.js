@@ -389,9 +389,10 @@ function storeMetricDetail(m) {
   const notes = [];
   const readC = Number(m.read || 0);
   const pagesC = Number(m.pages || 0);
+  const pausedC = Number(m.paused_asins || 0);
   if (pagesC > 0) notes.push(`${readC}/${pagesC} pag`);
   if (m.geo_ok) notes.push("geo✓");
-  if (m.no_buybox_trip) notes.push("no-buybox");
+  if (pausedC > 0) notes.push(`${pausedC} in pausa`);
   const errBits = [];
   if (m.http_403) errBits.push(`403×${m.http_403}`);
   if (m.http_429) errBits.push(`429×${m.http_429}`);
