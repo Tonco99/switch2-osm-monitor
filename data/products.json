@@ -4,8 +4,7 @@
   "max_asins": 16,
   "max_pages_per_run": 32,
   "dead_scan_limit": 15,
-  "summary": true,
-  "pending_scan": true
+  "summary": true
  },
  "stores": {
   "IT": {
@@ -188,7 +187,8 @@
    "ignored_asins": [],
    "filters": {
     "condizione": "nuovo"
-   }
+   },
+   "pinned_asins": []
   },
   {
    "id": "ps5",
@@ -269,7 +269,8 @@
    ],
    "filters": {
     "condizione": "nuovo"
-   }
+   },
+   "pinned_asins": []
   }
  ]
 }
