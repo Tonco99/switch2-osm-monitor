@@ -4,8 +4,7 @@
   "max_asins": 16,
   "max_pages_per_run": 32,
   "dead_scan_limit": 15,
-  "summary": true,
-  "pending_discover": "decoder-humax-tivusat"
+  "summary": true
  },
  "stores": {
   "IT": {
