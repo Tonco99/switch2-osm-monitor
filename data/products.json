@@ -4,7 +4,8 @@
   "max_asins": 16,
   "max_pages_per_run": 32,
   "dead_scan_limit": 15,
-  "summary": true
+  "summary": true,
+  "pending_discover": "decoder-humax-tivusat"
  },
  "stores": {
   "IT": {
@@ -271,6 +272,37 @@
     "condizione": "nuovo"
    },
    "pinned_asins": []
+  },
+  {
+   "id": "decoder-humax-tivusat",
+   "name": "decoder humax tivusat",
+   "include": [
+    "decoder",
+    "humax",
+    "tivusat"
+   ],
+   "exclude": [],
+   "stores": [
+    "IT",
+    "FR",
+    "DE",
+    "ES"
+   ],
+   "filters": {
+    "condizione": "nuovo"
+   },
+   "soglie": {
+    "base": [
+     100,
+     100
+    ]
+   },
+   "min": 50,
+   "min_manual": true,
+   "regole": {},
+   "asins": [],
+   "pinned_asins": [],
+   "ignored_asins": []
   }
  ]
 }
