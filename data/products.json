@@ -4,7 +4,8 @@
   "max_asins": 16,
   "max_pages_per_run": 32,
   "dead_scan_limit": 15,
-  "summary": true
+  "summary": true,
+  "pending_discover": "ricevitore-tivusat-humax"
  },
  "stores": {
   "IT": {
