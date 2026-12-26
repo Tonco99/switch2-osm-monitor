@@ -284,10 +284,7 @@
    ],
    "exclude": [],
    "stores": [
-    "IT",
-    "FR",
-    "DE",
-    "ES"
+    "IT"
    ],
    "filters": {
     "condizione": "nuovo"
