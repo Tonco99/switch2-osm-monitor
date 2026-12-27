@@ -803,6 +803,16 @@ def detect_amazon_seller(soup: BeautifulSoup, html: str = "") -> tuple[bool, str
     m_el = soup.select_one("#merchant-info")
     m_text = m_el.get_text(" ", strip=True) if m_el else ""
 
+    if not seller_name:
+        od = soup.select_one(
+            "[offer-display-feature-name='desktop-merchant-info'] .offer-display-feature-text-message"
+        )
+        if od:
+            seller_name = od.get_text(" ", strip=True)
+    box = soup.select_one("#merchantInfoFeature_feature_div")
+    if box:
+        m_text += " " + box.get_text(" ", strip=True)
+
     f_el = soup.select_one("#fulfillerInfoFeature_feature_div")
     if f_el:
         fulfiller_name = f_el.get_text(" ", strip=True)
@@ -830,7 +840,11 @@ def classify_seller(soup: BeautifulSoup, amazon: bool, seller: str = "") -> str:
         el.get_text(" ", strip=True).lower()
         for el in soup.select("#tabular-buybox, #merchant-info, #fulfillerInfoFeature_feature_div")
     )
-    if any(m in blob for m in FBA_MARKERS):
+    ship = soup.select_one(
+        "[offer-display-feature-name='desktop-fulfiller-info'] .offer-display-feature-text-message"
+    )
+    shipped_by_amazon = bool(ship and ship.get_text(strip=True).lower().startswith("amazon"))
+    if shipped_by_amazon or any(m in blob for m in FBA_MARKERS):
         return "fba"
     if seller or soup.select_one("#sellerProfileTriggerId"):
         return "third"
