@@ -7,8 +7,7 @@
   "max_pages_per_run": 32,
   "dead_scan_limit": 15,
   "proxy_enabled": true,
-  "summary": true,
-  "pending_scan": true
+  "summary": true
  },
  "stores": {
   "IT": {
@@ -202,14 +201,21 @@
     "ES": [
      "B0HCPTNRZJ",
      "B0HNPC5QQ3",
-     "B0HK2C5R1M"
+     "B0HK2C5R1M",
+     "B0HKWYPTFK"
     ]
    },
    "ignored_asins": [],
    "filters": {
     "condizione": "nuovo"
    },
-   "pinned_asins": []
+   "pinned_asins": [],
+   "asins": [
+    "B0HCPTNRZJ",
+    "B0HNPC5QQ3",
+    "B0HK2C5R1M",
+    "B0HKWYPTFK"
+   ]
   },
   {
    "id": "ps5",
@@ -306,16 +312,26 @@
     ]
    },
    "ignored_asins": [
+    "B0BD5NZ6C6",
     "B0BSLTXBPP",
     "B0CMXL75GH",
-    "B0BD5NZ6C6",
-    "B0H4FCRCKX",
-    "B0FPMPCJZC"
+    "B0FPMPCJZC",
+    "B0H4FCRCKX"
    ],
    "filters": {
     "condizione": "nuovo"
    },
-   "pinned_asins": []
+   "pinned_asins": [],
+   "asins": [
+    "B0CLTBHXWQ",
+    "B0BN48Z569",
+    "B0B5DM6254",
+    "B09ZYB72VP",
+    "B0CQPMYTVM",
+    "B0DM8SFRJV",
+    "B08H93ZRK9",
+    "B0FX33LHHD"
+   ]
   },
   {
    "id": "ricevitore-tivusat-humax",
@@ -351,7 +367,11 @@
     "B09M76KMSH",
     "B08HJ2HK8Y"
    ],
-   "ignored_asins": []
+   "ignored_asins": [],
+   "asins": [
+    "B09M76KMSH",
+    "B08HJ2HK8Y"
+   ]
   }
  ]
 }
