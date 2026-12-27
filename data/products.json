@@ -7,8 +7,7 @@
   "max_pages_per_run": 32,
   "dead_scan_limit": 15,
   "proxy_enabled": true,
-  "summary": true,
-  "pending_scan": true
+  "summary": true
  },
  "stores": {
   "IT": {
@@ -195,19 +194,20 @@
     "FR": [
      "B0HCPTNRZJ",
      "B0HNPC5QQ3",
-     "B0HK2C5R1M",
-     "B0HNSLY5D4"
+     "B0HNSLY5D4",
+     "B0HNSPVHZZ"
     ],
     "DE": [
      "B0HCPTNRZJ",
-     "B0HNPC5QQ3",
-     "B0HK2C5R1M"
+     "B0HK2C5R1M",
+     "B0HKX3NKMQ",
+     "B0HHF882NL"
     ],
     "ES": [
      "B0HCPTNRZJ",
      "B0HNPC5QQ3",
-     "B0HKWVM3MY",
-     "B0HVQ5QYVL"
+     "B0HVQ5QYVL",
+     "B0HKWYPTFK"
     ]
    },
    "ignored_asins": [],
@@ -223,8 +223,11 @@
     "B0HN295JR9",
     "B0HKZGTQTH",
     "B0HNSLY5D4",
-    "B0HKWVM3MY",
-    "B0HVQ5QYVL"
+    "B0HNSPVHZZ",
+    "B0HKX3NKMQ",
+    "B0HHF882NL",
+    "B0HVQ5QYVL",
+    "B0HKWYPTFK"
    ]
   },
   {
@@ -318,18 +321,19 @@
      "B09ZYB72VP"
     ],
     "ES": [
-     "B0GZ4G8JL9"
+     "B0GZ4G8JL9",
+     "B0GZ45D83C"
     ]
    },
    "ignored_asins": [
+    "B0BCK4CH62",
     "B0BD5NZ6C6",
     "B0BSLTXBPP",
-    "B0CMXL75GH",
-    "B0FPMPCJZC",
-    "B0H4FCRCKX",
     "B0CKHGG93H",
+    "B0CMXL75GH",
     "B0FNDGHM92",
-    "B0BCK4CH62"
+    "B0FPMPCJZC",
+    "B0H4FCRCKX"
    ],
    "filters": {
     "condizione": "nuovo"
@@ -345,7 +349,8 @@
     "B0FX33LHHD",
     "B0FX2VBNMF",
     "B0CLTBHXWQ",
-    "B0GZ4G8JL9"
+    "B0GZ4G8JL9",
+    "B0GZ45D83C"
    ]
   },
   {
