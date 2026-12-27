@@ -2,6 +2,18 @@
 
 Tutte le modifiche rilevanti al progetto **PriceTracker** (`switch2-osm-monitor`) sono documentate in questo file.
 
+## [2.6.1] - 2026-12-27
+
+### Added
+- **Test di regressione isolamento store e hook (`tests/test_monitor.py`):** estesa la suite a 22 test con copertura su isolamento per store dei `pinned_asins`, discovery senza propagazione cross-store con sostituzione slot morti (`no_price >= 2`), pulizia chiavi orfane in `_gc_state()`, prevenzione falsi picchi netto→ivato nello storico e integrità del wrapper `amazon.py`.
+- **Compatibilità Excel su export CSV (`docs/index.html`):** aggiunta BOM UTF-8 (`\uFEFF`) al file CSV esportato per preservare correttamente simbolo `€` e caratteri accentati su Windows.
+
+### Changed
+- **Contrasto soglie in dark mode (`docs/index.html`):** migliorata la leggibilità dei valori `.threshold-pill strong` nella barra delle soglie attive con tema scuro.
+
+### Fixed
+- **Isolamento ASIN per store e pulizia stato (`src/monitor.py`, `src/amazon.py`):** bloccata la propagazione cross-store degli ASIN scoperti e dei `pinned_asins` già assegnati, abilitata la sostituzione degli slot occupati da ASIN senza buybox (`no_price >= 2`) a store pieno, completata la rimozione delle chiavi orfane in `_gc_state()`, evitati falsi rincari nello storico nella transizione prezzo netto → prezzo ivato e preservati `proxy_calls` ed `ESITO_NET_ERROR` sincronizzando gli hook in `amazon.py`.
+
 ## [2.6.0] - 2026-12-27
 
 ### Added

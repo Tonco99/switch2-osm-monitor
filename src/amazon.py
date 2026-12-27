@@ -48,15 +48,6 @@ def _new_http_session():
     return _ORIG_NEW_SESSION()
 
 
-def _sync_hooks():
-    r._new_http_session = (
-        _new_http_session if _new_http_session is not _ORIG_NEW_SESSION else _ORIG_NEW_SESSION
-    )
-    r.fetch_html_with_retry = (
-        fetch_html_with_retry if fetch_html_with_retry is not _ORIG_FETCH_HTML else _ORIG_FETCH_HTML
-    )
-
-
 def fetch_page(
     sess,
     url: str,
@@ -77,6 +68,19 @@ def fetch_html_with_retry(
 ) -> str | None:
     _sync_hooks()
     return _ORIG_FETCH_HTML(sess, url, referer=referer, retries=retries, use_proxy=use_proxy)
+
+
+_ORIG_AMZ_FETCH_HTML = fetch_html_with_retry
+
+
+def _sync_hooks():
+    r._new_http_session = (
+        _new_http_session if _new_http_session is not _ORIG_NEW_SESSION else _ORIG_NEW_SESSION
+    )
+    # Propaga l'hook a raccolta.py solo se fetch_html_with_retry è stato monkeypatchato nei test
+    r.fetch_html_with_retry = (
+        fetch_html_with_retry if fetch_html_with_retry is not _ORIG_AMZ_FETCH_HTML else _ORIG_FETCH_HTML
+    )
 
 
 def create_italian_shipping_session(
@@ -186,19 +190,31 @@ def fetch_keepa_chart_ocr(
         f"https://graph.keepa.com/pricehistory.png"
         f"?asin={asin.upper()}&domain={dom}&amazon=1&new=1&used=0&salesrank=0&range=30"
     )
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        ),
+        "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+    }
     try:
-        resp = requests.get(url, timeout=15)
-        if resp.status_code in (403, 429):
+        resp = requests.get(url, headers=headers, timeout=15)
+        if resp.status_code in (403, 429, 503):
             _keepa_ocr_blocked = True
         if resp.status_code != 200 or not resp.content:
             logger.warning(
                 "Keepa OCR HTTP %s per %s (%s)", resp.status_code, asin.upper(), store.upper()
             )
             return None
-        img = Image.open(io.BytesIO(resp.content))
+
+        img = preprocess_keepa_image(resp.content)
+        if img is None:
+            with Image.open(io.BytesIO(resp.content)) as raw_img:
+                img = raw_img.convert("L")
+
         w, h = img.size
         crops = [
-            img.crop((int(w * 0.76), 0, w, int(h * 0.85))),
+            img.crop((int(w * 0.72), 0, w, int(h * 0.85))),
             img.crop((int(w * 0.55), int(h * 0.72), w, h)),
         ]
         candidates = []

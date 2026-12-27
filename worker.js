@@ -41,7 +41,7 @@ const BOT_COMMANDS_MENU = [
   { command: "proxy", description: "Attiva o spegne il proxy IT (on/off)" },
   { command: "aggiungi", description: "Aggiungi prodotto (Nome | soglia | bundle)" },
   { command: "soglia", description: "Imposta soglie (ID [var] solo [bundle])" },
-  { command: "segui", description: "Fissa e segui ASIN (ID ASIN)" },
+  { command: "segui", description: "Fissa e segui ASIN (ID ASIN [STORE])" },
   { command: "sfissa", description: "Rimuovi blocco fisso ASIN (ID ASIN)" },
   { command: "ignora", description: "Ignora ASIN (ID ASIN)" },
   { command: "rimuovi", description: "Rimuovi prodotto (ID)" },
@@ -87,6 +87,34 @@ function getStoreAsins(p, store) {
   ];
 }
 
+function storePinnedAsins(p, store, pStores) {
+  const st = String(store || "").toUpperCase();
+  const ignored = new Set(
+    (p.ignored_asins || []).map((a) => String(a).toUpperCase()).filter(Boolean)
+  );
+  const pinned = [
+    ...new Set(
+      (p.pinned_asins || [])
+        .map((a) => String(a).toUpperCase())
+        .filter((a) => a && !ignored.has(a))
+    ),
+  ];
+  const byStore = p.asins_by_store;
+  if (!byStore || typeof byStore !== "object") {
+    return pinned;
+  }
+  const allAssigned = new Set();
+  for (const s of pStores) {
+    for (const a of byStore[s] || []) {
+      if (a) allAssigned.add(String(a).toUpperCase());
+    }
+  }
+  const stAssigned = new Set(
+    (byStore[st] || []).map((a) => String(a).toUpperCase()).filter(Boolean)
+  );
+  return pinned.filter((a) => stAssigned.has(a) || !allAssigned.has(a));
+}
+
 function enforceAsinCap(p, settings = {}, storesMap = { IT: {}, FR: {}, DE: {}, ES: {} }) {
   const ignored = new Set(
     (p.ignored_asins || []).map((a) => String(a).toUpperCase()).filter(Boolean)
@@ -117,7 +145,7 @@ function enforceAsinCap(p, settings = {}, storesMap = { IT: {}, FR: {}, DE: {}, 
 
   for (const st of pStores) {
     const cap = storeCap(st, settings);
-    const stPinned = pinned.slice(0, cap);
+    const stPinned = storePinnedAsins(p, st, pStores).slice(0, cap);
     const stPinnedSet = new Set(stPinned);
     const sourceList = hasByStore ? p.asins_by_store[st] || [] : legacyAsins;
     const others = [
@@ -460,7 +488,7 @@ function formatHelpHtml() {
     "• /proxy <code>on|off</code> — Attiva o spegne il proxy IT\n" +
     "• /aggiungi <code>Nome | soglia | bundle</code>\n" +
     "• /soglia <code>ID [var] solo [bundle]</code>\n" +
-    "• /segui <code>ID ASIN</code> · /sfissa <code>ID ASIN</code> · /ignora <code>ID ASIN</code>\n" +
+    "• /segui <code>ID ASIN [STORE]</code> · /sfissa <code>ID ASIN</code> · /ignora <code>ID ASIN</code>\n" +
     "• /rimuovi <code>ID</code> — Elimina prodotto\n\n" +
     "<blockquote expandable><b>Comandi avanzati ed esempi</b>\n" +
     "• <code>/filtro ID condizione nuovo|usato|tutti</code>\n" +
@@ -847,10 +875,15 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     return { ok: true, reply: `✅ Store <b>${escHtml(p.id)}</b>: <code>${chosen.join(",")}</code>` };
   }
   if (cmd === "/segui") {
-    if (args.length < 2 || !/^[A-Z0-9]{10}$/.test(args[1].toUpperCase())) {
-      return { ok: false, reply: "Uso: <code>/segui ID ASIN</code> (codice di 10 caratteri)" };
+    if (args.length < 2 || args.length > 3 || !/^[A-Z0-9]{10}$/.test(args[1].toUpperCase())) {
+      return { ok: false, reply: "Uso: <code>/segui ID ASIN [STORE]</code> (es. <code>/segui ps5 B0CLTBHXWQ IT</code>)" };
     }
     const asin = args[1].toUpperCase();
+    const pStores = (p.stores || Object.keys(storesMap)).map((s) => String(s).toUpperCase());
+    const targetStore = args[2] ? args[2].toUpperCase() : null;
+    if (targetStore && !pStores.includes(targetStore)) {
+      return { ok: false, reply: `Store non attivo per <b>${escHtml(p.id)}</b>. Validi: <code>${pStores.join(",")}</code>` };
+    }
     const pinnedCur = (p.pinned_asins || []).map((a) => String(a).toUpperCase());
     if (!pinnedCur.includes(asin) && pinnedCur.length >= MAX_ASINS_OTHER) {
       return { ok: false, reply: `Limite di ${MAX_ASINS_OTHER} ASIN fissati raggiunto: usa prima /sfissa` };
@@ -859,14 +892,16 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     p.pinned_asins = [...new Set([...pinnedCur, asin])];
     enforceAsinCap(p, cfg.settings, storesMap);
     const byStore = p.asins_by_store || {};
-    for (const st of Object.keys(byStore)) {
-      if (!byStore[st].includes(asin)) {
+    const targetStores = targetStore ? [targetStore] : Object.keys(byStore);
+    for (const st of targetStores) {
+      if (Object.hasOwn(byStore, st) && !byStore[st].includes(asin)) {
         byStore[st] = [...byStore[st], asin];
       }
     }
     p.asins_by_store = byStore;
     enforceAsinCap(p, cfg.settings, storesMap);
-    return { ok: true, reply: `📌 ASIN <code>${asin}</code> fissato e seguito su <b>${escHtml(p.id)}</b>` };
+    const scopeTxt = targetStore ? ` su <b>${targetStore}</b>` : "";
+    return { ok: true, reply: `📌 ASIN <code>${asin}</code> fissato e seguito${scopeTxt} per <b>${escHtml(p.id)}</b>` };
   }
   if (cmd === "/sfissa") {
     if (args.length < 2 || !/^[A-Z0-9]{10}$/.test(args[1].toUpperCase())) {

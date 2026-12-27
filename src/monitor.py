@@ -101,6 +101,28 @@ def _sync_proxy_switch(enabled: bool) -> None:
         fn(enabled)
 
 
+def _store_pinned_asins(p: dict, store: str, p_stores: list[str]) -> list[str]:
+    """Restituisce i pinned_asins pertinenti allo store (o globali se non ancora assegnati a nessuno store)."""
+    st = store.upper()
+    ignored = {a.upper() for a in (p.get("ignored_asins") or []) if a}
+    pinned = [
+        a.upper()
+        for a in dict.fromkeys(p.get("pinned_asins") or [])
+        if a and a.upper() not in ignored
+    ]
+    by_store = p.get("asins_by_store")
+    if not isinstance(by_store, dict):
+        return pinned
+    all_assigned = {
+        a.upper()
+        for s in p_stores
+        for a in (by_store.get(s) or [])
+        if a
+    }
+    st_assigned = {a.upper() for a in (by_store.get(st) or []) if a}
+    return [a for a in pinned if a in st_assigned or a not in all_assigned]
+
+
 def _ensure_product_store_asins(p: dict, stores_map: dict, settings: dict) -> dict[str, list[str]]:
     """Normalizza le liste ASIN isolate per store (8 su IT, 4 sugli altri) preservando i pinned_asins."""
     ignored = {a.upper() for a in (p.get("ignored_asins") or []) if a}
@@ -111,7 +133,6 @@ def _ensure_product_store_asins(p: dict, stores_map: dict, settings: dict) -> di
         if a and a.upper() not in ignored
     ]
     p["pinned_asins"] = pinned
-    pinned_set = set(pinned)
 
     p_stores = [s.upper() for s in (p.get("stores") or list(stores_map.keys())) if s.upper() in stores_map]
     legacy_asins = [
@@ -124,7 +145,7 @@ def _ensure_product_store_asins(p: dict, stores_map: dict, settings: dict) -> di
     normalized: dict[str, list[str]] = {}
     for st in p_stores:
         cap = plan.store_cap(st, settings)
-        st_pinned = pinned[:cap]
+        st_pinned = _store_pinned_asins(p, st, p_stores)[:cap]
         st_pinned_set = set(st_pinned)
         if isinstance(p.get("asins_by_store"), dict):
             source_list = raw_by_store.get(st) or []
@@ -158,6 +179,28 @@ def _all_product_asins(p: dict) -> set[str]:
     else:
         out.update(a.upper() for a in (p.get("asins") or []) if a)
     return out
+
+
+def _healthy_store_asins(
+    saved_asins: list[str],
+    pinned_set: set[str],
+    asin_stats: dict,
+    pid: str,
+    store: str,
+) -> list[str]:
+    """Restituisce gli ASIN attivi dello store che non sono bloccati in no-offer (no_price < 2 o pinned)."""
+    st = store.upper()
+    healthy: list[str] = []
+    for asin in saved_asins:
+        code = asin.upper()
+        if code in pinned_set:
+            healthy.append(code)
+            continue
+        entry = asin_stats.get(plan.stat_key(pid, st, code))
+        no_price = int(entry.get("no_price") or 0) if isinstance(entry, dict) else 0
+        if no_price < 2:
+            healthy.append(code)
+    return healthy
 
 
 def _authorized_chats() -> set[str]:
@@ -573,7 +616,17 @@ def _placeholder_ocr_item(
 def _update_item_history(item: dict, prev_item: dict | None) -> None:
     hist = list((prev_item or {}).get("history") or []) if (prev_item or {}).get("price_status") else []
     price = item.get("price")
+    net_price = item.get("net_price")
     if isinstance(price, (int, float)) and item.get("price_status") == "confirmed":
+        # Evita falsi rincari se il punto precedente in history era stato salvato al netto dell'IVA
+        if (
+            hist
+            and item.get("vat_excluded")
+            and isinstance(net_price, (int, float))
+            and not (prev_item or {}).get("vat_excluded")
+            and abs(float(hist[-1].get("p") or 0) - float(net_price)) <= 0.02
+        ):
+            hist.pop()
         if not hist or hist[-1].get("p") != price:
             hist.append({"t": item["checked_at"], "p": price})
     item["history"] = hist[-MAX_HISTORY_POINTS:]
@@ -604,10 +657,11 @@ def _sync_products_on_disk(
     expelled_by_pid_store: dict[tuple[str, str], set[str]],
     stores_map: dict,
     settings: dict,
+    asin_stats: dict | None = None,
     clear_pending_scan: bool = True,
     clear_pending_discover: str | None = None,
 ) -> dict[tuple[str, str], set[str]]:
-    """Aggiorna data/products.json per singolo store (8 IT / 4 estero), espellendo i 404 e pulendo i flag."""
+    """Aggiorna data/products.json per singolo store (8 IT / 4 estero), espellendo i 404 e sostituendo i no-offer."""
     added_by_pid_store: dict[tuple[str, str], set[str]] = {}
     latest_cfg = load(PRODUCTS, None)
     if not latest_cfg or "products" not in latest_cfg:
@@ -621,6 +675,7 @@ def _sync_products_on_disk(
             if clear_pending_discover is None or latest_settings.get("pending_discover") == clear_pending_discover:
                 latest_settings.pop("pending_discover", None)
 
+    stats = asin_stats or {}
     for p in latest_cfg["products"]:
         pid = p.get("id")
         ignored = {a.upper() for a in (p.get("ignored_asins") or []) if a}
@@ -633,14 +688,27 @@ def _sync_products_on_disk(
             updated = [a for a in cur_list if a not in expelled and a not in ignored]
             for raw_asin in discovered_by_pid_store.get((pid, st), []):
                 asin = raw_asin.upper()
-                if (
-                    asin not in ignored
-                    and asin not in expelled
-                    and asin not in updated
-                    and len(updated) < cap
-                ):
-                    updated.append(asin)
-                    added_by_pid_store.setdefault((pid, st), set()).add(asin)
+                if asin in ignored or asin in expelled or asin in updated:
+                    continue
+                if len(updated) >= cap:
+                    # Libera uno slot occupato da ASIN non fissato senza buybox (no_price >= 2)
+                    dead_candidates = [
+                        a for a in updated
+                        if a not in pinned_set
+                        and int((stats.get(plan.stat_key(pid, st, a)) or {}).get("no_price") or 0) >= 2
+                    ]
+                    if not dead_candidates:
+                        break
+                    victim = max(
+                        dead_candidates,
+                        key=lambda a: (
+                            int((stats.get(plan.stat_key(pid, st, a)) or {}).get("no_price") or 0),
+                            -float((stats.get(plan.stat_key(pid, st, a)) or {}).get("last_attempt") or 0.0),
+                        ),
+                    )
+                    updated.remove(victim)
+                updated.append(asin)
+                added_by_pid_store.setdefault((pid, st), set()).add(asin)
             by_store[st] = updated
 
         p["asins_by_store"] = by_store
@@ -690,14 +758,20 @@ def _gc_state(state: dict, products: list[dict], items: list[dict]) -> None:
     asins_by_pid_store: dict[tuple[str, str], set[str]] = {}
     for p in products:
         pid = p["id"]
-        pinned = {a.upper() for a in (p.get("pinned_asins") or []) if a}
-        for st in stores_by_pid[pid]:
-            asins_by_pid_store[(pid, st)] = set(plan.get_store_asins(p, st)) | pinned
+        p_stores = list(stores_by_pid[pid])
+        for st in p_stores:
+            st_pinned = set(_store_pinned_asins(p, st, p_stores))
+            asins_by_pid_store[(pid, st)] = set(plan.get_store_asins(p, st)) | st_pinned
 
     ignored_by_pid = {
         p["id"]: {a.upper() for a in (p.get("ignored_asins") or []) if a} for p in products
     }
-    live = {(x.get("product"), str(x.get("store", "")).upper(), str(x.get("asin", "")).upper()) for x in items}
+    live = {
+        (x.get("product"), str(x.get("store", "")).upper(), str(x.get("asin", "")).upper())
+        for x in items
+        if str(x.get("asin", "")).upper()
+        in asins_by_pid_store.get((x.get("product"), str(x.get("store", "")).upper()), set())
+    }
 
     def keep_asin_key(key: str) -> bool:
         parts = key.rsplit("_", 2)
@@ -868,10 +942,11 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             return False
         cap = plan.store_cap(st, settings)
         cur_saved = plan.get_store_asins(p_obj, st)
-        queued_for_st = discovered_by_pid_store.get((pid, st), [])
-        if code not in cur_saved and len(cur_saved) + len(queued_for_st) >= cap:
-            return False
         pinned_set = {a.upper() for a in (p_obj.get("pinned_asins") or []) if a}
+        healthy_saved = _healthy_store_asins(cur_saved, pinned_set, asin_stats, pid, st)
+        queued_for_st = discovered_by_pid_store.get((pid, st), [])
+        if code not in cur_saved and len(healthy_saved) + len(queued_for_st) >= cap:
+            return False
         if plan.is_in_cooldown(
             asin_stats.get(plan.stat_key(pid, st, code)),
             started_ts,
@@ -1010,7 +1085,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
 
         if esito.kind == r.ESITO_BLOCKED:
             _register_block(store)
-            if prev_item:
+            if prev_item and asin in saved_asins:
                 rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes, bundle_keywords)
                 if rec:
                     items.append(rec)
@@ -1020,7 +1095,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
 
         if esito.kind == r.ESITO_NET_ERROR:
             time.sleep(random.uniform(1.5, 3.0))
-            if prev_item:
+            if prev_item and asin in saved_asins:
                 rec = _normalize_stale_item(prev_item, stores_map, p, default_excludes, bundle_keywords)
                 if rec:
                     items.append(rec)
@@ -1074,20 +1149,16 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         _update_item_history(res, prev_item)
         items.append(res)
         queued_for_store = discovered_by_pid_store.get((pid, store), [])
+        healthy_saved = _healthy_store_asins(saved_asins, pinned_set, asin_stats, pid, store)
         if (
             asin not in saved_asins
             and asin not in queued_for_store
-            and len(saved_asins) + len(queued_for_store) < cap
+            and len(healthy_saved) + len(queued_for_store) < cap
             and _is_valid_asin_item(res, p, default_excludes)
         ):
             discovered_by_pid_store.setdefault((pid, store), []).append(asin)
             discovered_items.append(res)
             discovered_notes.append(f"{pid}[{store}]: +{asin} ({res['title'][:40]})")
-            # Condivisione cross-store controllata: propone l'ASIN agli altri store (testati con IP gratuito)
-            for other_st in p.get("stores") or []:
-                ost = other_st.upper()
-                if ost != store:
-                    _enqueue_dynamic_check(pid, ost, asin)
         time.sleep(random.uniform(4, 7))
 
     for job in plan_res.jobs:
@@ -1098,22 +1169,21 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         execute_job(dynamic_jobs[idx_dyn])
         idx_dyn += 1
 
-    # Conserva schede entro 12h o placeholder per ASIN non tentati (store bloccato o budget esaurito; esclude ASIN in cooldown)
+    # Conserva schede entro 12h o placeholder esclusivamente per gli ASIN attivi dello store non tentati
     for p in active:
         pid = p["id"]
         ign = ignored_by_pid.get(pid, set())
-        pinned_set = {a.upper() for a in (p.get("pinned_asins") or []) if a}
-        for store in p.get("stores") or []:
-            st = store.upper()
-            if st not in stores_map:
-                continue
+        p_stores = [s.upper() for s in (p.get("stores") or []) if s.upper() in stores_map]
+        for st in p_stores:
             expelled = expelled_by_pid_store.get((pid, st), set())
-            saved_set = {a for a in plan.get_store_asins(p, st) if a not in ign and a not in expelled}
-            known_asins = list(saved_set)
-            for k in old:
-                if k[:2] == (pid, st) and k[2] not in ign and k[2] not in expelled and k[2] not in saved_set:
-                    known_asins.append(k[2])
-            for asin in known_asins:
+            st_pinned = _store_pinned_asins(p, st, p_stores)
+            pinned_set = set(st_pinned)
+            saved_list = [
+                a for a in dict.fromkeys(st_pinned + plan.get_store_asins(p, st))
+                if a not in ign and a not in expelled
+            ]
+            saved_set = set(saved_list)
+            for asin in saved_list:
                 ckey = (pid, st, asin)
                 if ckey in attempted_checks:
                     continue
@@ -1225,6 +1295,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         expelled_by_pid_store,
         stores_map,
         settings,
+        asin_stats=asin_stats,
         clear_pending_scan=pending_scan,
         clear_pending_discover=pending_discover,
     )
@@ -1239,17 +1310,19 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
     if pages > 0 and read == 0 and not items and old:
         for x in old.values():
             p_old = prod_by_id.get(x.get("product"))
-            pinned_old = {a.upper() for a in ((p_old or {}).get("pinned_asins") or []) if a}
+            if not p_old:
+                continue
+            st_old = str(x.get("store", "")).upper()
+            asin_old = str(x.get("asin", "")).upper()
+            p_stores_old = [s.upper() for s in (p_old.get("stores") or []) if s.upper() in stores_map]
+            st_pinned_old = set(_store_pinned_asins(p_old, st_old, p_stores_old))
+            allowed_old = set(plan.get_store_asins(p_old, st_old)) | st_pinned_old
+            if asin_old not in allowed_old:
+                continue
             if plan.is_in_cooldown(
-                asin_stats.get(
-                    plan.stat_key(
-                        x.get("product", ""),
-                        str(x.get("store", "")).upper(),
-                        str(x.get("asin", "")).upper(),
-                    )
-                ),
+                asin_stats.get(plan.stat_key(x.get("product", ""), st_old, asin_old)),
                 started_ts,
-                is_pinned=(str(x.get("asin", "")).upper() in pinned_old),
+                is_pinned=(asin_old in st_pinned_old),
             ):
                 continue
             rec = _normalize_stale_item(

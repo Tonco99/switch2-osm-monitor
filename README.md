@@ -24,9 +24,10 @@ Monitoraggio automatico dei prezzi su **Amazon Italia, Francia, Germania e Spagn
 * **`/lista`** — Catalogo prodotti con soglie, store, ASIN seguiti, filtri e pulsanti rapidi (`Info`, `Offerte`, `Scansiona`, `Pausa`/`Riprendi`).
 * **`/info ID`** — Scheda dettagliata di un prodotto (ASIN seguiti per store, ASIN ignorati, keyword incluse/escluse e regole).
 * **`/offerte`** — Elenca le offerte confermate attualmente sotto soglia con link diretto e pulsante `🚫 Ignora ASIN`.
-* **`/stato`** — Mostra ultima scansione, stato runner, pagine lette e salute dei singoli store (`IT`, `FR`, `DE`, `ES`).
+* **`/stato`** — Mostra ultima scansione, stato runner, utilizzo proxy IT, pagine lette e salute dei singoli store (`IT`, `FR`, `DE`, `ES`).
 * **`/scansiona`** — Forza subito una scansione completa senza attendere il giro programmato.
 * **`/scopri ID`** — Avvia una ricerca mirata di nuovi codici ASIN su Amazon per il prodotto indicato.
+* **`/proxy on|off`** — Attiva o disattiva il proxy italiano per le richieste su `amazon.it`.
 * **`/aiuto`** (o `/help`, `/start`) — Mostra la guida in chat con tutti i comandi cliccabili.
 * **`/syncmenu`** — Aggiorna il menu nativo `/` nella barra dei messaggi di Telegram.
 
@@ -54,7 +55,7 @@ Sintassi: `/soglia ID [variante] solo [bundle]`
   * `/escludi ps5 disc drive,ricondizionato` — Aggiunge parole da scartare nel titolo.
   * `/negozi switch IT,FR,DE,ES` — Seleziona gli store Amazon da monitorare.
 * **Gestione manuale degli ASIN:**
-  * `/segui ps5 B0CLTBHXWQ` — Fissa manualmente un ASIN (protetto dalla rotazione automatica).
+  * `/segui ps5 B0CLTBHXWQ [IT]` — Fissa manualmente un ASIN (su tutti gli store o sullo store indicato, protetto dalla rotazione automatica).
   * `/sfissa ps5 B0CLTBHXWQ` — Rimuove il blocco fisso mantenendo l'ASIN nel catalogo seguito.
   * `/ignora ps5 B0BSLTXBPP` — Rimuove un ASIN e lo inserisce in blacklist.
 
@@ -62,7 +63,7 @@ Sintassi: `/soglia ID [variante] solo [bundle]`
 
 * **Condizione articolo (predefinito: `nuovo`):**
   * `/filtro switch condizione nuovo|usato|tutti`
-* **Tipo di venditore (predefinito: `amazon`):**
+* **Tipo di venditore (predefinito: `tutti`):**
   * `/filtro ps5 venditore amazon|fba|tutti`
 * **Formato (predefinito: `tutti`):**
   * `/filtro switch formato console|bundle|tutti`

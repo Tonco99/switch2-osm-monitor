@@ -209,6 +209,179 @@ class MonitorTest(unittest.TestCase):
         for st in ("IT", "FR", "DE", "ES"):
             self.assertIn("B0PINNED01", norm[st])
 
+    def test_store_specific_pinned_asin_does_not_leak_to_other_stores(self):
+        p = copy.deepcopy(PS5_PRODUCT)
+        p["stores"] = ["IT", "FR", "DE", "ES"]
+        p["pinned_asins"] = ["B0ONLYIT01"]
+        p["asins_by_store"] = {
+            "IT": ["B0ONLYIT01", "B0IT000002"],
+            "FR": ["B0FR000001"],
+            "DE": ["B0DE000001"],
+            "ES": ["B0ES000001"],
+        }
+        norm = m._ensure_product_store_asins(p, m.DEFAULT_STORES, m.DEFAULT_SETTINGS)
+        self.assertIn("B0ONLYIT01", norm["IT"])
+        self.assertNotIn("B0ONLYIT01", norm["FR"])
+        self.assertNotIn("B0ONLYIT01", norm["DE"])
+        self.assertNotIn("B0ONLYIT01", norm["ES"])
+
+    def test_discovery_store_isolation_and_dead_slot_replacement(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            prod_path = os.path.join(tmpdir, "products.json")
+            m.PRODUCTS = prod_path
+            p = copy.deepcopy(PS5_PRODUCT)
+            p["stores"] = ["IT", "FR"]
+            p["asins_by_store"] = {
+                "IT": [f"B0ITDEAD0{i}" for i in range(8)],
+                "FR": [],
+            }
+            cfg = {"settings": {"proxy_enabled": False, "summary": False}, "products": [p]}
+            m.save(prod_path, cfg)
+
+            now_ts = time.time()
+            # Tutti gli 8 slot IT sono occupati da ASIN senza buybox (no_price=2)
+            state = {
+                "last_discovery": {"ps5_FR": 9999999999.0},
+                "asin_stats": {
+                    f"ps5_IT_B0ITDEAD0{i}": {"last_attempt": now_ts - 60, "no_price": 2}
+                    for i in range(8)
+                },
+            }
+            data = {}
+            checked_urls = []
+
+            search_html = """
+            <div data-component-type="s-search-result" data-asin="B0NEWVALID">
+                <h2>Sony PlayStation 5 Console</h2>
+                <span class="a-price"><span class="a-offscreen">499,00 €</span></span>
+            </div>
+            """
+
+            def fake_fetch(s, u, referer=None, use_proxy=False):
+                checked_urls.append(u)
+                if "/s?" in u:
+                    if "amazon.it" in u:
+                        return search_html
+                    return "<html><body>" + ("x" * 4500) + "</body></html>"
+                return PAGE.format(
+                    title="Sony PlayStation 5 Console",
+                    geo="<div id=glow-ingress-block>Italia</div>",
+                    price='<span class="a-price"><span class=a-offscreen>499,00 €</span></span>',
+                    details="",
+                    seller="<a id=sellerProfileTriggerId>Amazon</a>",
+                    buybox="<input id=add-to-cart-button>",
+                )
+
+            m.c.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
+            m.c.fetch_html_with_retry = fake_fetch
+            m.c.fetch_keepa_prices = lambda asins, kid: {}
+            m.c.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: None
+            m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: True
+            m.time.sleep = lambda sec: None
+
+            m.scan(cfg, state, data)
+            merged = m.load(prod_path, {})
+            by_store = merged["products"][0]["asins_by_store"]
+            # Il nuovo ASIN valido sostituisce uno slot morto su IT ma NON viene copiato su FR
+            self.assertIn("B0NEWVALID", by_store["IT"])
+            self.assertEqual(len(by_store["IT"]), 8)
+            self.assertEqual(by_store["FR"], [])
+            self.assertFalse(any("amazon.fr" in u and "B0NEWVALID" in u for u in checked_urls))
+
+    def test_gc_state_purges_evicted_asin_and_history_avoids_vat_spike(self):
+        # 1. Evita falso rincaro in history quando passa da prezzo netto a prezzo ivato
+        prev_item = {
+            "price": 368.84,
+            "price_status": "confirmed",
+            "vat_excluded": False,
+            "history": [{"t": "2026-12-26 10:00 UTC", "p": 368.84}],
+        }
+        cur_item = {
+            "price": 449.98,
+            "net_price": 368.84,
+            "price_status": "confirmed",
+            "vat_excluded": True,
+            "checked_at": "2026-12-27 10:00 UTC",
+        }
+        m._update_item_history(cur_item, prev_item)
+        self.assertEqual(cur_item["history"], [{"t": "2026-12-27 10:00 UTC", "p": 449.98}])
+
+        # 2. _gc_state elimina le chiavi orfane di ASIN rimossi da asins_by_store anche se erano in old items
+        p = copy.deepcopy(PRODUCT)
+        p["asins_by_store"] = {"IT": ["B0HCPTNRZJ"]}
+        state = {
+            "prev_prices": {"switch_IT_B0HCPTNRZJ": 449.99, "switch_IT_B0EVICTED1": 430.0},
+            "asin_stats": {
+                "switch_IT_B0HCPTNRZJ": {"last_attempt": 100.0, "no_price": 0},
+                "switch_IT_B0EVICTED1": {"last_attempt": 100.0, "no_price": 2},
+            },
+            "alerted": {"switch_IT_B0EVICTED1": 430.0},
+        }
+        stale_items = [
+            {"product": "switch", "store": "IT", "asin": "B0HCPTNRZJ"},
+            {"product": "switch", "store": "IT", "asin": "B0EVICTED1"},
+        ]
+        m._gc_state(state, [p], stale_items)
+        self.assertIn("switch_IT_B0HCPTNRZJ", state["prev_prices"])
+        self.assertNotIn("switch_IT_B0EVICTED1", state["prev_prices"])
+        self.assertNotIn("switch_IT_B0EVICTED1", state["asin_stats"])
+        self.assertNotIn("switch_IT_B0EVICTED1", state["alerted"])
+
+    def test_amazon_wrapper_preserves_proxy_calls_and_net_error_classification(self):
+        os.environ["AMAZON_PROXY_URL"] = "https://proxy.example.invalid/?url="
+
+        class DummyResp:
+            status_code = 200
+            text = (
+                PAGE.format(
+                    title="Nintendo Switch 2",
+                    geo="<div id=glow-ingress-block>Milano 20100</div>",
+                    price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>',
+                    details="",
+                    seller="<a id=sellerProfileTriggerId>Amazon</a>",
+                    buybox="<input id=add-to-cart-button>",
+                )
+                + (" " * 4500)
+            )
+
+        class DummySess:
+            def __init__(self):
+                self.telemetry = r.new_telemetry()
+
+            def get(self, url, headers=None, timeout=None):
+                return DummyResp()
+
+        esito = amz.check_esito(
+            DummySess(),
+            "IT",
+            copy.deepcopy(PRODUCT),
+            "B0HCPTNRZJ",
+            m.DEFAULT_STORES,
+            {},
+            use_proxy=True,
+        )
+        self.assertEqual(esito.kind, r.ESITO_PRICED)
+        self.assertEqual(esito.proxy_calls, 1)
+
+        class BrokenSess:
+            def __init__(self):
+                self.telemetry = r.new_telemetry()
+
+            def get(self, url, headers=None, timeout=None):
+                raise r.requests.Timeout("timeout simulato")
+
+        with patch.object(r.time, "sleep", lambda sec: None):
+            esito_err = amz.check_esito(
+                BrokenSess(),
+                "DE",
+                copy.deepcopy(PRODUCT),
+                "B0HCPTNRZJ",
+                m.DEFAULT_STORES,
+                {},
+                use_proxy=False,
+            )
+        self.assertEqual(esito_err.kind, r.ESITO_NET_ERROR)
+
     def test_fair_round_robin_and_store_block_isolation(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             prod_path = os.path.join(tmpdir, "products.json")
@@ -760,6 +933,7 @@ class MonitorTest(unittest.TestCase):
                     self.assertIsNone(val)
                     self.assertTrue(any("503" in line for line in cm.output))
 
+            amz.reset_keepa_ocr_breaker()
             with patch.object(m.c.requests, "get", return_value=DummyGraphResp(403)) as mock_get:
                 self.assertIsNone(m.c.fetch_keepa_chart_ocr("B0HCPTNRZJ", "IT"))
                 self.assertIsNone(m.c.fetch_keepa_chart_ocr("B0HCPTNRZJ", "IT"))

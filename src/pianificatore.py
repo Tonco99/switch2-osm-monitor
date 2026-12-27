@@ -320,6 +320,9 @@ def build_plan(
             if a and a.upper() not in ignored
         ]
         pinned_set = set(pinned)
+        all_saved_across_stores = {
+            a for s in p_stores for a in get_store_asins(p, s)
+        }
         is_manual_disc = force_discover_pid == pid
 
         search_jobs: list[Job] = []
@@ -330,12 +333,22 @@ def build_plan(
             cap = store_cap(st, settings)
             store_saved = get_store_asins(p, st)
             store_saved_set = set(store_saved)
+            store_pinned = [
+                a for a in pinned
+                if a in store_saved_set or a not in all_saved_across_stores
+            ]
 
-            # 1. Discovery isolata per singolo store (USA/EU ogni 23h; proxy IT ogni 48h se IT < 8)
-            if len(store_saved) < cap or is_manual_disc:
+            healthy_saved = [
+                a for a in store_saved
+                if a in pinned_set
+                or int((asin_stats.get(stat_key(pid, st, a)) or {}).get("no_price") or 0) < 2
+            ]
+
+            # 1. Discovery isolata per singolo store (USA/EU ogni 23h; proxy IT ogni 48h se slot non pieni/sani)
+            if len(healthy_saved) < cap or is_manual_disc:
                 last_disc = _last_discovery_ts(last_disc_map, pid, st)
                 due_free_disc = (now_ts - last_disc) >= DISCOVERY_INTERVAL_SEC
-                needs_free_disc = is_manual_disc or len(store_saved) == 0 or due_free_disc
+                needs_free_disc = is_manual_disc or len(healthy_saved) == 0 or due_free_disc
 
                 use_proxy_disc = False
                 if st == "IT" and budget.allow_discovery and proxy_slots_left >= 2:
@@ -363,13 +376,8 @@ def build_plan(
                         )
                     )
 
-            # 2. Controllo prezzi /dp/ isolato per singolo store
-            previous = [
-                k[2].upper()
-                for k in old_items
-                if k[:2] == (pid, st) and k[2].upper() not in ignored
-            ]
-            pool = list(dict.fromkeys(pinned + store_saved + previous))
+            # 2. Controllo prezzi /dp/ basato esclusivamente sul catalogo attivo dello store
+            pool = list(dict.fromkeys(store_pinned + store_saved))
 
             eligible: list[str] = []
             for asin in pool:
@@ -379,12 +387,7 @@ def build_plan(
                 eligible.append(asin)
 
             def sort_key(asin: str, cur_st: str = st) -> tuple[int, float]:
-                if asin in pinned_set:
-                    tier = 0
-                elif asin in store_saved_set:
-                    tier = 1
-                else:
-                    tier = 2
+                tier = 0 if asin in pinned_set else 1
                 entry = asin_stats.get(stat_key(pid, cur_st, asin))
                 if isinstance(entry, dict) and entry.get("last_attempt") is not None:
                     last_ts = float(entry["last_attempt"])

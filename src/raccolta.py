@@ -186,6 +186,11 @@ FBA_MARKERS = (
     "enviado por amazon",
 )
 
+SOLD_BY_AMAZON_RE = re.compile(
+    r"(?:venduto e spedito da|venduto da|sold by|vendu par|verkauf durch|vendido por)\s*:?\s*amazon(?:\.[a-z]{2})?\b",
+    re.I,
+)
+
 SPONSORED_SELECTORS = (
     "#sp_detail",
     "#sp_detail2",
@@ -213,7 +218,7 @@ SELLERS = {
     "tutti": ("amazon", "fba", "third", "unknown"),
 }
 
-GENERIC_BUNDLE_RE = re.compile(r"\+|\bbundle\b|\bpack\b|\bset\b", re.I)
+GENERIC_BUNDLE_RE = re.compile(r"(?:^|\s)\+(?:\s|$)|\bbundle\b|\bpack\b|\bset\b", re.I)
 EDITION_WORD_RE = re.compile(r"\b(?:edizion[ei]|[eé]dition|edici[oó]n)\b", re.I)
 ASIN_RE = re.compile(r"^(?:B0[A-Z0-9]{8}|\d{9}[0-9X])$")
 
@@ -673,13 +678,15 @@ def price_of(soup: BeautifulSoup, html: str = "", asin: str | None = None) -> fl
     return extract_buying_choices_price(soup)
 
 
-def is_foreign_delivery(soup: BeautifulSoup) -> bool:
+def is_foreign_delivery(soup: BeautifulSoup, html: str = "") -> bool:
     blocks = soup.select(
         "#glow-ingress-block, #contextualIngressPtLabel_deliveryShortLine, "
         "#deliveryBlockMessage, #mir-layout-DELIVERY_BLOCK"
     )
     txt = " ".join(b.get_text(" ", strip=True).lower() for b in blocks)
-    return any(m in txt for m in NON_ITALY_MARKERS)
+    if any(m in txt for m in NON_ITALY_MARKERS):
+        return True
+    return bool(html and is_us_vat_excluded(html))
 
 
 def price_with_status(
@@ -696,7 +703,8 @@ def price_with_status(
     """
     if price is None:
         return None, "unavailable", None
-    italy = is_italian_delivery(soup) or (domestic and not is_foreign_delivery(soup))
+    foreign = is_foreign_delivery(soup, html)
+    italy = (is_italian_delivery(soup) or domestic) and not foreign
     explicit_net = has_explicit_vat_excluded(soup)
     if explicit_net or not italy:
         return round(price * store_vat, 2), "confirmed", price
@@ -818,16 +826,13 @@ def detect_amazon_seller(soup: BeautifulSoup, html: str = "") -> tuple[bool, str
         fulfiller_name = f_el.get_text(" ", strip=True)
 
     combined = f"{tab_text} {m_text} {seller_name}".lower()
-    if not seller_name and "amazon" in combined and "warehouse" not in combined:
+    if not seller_name and SOLD_BY_AMAZON_RE.search(combined) and "warehouse" not in combined:
         seller_name = "Amazon"
 
     is_amazon = False
     if seller_name.lower().startswith("amazon") and "warehouse" not in seller_name.lower():
         is_amazon = True
-    elif re.search(
-        r"(?:venduto e spedito da|sold by|vendu par|verkauf durch|vendido por)\s*:?\s*amazon(?:\.[a-z]{2})?\b",
-        combined,
-    ):
+    elif SOLD_BY_AMAZON_RE.search(combined) and "warehouse" not in combined:
         is_amazon = True
 
     return is_amazon, seller_name, fulfiller_name
@@ -887,13 +892,16 @@ def title_ok(title: str, p: dict, default_excludes: list[str] | None = None) -> 
 
 def evaluate_rules(p: dict, details: str, asin: str) -> tuple[dict[str, str], bool]:
     low = details.lower()
+    asin_up = asin.upper()
     tags = {}
     rules_ok = True
-    tracked_asins = set(p.get("asins") or []) | set(p.get("pinned_asins") or [])
+    tracked_asins = {a.upper() for a in (p.get("asins") or []) if a} | {
+        a.upper() for a in (p.get("pinned_asins") or []) if a
+    }
     by_store = p.get("asins_by_store")
     if isinstance(by_store, dict):
         for st_list in by_store.values():
-            tracked_asins.update(st_list or [])
+            tracked_asins.update(a.upper() for a in (st_list or []) if a)
     for rname, rule in p.get("regole", {}).items():
         mode = rule.get("mode", "on")
         if mode == "off":
@@ -904,7 +912,7 @@ def evaluate_rules(p: dict, details: str, asin: str) -> tuple[dict[str, str], bo
             status = "no"
         elif any(_kw_in_text(k, low) for k in match_kws):
             status = "ok"
-        elif rule.get("trust_saved") and asin in tracked_asins:
+        elif rule.get("trust_saved") and asin_up in tracked_asins:
             status = "probabile"
         else:
             status = "n.d."
@@ -1078,9 +1086,6 @@ def check_esito(
 
     variant_asins = extract_twister_asins(html, current_asin=asin, soup=soup)
     details = extract_product_details(soup)
-    condition = detect_condition(soup, title)
-    amazon, seller, _ = detect_amazon_seller(soup, html)
-    seller_type = classify_seller(soup, amazon, seller)
     raw_price = price_of(soup, html, asin=asin)
     domestic = store.upper() == "IT" and _apply_proxy_url(url, use_proxy=use_proxy) != url
     price, price_status, net_price = price_with_status(soup, html, raw_price, vat_mult, domestic)
@@ -1096,6 +1101,17 @@ def check_esito(
             )
         price = None
         price_status = "unavailable"
+        net_price = None
+        vat_excluded = False
+
+    if price is None:
+        condition = "unknown"
+        seller_type = "unknown"
+        amazon = False
+    else:
+        condition = detect_condition(soup, title)
+        amazon, seller, _ = detect_amazon_seller(soup, html)
+        seller_type = classify_seller(soup, amazon, seller)
 
     tags, rules_ok = evaluate_rules(p, details, asin)
     variant, bundle, target = match_variant_and_bundle(p, title, bundle_keywords)
@@ -1166,13 +1182,24 @@ def preprocess_keepa_image(image_bytes: bytes):
     """Pre-processa il grafico PNG Keepa (grayscale, autocontrast, upscale 3x, binarizzazione) per OCR."""
     if Image is None or ImageOps is None:
         return None
-    img = Image.open(BytesIO(image_bytes)).convert("L")
+    with Image.open(BytesIO(image_bytes)) as raw_img:
+        img = raw_img.convert("L")
     img = ImageOps.autocontrast(img, cutoff=2)
     w, h = img.size
     resampling = getattr(getattr(Image, "Resampling", Image), "LANCZOS", 1)
     img = img.resize((max(1, w * 3), max(1, h * 3)), resampling)
     img = img.point(lambda px: 255 if px > 180 else 0)
     return img
+
+
+def _extract_ocr_prices(img) -> list[float]:
+    text = pytesseract.image_to_string(img, config="--psm 6")
+    prices: list[float] = []
+    for m in re.finditer(r"(?:€\s*)?(\d{1,3}(?:[.,]\d{3})*[.,]\d{2})(?:\s*€)?", text):
+        val = _parse_num(m.group(1))
+        if val is not None and 1.0 <= val <= 10000.0:
+            prices.append(val)
+    return prices
 
 
 def fetch_keepa_ocr_price(
@@ -1211,16 +1238,19 @@ def fetch_keepa_ocr_price(
         return None, "preprocess_failed"
 
     try:
-        text = pytesseract.image_to_string(processed, config="--psm 6")
+        w, h = processed.size
+        regions = []
+        if w >= 60 and h >= 60:
+            # Fascia destra (etichetta prezzo corrente) e riquadro inferiore (legenda), evitando l'asse Y a sinistra
+            regions.append(processed.crop((int(w * 0.72), 0, w, h)))
+            regions.append(processed.crop((int(w * 0.15), int(h * 0.75), w, h)))
+        regions.append(processed)
+
+        for region in regions:
+            prices = _extract_ocr_prices(region)
+            if prices:
+                return prices[-1], "ok"
     except Exception as exc:
         return None, f"ocr_error_{type(exc).__name__}"
 
-    prices: list[float] = []
-    for m in re.finditer(r"(?:€\s*)?(\d{1,3}(?:[.,]\d{3})*[.,]\d{2})(?:\s*€)?", text):
-        val = _parse_num(m.group(1))
-        if val is not None and 1.0 <= val <= 10000.0:
-            prices.append(val)
-
-    if not prices:
-        return None, "no_price_detected"
-    return prices[-1], "ok"
+    return None, "no_price_detected"
