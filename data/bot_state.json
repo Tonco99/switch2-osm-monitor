@@ -39,13 +39,7 @@
  },
  "alerted": {
   "ricevitore-tivusat-humax_IT_B09M76KMSH": 99.9,
-  "ricevitore-tivusat-humax_IT_B08HJ2HK8Y": 99.9,
-  "switch_FR_B0HCPTNRZJ": 360.0,
-  "switch_ES_B0HCPTNRZJ": 394.21,
-  "switch_IT_B0HCPTNRZJ": 392.62,
-  "switch_FR_B0HNPC5QQ3": 399.99,
-  "switch_ES_B0HNPC5QQ3": 428.93,
-  "switch_IT_B0HNPC5QQ3": 409.83
+  "ricevitore-tivusat-humax_IT_B08HJ2HK8Y": 99.9
  },
  "missing_counts": {},
  "force": false,

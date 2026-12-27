@@ -165,15 +165,19 @@ VAT_INCLUDED_MARKERS = (
     "includono l'iva",
     "includono l’iva",
     "iva inclusa",
+    "iva incl.",
     "comprensivi di iva",
     "include vat",
     "including vat",
     "vat included",
     "incluent la tva",
     "tva incluse",
+    "tva comprise",
     "prix ttc",
     "inkl. mwst",
     "inklusive mwst",
+    "inkl. ust",
+    "inklusive ust",
     "incluyen el iva",
     "iva incluido",
 )
@@ -572,9 +576,9 @@ def is_us_vat_excluded(html: str) -> bool:
     if not html:
         return False
     low = html.lower()
-    return (
-        '"countrycode":"us"' in low
-        or '"marketplaceid":"atvpdkikx0der"' in low
+    return bool(
+        re.search(r'"countrycode"\s*:\s*"us"', low)
+        or re.search(r'"marketplaceid"\s*:\s*"atvpdkikx0der"', low)
     )
 
 
@@ -713,19 +717,20 @@ def price_with_status(
     store_vat: float = 1.22,
     domestic: bool = False,
 ):
-    """Restituisce (prezzo lordo, stato, netto). Il netto è valorizzato solo se l'IVA è stata calcolata.
-
-    domestic: pagina amazon.it letta con IP italiano (proxy), dove il blocco
-    consegna può riportare solo città e CAP senza la parola "Italia".
-    """
+    """Restituisce (prezzo lordo, stato, netto). Il netto è valorizzato solo se l'IVA è stata calcolata."""
     if price is None:
         return None, "unavailable", None
+    if has_explicit_vat_excluded(soup):
+        return round(price * store_vat, 2), "confirmed", price
     if has_explicit_vat_included(soup):
         return price, "confirmed", None
-    foreign = is_foreign_delivery(soup, html)
-    italy = (is_italian_delivery(soup) or domestic) and not foreign
-    explicit_net = has_explicit_vat_excluded(soup)
-    if explicit_net or not italy:
+    if domestic:
+        return price, "confirmed", None
+    if (
+        is_foreign_delivery(soup, html)
+        or is_us_vat_excluded(html)
+        or not is_italian_delivery(soup)
+    ):
         return round(price * store_vat, 2), "confirmed", price
     return price, "confirmed", None
 
