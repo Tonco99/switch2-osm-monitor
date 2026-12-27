@@ -7,8 +7,7 @@
   "max_pages_per_run": 32,
   "dead_scan_limit": 15,
   "proxy_enabled": true,
-  "summary": true,
-  "pending_scan": true
+  "summary": true
  },
  "stores": {
   "IT": {
@@ -187,12 +186,16 @@
     "IT": [
      "B0HCPTNRZJ",
      "B0HNPC5QQ3",
-     "B0HK2C5R1M"
+     "B0HK2C5R1M",
+     "B0HKZK1HF5",
+     "B0HN295JR9",
+     "B0HKZGTQTH"
     ],
     "FR": [
      "B0HCPTNRZJ",
      "B0HNPC5QQ3",
-     "B0HK2C5R1M"
+     "B0HK2C5R1M",
+     "B0HNSLY5D4"
     ],
     "DE": [
      "B0HCPTNRZJ",
@@ -215,6 +218,10 @@
     "B0HCPTNRZJ",
     "B0HNPC5QQ3",
     "B0HK2C5R1M",
+    "B0HKZK1HF5",
+    "B0HN295JR9",
+    "B0HKZGTQTH",
+    "B0HNSLY5D4",
     "B0HKWYPTFK"
    ]
   },
