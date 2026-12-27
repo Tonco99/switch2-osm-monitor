@@ -1,10 +1,10 @@
 {
- "updated_at": "2026-12-27 10:29 UTC",
- "read": 18,
- "pages": 22,
+ "updated_at": "2026-12-27 14:23 UTC",
+ "read": 9,
+ "pages": 15,
  "store_status": {
-  "IT": "ok",
-  "FR": "ok",
+  "IT": "blocked",
+  "FR": "partial",
   "DE": "blocked",
   "ES": "ok"
  },
@@ -32,55 +32,27 @@
  },
  "items": [
   {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HCPTNRZJ",
-   "title": "Nintendo Console Switch 2 (batterie remplaçable par l'utilisateur)",
-   "price": 432.0,
-   "price_status": "confirmed",
-   "net_price": 360.0,
-   "vat_excluded": true,
-   "vat_rate": 20,
-   "target": 450,
+   "product": "ps5",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0CLTBHXWQ",
+   "title": "PlayStation 5",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
+   "target": 800,
    "variant": "base",
    "bundle": false,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": true,
-   "alert": true,
-   "url": "https://www.amazon.fr/dp/B0HCPTNRZJ",
-   "checked_at": "2026-12-27 10:26 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-23 18:13 UTC",
-     "p": 431.04
-    },
-    {
-     "t": "2026-12-24 12:41 UTC",
-     "p": 380.69
-    },
-    {
-     "t": "2026-12-24 17:32 UTC",
-     "p": 414.72
-    },
-    {
-     "t": "2026-12-25 03:34 UTC",
-     "p": 423.36
-    },
-    {
-     "t": "2026-12-26 09:34 UTC",
-     "p": 414.72
-    },
-    {
-     "t": "2026-12-26 20:33 UTC",
-     "p": 432.0
-    }
-   ]
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B0CLTBHXWQ",
+   "checked_at": "2026-12-27 09:32 UTC",
+   "stale": true
   },
   {
    "product": "ricevitore-tivusat-humax",
@@ -102,7 +74,7 @@
    "verified": true,
    "alert": true,
    "url": "https://www.amazon.it/dp/B09M76KMSH",
-   "checked_at": "2026-12-27 10:26 UTC",
+   "checked_at": "2026-12-27 14:21 UTC",
    "stale": false,
    "history": [
     {
@@ -133,7 +105,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.es/dp/B0HCPTNRZJ",
-   "checked_at": "2026-12-27 10:26 UTC",
+   "checked_at": "2026-12-27 14:21 UTC",
    "stale": false,
    "history": [
     {
@@ -152,26 +124,36 @@
   },
   {
    "product": "ps5",
-   "store": "DE",
-   "flag": "🇩🇪",
-   "asin": "B0CLTBHXWQ",
-   "title": "PlayStation 5",
-   "price": null,
-   "price_status": "unavailable",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B08H93ZRK9",
+   "title": "Sony PlayStation 5",
+   "price": 1089.99,
+   "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 19,
+   "vat_rate": 22,
    "target": 800,
    "variant": "base",
    "bundle": false,
-   "condition": "unknown",
-   "seller_type": "unknown",
+   "condition": "new",
+   "seller_type": "third",
    "tags": {},
-   "verified": false,
+   "verified": true,
    "alert": false,
-   "url": "https://www.amazon.de/dp/B0CLTBHXWQ",
-   "checked_at": "2026-12-27 09:32 UTC",
-   "stale": true
+   "url": "https://www.amazon.it/dp/B08H93ZRK9",
+   "checked_at": "2026-12-27 14:21 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-26 02:04 UTC",
+     "p": 1099.99
+    },
+    {
+     "t": "2026-12-27 05:34 UTC",
+     "p": 1089.99
+    }
+   ]
   },
   {
    "product": "ricevitore-tivusat-humax",
@@ -193,7 +175,7 @@
    "verified": true,
    "alert": true,
    "url": "https://www.amazon.it/dp/B08HJ2HK8Y",
-   "checked_at": "2026-12-27 10:27 UTC",
+   "checked_at": "2026-12-27 14:21 UTC",
    "stale": false,
    "history": [
     {
@@ -219,13 +201,13 @@
    "condition": "new",
    "seller_type": "amazon",
    "tags": {
-    "batteria": "ok"
+    "batteria": "probabile"
    },
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HCPTNRZJ",
    "checked_at": "2026-12-27 10:27 UTC",
-   "stale": false,
+   "stale": true,
    "history": [
     {
      "t": "2026-12-23 18:12 UTC",
@@ -254,78 +236,53 @@
    ]
   },
   {
-   "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B08H93ZRK9",
-   "title": "Sony PlayStation 5",
-   "price": 1089.99,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 800,
-   "variant": "base",
-   "bundle": false,
-   "condition": "new",
-   "seller_type": "third",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B08H93ZRK9",
-   "checked_at": "2026-12-27 10:27 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-26 02:04 UTC",
-     "p": 1099.99
-    },
-    {
-     "t": "2026-12-27 05:34 UTC",
-     "p": 1089.99
-    }
-   ]
-  },
-  {
    "product": "switch",
    "store": "FR",
    "flag": "🇫🇷",
-   "asin": "B0HNPC5QQ3",
-   "title": "Nintendo Switch 2 Console + le jeu Switch Sports Resort (batterie remplaçable par l'utilisateur)",
-   "price": 479.99,
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Console Switch 2 (batterie remplaçable par l'utilisateur)",
+   "price": 432.0,
    "price_status": "confirmed",
-   "net_price": 399.99,
+   "net_price": 360.0,
    "vat_excluded": true,
    "vat_rate": 20,
-   "target": 470,
+   "target": 450,
    "variant": "base",
-   "bundle": true,
+   "bundle": false,
    "condition": "new",
    "seller_type": "amazon",
    "tags": {
     "batteria": "ok"
    },
    "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HNPC5QQ3",
-   "checked_at": "2026-12-27 10:27 UTC",
+   "alert": true,
+   "url": "https://www.amazon.fr/dp/B0HCPTNRZJ",
+   "checked_at": "2026-12-27 14:22 UTC",
    "stale": false,
    "history": [
     {
      "t": "2026-12-23 18:13 UTC",
-     "p": 403.67
+     "p": 431.04
+    },
+    {
+     "t": "2026-12-24 12:41 UTC",
+     "p": 380.69
     },
     {
      "t": "2026-12-24 17:32 UTC",
-     "p": 455.9
+     "p": 414.72
     },
     {
-     "t": "2026-12-26 09:33 UTC",
-     "p": 467.95
+     "t": "2026-12-25 03:34 UTC",
+     "p": 423.36
     },
     {
-     "t": "2026-12-26 20:34 UTC",
-     "p": 479.99
+     "t": "2026-12-26 09:34 UTC",
+     "p": 414.72
+    },
+    {
+     "t": "2026-12-26 20:33 UTC",
+     "p": 432.0
     }
    ]
   },
@@ -375,7 +332,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.es/dp/B0HNPC5QQ3",
-   "checked_at": "2026-12-27 10:27 UTC",
+   "checked_at": "2026-12-27 14:22 UTC",
    "stale": false,
    "history": [
     {
@@ -424,7 +381,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0FX33LHHD",
-   "checked_at": "2026-12-27 10:27 UTC",
+   "checked_at": "2026-12-27 14:22 UTC",
    "stale": false,
    "history": [
     {
@@ -450,13 +407,13 @@
    "condition": "new",
    "seller_type": "amazon",
    "tags": {
-    "batteria": "ok"
+    "batteria": "probabile"
    },
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
    "checked_at": "2026-12-27 10:28 UTC",
-   "stale": false,
+   "stale": true,
    "history": [
     {
      "t": "2026-12-23 18:13 UTC",
@@ -465,31 +422,45 @@
    ]
   },
   {
-   "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0FX2VBNMF",
-   "title": "Playstation PS5 1 TB + Fortnite Flowering Chaos",
-   "price": 1149.0,
+   "product": "switch",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0HNPC5QQ3",
+   "title": "Nintendo Switch 2 Console + le jeu Switch Sports Resort (batterie remplaçable par l'utilisateur)",
+   "price": 479.99,
    "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 850,
+   "net_price": 399.99,
+   "vat_excluded": true,
+   "vat_rate": 20,
+   "target": 470,
    "variant": "base",
    "bundle": true,
    "condition": "new",
-   "seller_type": "third",
-   "tags": {},
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "ok"
+   },
    "verified": true,
    "alert": false,
-   "url": "https://www.amazon.it/dp/B0FX2VBNMF",
-   "checked_at": "2026-12-27 10:28 UTC",
+   "url": "https://www.amazon.fr/dp/B0HNPC5QQ3",
+   "checked_at": "2026-12-27 14:23 UTC",
    "stale": false,
    "history": [
     {
-     "t": "2026-12-26 20:52 UTC",
-     "p": 1149.0
+     "t": "2026-12-23 18:13 UTC",
+     "p": 403.67
+    },
+    {
+     "t": "2026-12-24 17:32 UTC",
+     "p": 455.9
+    },
+    {
+     "t": "2026-12-26 09:33 UTC",
+     "p": 467.95
+    },
+    {
+     "t": "2026-12-26 20:34 UTC",
+     "p": 479.99
     }
    ]
   },
@@ -499,23 +470,23 @@
    "flag": "🇫🇷",
    "asin": "B0HK2C5R1M",
    "title": "Nintendo Pack console Switch 2 + le jeu Mario Kart World",
-   "price": 696.0,
-   "price_status": "confirmed",
-   "net_price": 580.0,
-   "vat_excluded": true,
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
    "vat_rate": 20,
    "target": 470,
    "variant": "base",
    "bundle": true,
-   "condition": "new",
-   "seller_type": "fba",
+   "condition": "unknown",
+   "seller_type": "unknown",
    "tags": {
     "batteria": "probabile"
    },
-   "verified": true,
+   "verified": false,
    "alert": false,
    "url": "https://www.amazon.fr/dp/B0HK2C5R1M",
-   "checked_at": "2026-12-27 10:28 UTC",
+   "checked_at": "2026-12-27 14:23 UTC",
    "stale": false,
    "history": [
     {
@@ -525,45 +496,6 @@
     {
      "t": "2026-12-27 10:28 UTC",
      "p": 696.0
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0HK2C5R1M",
-   "title": "Nintendo Switch 2 + Mario Kart World",
-   "price": 547.0,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "fba",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0HK2C5R1M",
-   "checked_at": "2026-12-27 10:28 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-24 03:46 UTC",
-     "p": 539.0
-    },
-    {
-     "t": "2026-12-24 15:02 UTC",
-     "p": 523.0
-    },
-    {
-     "t": "2026-12-24 17:31 UTC",
-     "p": 547.0
     }
    ]
   },
@@ -590,7 +522,7 @@
    "alert": false,
    "url": "https://www.amazon.fr/dp/B0HNSLY5D4",
    "checked_at": "2026-12-27 10:28 UTC",
-   "stale": false,
+   "stale": true,
    "history": [
     {
      "t": "2026-12-27 10:15 UTC",
@@ -606,30 +538,38 @@
    "product": "switch",
    "store": "IT",
    "flag": "🇮🇹",
-   "asin": "B0HKZK1HF5",
-   "title": "Nintendo Switch 2 + Pokémon Pokopia Switch 2 - Ed. Italiana - Versione su scheda",
-   "price": 657.46,
+   "asin": "B0HK2C5R1M",
+   "title": "Nintendo Switch 2 + Mario Kart World",
+   "price": 547.0,
    "price_status": "confirmed",
-   "net_price": 538.9,
-   "vat_excluded": true,
+   "net_price": null,
+   "vat_excluded": false,
    "vat_rate": 22,
    "target": 470,
    "variant": "base",
    "bundle": true,
    "condition": "new",
-   "seller_type": "amazon",
+   "seller_type": "fba",
    "tags": {
-    "batteria": "ok"
+    "batteria": "probabile"
    },
    "verified": true,
    "alert": false,
-   "url": "https://www.amazon.it/dp/B0HKZK1HF5",
+   "url": "https://www.amazon.it/dp/B0HK2C5R1M",
    "checked_at": "2026-12-27 10:28 UTC",
-   "stale": false,
+   "stale": true,
    "history": [
     {
-     "t": "2026-12-27 10:14 UTC",
-     "p": 657.46
+     "t": "2026-12-24 03:46 UTC",
+     "p": 539.0
+    },
+    {
+     "t": "2026-12-24 15:02 UTC",
+     "p": 523.0
+    },
+    {
+     "t": "2026-12-24 17:31 UTC",
+     "p": 547.0
     }
    ]
   },
@@ -650,17 +590,48 @@
    "condition": "new",
    "seller_type": "amazon",
    "tags": {
-    "batteria": "ok"
+    "batteria": "probabile"
    },
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HN295JR9",
    "checked_at": "2026-12-27 10:28 UTC",
-   "stale": false,
+   "stale": true,
    "history": [
     {
      "t": "2026-12-27 10:14 UTC",
      "p": 625.85
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HKZK1HF5",
+   "title": "Nintendo Switch 2 + Pokémon Pokopia Switch 2 - Ed. Italiana - Versione su scheda",
+   "price": 657.46,
+   "price_status": "confirmed",
+   "net_price": 538.9,
+   "vat_excluded": true,
+   "vat_rate": 22,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HKZK1HF5",
+   "checked_at": "2026-12-27 10:28 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-27 10:14 UTC",
+     "p": 657.46
     }
    ]
   },
@@ -681,48 +652,17 @@
    "condition": "new",
    "seller_type": "amazon",
    "tags": {
-    "batteria": "ok"
+    "batteria": "probabile"
    },
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HKZGTQTH",
    "checked_at": "2026-12-27 10:29 UTC",
-   "stale": false,
+   "stale": true,
    "history": [
     {
      "t": "2026-12-27 10:15 UTC",
      "p": 674.54
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0F2J4SYJ2",
-   "title": "Nintendo Console Switch 2",
-   "price": 487.98,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 450,
-   "variant": "base",
-   "bundle": false,
-   "condition": "new",
-   "seller_type": "third",
-   "tags": {
-    "batteria": "no"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0F2J4SYJ2",
-   "checked_at": "2026-12-27 10:29 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-27 09:48 UTC",
-     "p": 487.98
     }
    ]
   },
@@ -849,6 +789,35 @@
      "p": 501.99
     }
    ]
+  },
+  {
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0FX2VBNMF",
+   "title": "Playstation PS5 1 TB + Fortnite Flowering Chaos",
+   "price": 1149.0,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 850,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "third",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0FX2VBNMF",
+   "checked_at": "2026-12-27 10:28 UTC",
+   "stale": true,
+   "history": [
+    {
+     "t": "2026-12-26 20:52 UTC",
+     "p": 1149.0
+    }
+   ]
   }
  ],
  "products": [
@@ -916,44 +885,44 @@
  ],
  "store_metrics": {
   "IT": {
-   "status": "ok",
+   "status": "blocked",
    "geo_ok": true,
-   "pages": 13,
-   "read": 12,
-   "priced": 12,
-   "blocks": 0,
-   "paused_asins": 6,
-   "requests": 13,
-   "proxy_requests": 7,
-   "ok_200": 13,
-   "not_found": 0,
-   "http_403": 0,
-   "http_429": 0,
-   "http_503": 0,
-   "waf_blocks": 0,
-   "net_errors": 0,
-   "retries": 0,
-   "last_error": null
-  },
-  "FR": {
-   "status": "ok",
-   "geo_ok": true,
-   "pages": 5,
+   "pages": 6,
    "read": 4,
    "priced": 4,
-   "blocks": 0,
-   "paused_asins": 3,
-   "requests": 5,
-   "proxy_requests": 0,
-   "ok_200": 5,
+   "blocks": 2,
+   "paused_asins": 6,
+   "requests": 10,
+   "proxy_requests": 4,
+   "ok_200": 4,
    "not_found": 0,
    "http_403": 0,
    "http_429": 0,
    "http_503": 0,
-   "waf_blocks": 0,
+   "waf_blocks": 6,
    "net_errors": 0,
-   "retries": 0,
-   "last_error": null
+   "retries": 4,
+   "last_error": "WAF_BLOCK"
+  },
+  "FR": {
+   "status": "partial",
+   "geo_ok": true,
+   "pages": 5,
+   "read": 3,
+   "priced": 2,
+   "blocks": 1,
+   "paused_asins": 3,
+   "requests": 9,
+   "proxy_requests": 0,
+   "ok_200": 4,
+   "not_found": 0,
+   "http_403": 0,
+   "http_429": 0,
+   "http_503": 0,
+   "waf_blocks": 5,
+   "net_errors": 0,
+   "retries": 4,
+   "last_error": "WAF_BLOCK"
   },
   "DE": {
    "status": "blocked",
