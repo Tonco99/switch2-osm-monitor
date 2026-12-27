@@ -7,8 +7,7 @@
   "max_pages_per_run": 32,
   "dead_scan_limit": 15,
   "proxy_enabled": true,
-  "summary": true,
-  "pending_scan": true
+  "summary": true
  },
  "stores": {
   "IT": {
@@ -206,8 +205,8 @@
     "ES": [
      "B0HCPTNRZJ",
      "B0HNPC5QQ3",
-     "B0HK2C5R1M",
-     "B0HKWYPTFK"
+     "B0HKWVM3MY",
+     "B0HVQ5QYVL"
     ]
    },
    "ignored_asins": [],
@@ -223,7 +222,8 @@
     "B0HN295JR9",
     "B0HKZGTQTH",
     "B0HNSLY5D4",
-    "B0HKWYPTFK"
+    "B0HKWVM3MY",
+    "B0HVQ5QYVL"
    ]
   },
   {
@@ -292,14 +292,14 @@
    "regole": {},
    "asins_by_store": {
     "IT": [
-     "B0CLTBHXWQ",
      "B0BN48Z569",
      "B0B5DM6254",
      "B09ZYB72VP",
      "B0CQPMYTVM",
      "B0DM8SFRJV",
      "B08H93ZRK9",
-     "B0FX33LHHD"
+     "B0FX33LHHD",
+     "B0FX2VBNMF"
     ],
     "FR": [
      "B0CLTBHXWQ",
@@ -314,10 +314,10 @@
      "B09ZYB72VP"
     ],
     "ES": [
-     "B0CLTBHXWQ",
-     "B0BN48Z569",
-     "B0B5DM6254",
-     "B09ZYB72VP"
+     "B0CKHGG93H",
+     "B0GZ4G8JL9",
+     "B0FNDGHM92",
+     "B0BCK4CH62"
     ]
    },
    "ignored_asins": [
@@ -332,14 +332,19 @@
    },
    "pinned_asins": [],
    "asins": [
-    "B0CLTBHXWQ",
     "B0BN48Z569",
     "B0B5DM6254",
     "B09ZYB72VP",
     "B0CQPMYTVM",
     "B0DM8SFRJV",
     "B08H93ZRK9",
-    "B0FX33LHHD"
+    "B0FX33LHHD",
+    "B0FX2VBNMF",
+    "B0CLTBHXWQ",
+    "B0CKHGG93H",
+    "B0GZ4G8JL9",
+    "B0FNDGHM92",
+    "B0BCK4CH62"
    ]
   },
   {
