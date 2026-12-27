@@ -716,6 +716,7 @@ def price_with_status(
     price: float | None,
     store_vat: float = 1.22,
     domestic: bool = False,
+    is_amazon: bool = False,
 ):
     """Restituisce (prezzo lordo, stato, netto). Il netto è valorizzato solo se l'IVA è stata calcolata."""
     if price is None:
@@ -729,6 +730,7 @@ def price_with_status(
     if (
         is_foreign_delivery(soup, html)
         or is_us_vat_excluded(html)
+        or is_amazon
         or not is_italian_delivery(soup)
     ):
         return round(price * store_vat, 2), "confirmed", price
@@ -1111,8 +1113,19 @@ def check_esito(
     variant_asins = extract_twister_asins(html, current_asin=asin, soup=soup)
     details = extract_product_details(soup)
     raw_price = price_of(soup, html, asin=asin)
+    if raw_price is None:
+        condition = "unknown"
+        seller_type = "unknown"
+        amazon = False
+    else:
+        condition = detect_condition(soup, title)
+        amazon, seller, _ = detect_amazon_seller(soup, html)
+        seller_type = classify_seller(soup, amazon, seller)
+
     domestic = store.upper() == "IT" and _apply_proxy_url(url, use_proxy=use_proxy) != url
-    price, price_status, net_price = price_with_status(soup, html, raw_price, vat_mult, domestic)
+    price, price_status, net_price = price_with_status(
+        soup, html, raw_price, vat_mult, domestic=domestic, is_amazon=amazon
+    )
     vat_excluded = net_price is not None
 
     if price is not None and price < p.get("min", 0):
@@ -1127,15 +1140,9 @@ def check_esito(
         price_status = "unavailable"
         net_price = None
         vat_excluded = False
-
-    if price is None:
         condition = "unknown"
         seller_type = "unknown"
         amazon = False
-    else:
-        condition = detect_condition(soup, title)
-        amazon, seller, _ = detect_amazon_seller(soup, html)
-        seller_type = classify_seller(soup, amazon, seller)
 
     tags, rules_ok = evaluate_rules(p, details, asin)
     variant, bundle, target = match_variant_and_bundle(p, title, bundle_keywords)

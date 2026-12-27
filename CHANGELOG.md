@@ -2,6 +2,18 @@
 
 Tutte le modifiche rilevanti al progetto **PriceTracker** (`switch2-osm-monitor`) sono documentate in questo file.
 
+## [2.6.2] - 2026-12-27
+
+### Added
+- **Test di regressione IVA venditore e stato store parziale (`tests/test_monitor.py`):** estesa la suite a 29 test con verifica della differenza di calcolo IVA tra listini venduti da Amazon e venditori terzi su IP USA con consegna IT, oltre alla classificazione `partial` degli store con letture riuscite seguite da blocchi.
+
+### Changed
+- **Esclusioni edizioni gioco Switch 2 e pulizia catalogo (`data/products.json`, `data/bot_state.json`):** aggiunte keyword di esclusione multilingua (`switch 2 edition`, `edizione switch 2`, `édition switch 2`, `edición switch 2`) sul prodotto `switch`, rimossi due ASIN di giochi standalone su DE (`B0FBMHQ8LS`, `B0HLPHR2PF`) e ripuliti i falsi alert da prezzi netti nello stato.
+
+### Fixed
+- **Calcolo IVA su listini Amazon con IP USA (`src/raccolta.py`, `src/monitor.py`):** applicata l'IVA dello store ai prezzi netti venduti direttamente da Amazon privi di dicitura IVA inclusa anche quando la consegna IT è attiva da IP estero, lasciando invariati i prezzi dei venditori terzi.
+- **Classificazione stato store `partial` (`src/monitor.py`):** marcato lo store come `partial` anziché `blocked` quando almeno una scheda viene letta correttamente prima dei blocchi anti-bot.
+
 ## [2.6.1] - 2026-12-27
 
 ### Added

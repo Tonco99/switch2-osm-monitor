@@ -119,7 +119,11 @@
     "telecamera",
     "camera",
     "volante",
-    "custodia da trasporto"
+    "custodia da trasporto",
+    "switch 2 edition",
+    "edizione switch 2",
+    "édition switch 2",
+    "edición switch 2"
    ],
    "stores": [
     "IT",
@@ -199,9 +203,7 @@
     ],
     "DE": [
      "B0HKX3NKMQ",
-     "B0HHF882NL",
-     "B0FBMHQ8LS",
-     "B0HLPHR2PF"
+     "B0HHF882NL"
     ],
     "ES": [
      "B0HCPTNRZJ",
@@ -226,8 +228,6 @@
     "B0HNSPVHZZ",
     "B0HKX3NKMQ",
     "B0HHF882NL",
-    "B0FBMHQ8LS",
-    "B0HLPHR2PF",
     "B0HVQ5QYVL",
     "B0HKWYPTFK"
    ]

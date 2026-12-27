@@ -672,7 +672,7 @@ def _sync_products_on_disk(
         if clear_pending_scan and latest_settings.get("pending_scan"):
             latest_settings.pop("pending_scan", None)
         if latest_settings.get("pending_discover"):
-            if clear_pending_discover is None or latest_settings.get("pending_discover") == clear_pending_discover:
+            if clear_pending_discover is None or latest_settings.get("pending_discover") == clear_discover:
                 latest_settings.pop("pending_discover", None)
 
     stats = asin_stats or {}
@@ -1210,11 +1210,11 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         s_pages = store_pages.get(store, 0)
         s_read = store_read.get(store, 0)
         s_priced = store_priced.get(store, 0)
-        if store_blocked_flag.get(store) or s_blocks >= 2:
-            st_val = "blocked"
-        elif s_pages == 0 and s_read == 0:
+        if s_pages == 0 and s_read == 0:
             st_val = "skipped"
-        elif s_blocks == 1:
+        elif (store_blocked_flag.get(store) or s_blocks >= 2) and s_read == 0:
+            st_val = "blocked"
+        elif s_blocks > 0:
             st_val = "partial"
         else:
             st_val = "ok"

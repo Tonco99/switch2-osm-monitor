@@ -21,6 +21,8 @@ PAGE = (
     "{seller}"
     "{buybox}"
 )
+VAT_INCL_TAG = '<div id="taxInclusiveMessage">I prezzi includono l\'IVA.</div>'
+
 PRODUCT = {
     "id": "switch",
     "name": "Nintendo Switch 2",
@@ -116,7 +118,7 @@ class MonitorTest(unittest.TestCase):
         self,
         title="Nintendo Switch 2",
         geo="<div id=glow-ingress-block>Italia</div>",
-        price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>',
+        price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>' + VAT_INCL_TAG,
         details="",
         seller="<a id=sellerProfileTriggerId>Amazon</a>",
         buybox="<input id=add-to-cart-button>",
@@ -154,6 +156,31 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(res["net_price"], 368.84)
         self.assertTrue(res["vat_excluded"])
         self.assertTrue(res["alert"])
+
+    def test_us_ip_italian_delivery_amazon_vs_third_party_vat(self):
+        # IP USA con consegna Italia ma senza dicitura IVA: listino Amazon è netto -> aggiunge IVA 22%
+        res_amz = self._run_check(
+            geo="<div id=glow-ingress-block>Italia</div>",
+            price='<span class="a-price"><span class=a-offscreen>392,62 €</span></span>',
+            seller="<a id=sellerProfileTriggerId>Amazon</a>",
+            store="IT",
+        )
+        self.assertEqual(res_amz["price"], 479.0)
+        self.assertEqual(res_amz["net_price"], 392.62)
+        self.assertTrue(res_amz["vat_excluded"])
+        self.assertFalse(res_amz["alert"])
+
+        # Venditore terzo con consegna Italia: il prezzo esposto è già lordo -> resta invariato
+        res_third = self._run_check(
+            geo="<div id=glow-ingress-block>Italia</div>",
+            price='<span class="a-price"><span class=a-offscreen>449,00 €</span></span>',
+            seller="<a id=sellerProfileTriggerId>Negozio Terzo</a>",
+            store="IT",
+        )
+        self.assertEqual(res_third["price"], 449.0)
+        self.assertIsNone(res_third["net_price"])
+        self.assertFalse(res_third["vat_excluded"])
+        self.assertTrue(res_third["alert"])
 
     def test_explicit_vat_included_prevents_double_vat(self):
         res = self._run_check(
@@ -277,7 +304,7 @@ class MonitorTest(unittest.TestCase):
                 return PAGE.format(
                     title="Sony PlayStation 5 Console",
                     geo="<div id=glow-ingress-block>Italia</div>",
-                    price='<span class="a-price"><span class=a-offscreen>499,00 €</span></span>',
+                    price='<span class="a-price"><span class=a-offscreen>499,00 €</span></span>' + VAT_INCL_TAG,
                     details="",
                     seller="<a id=sellerProfileTriggerId>Amazon</a>",
                     buybox="<input id=add-to-cart-button>",
@@ -457,7 +484,7 @@ class MonitorTest(unittest.TestCase):
                     return PAGE.format(
                         title="Nintendo Switch 2",
                         geo="<div id=glow-ingress-block>Italia</div>",
-                        price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>',
+                        price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>' + VAT_INCL_TAG,
                         details="",
                         seller="<a id=sellerProfileTriggerId>Amazon</a>",
                         buybox="<input id=add-to-cart-button>",
@@ -486,6 +513,43 @@ class MonitorTest(unittest.TestCase):
             self.assertEqual(metrics["DE"]["status"], "ok")
             self.assertEqual(metrics["DE"]["priced"], 0)
             self.assertEqual(metrics["FR"]["status"], "blocked")
+
+    def test_store_status_partial_when_blocks_occur_after_successful_reads(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            prod_path = os.path.join(tmpdir, "products.json")
+            m.PRODUCTS = prod_path
+            p = copy.deepcopy(PS5_PRODUCT)
+            p["stores"] = ["IT"]
+            p["asins_by_store"] = {"IT": ["B000000001", "B000000002", "B000000003"]}
+            cfg = {"settings": {"proxy_enabled": False, "summary": False}, "products": [p]}
+            m.save(prod_path, cfg)
+            state = {"last_discovery": {"ps5_IT": 9999999999.0}}
+            data = {}
+
+            def fake_fetch(s, u, referer=None, use_proxy=False):
+                if "B000000001" in u:
+                    return PAGE.format(
+                        title="PlayStation 5",
+                        geo="<div id=glow-ingress-block>Italia</div>",
+                        price='<span class="a-price"><span class=a-offscreen>499,00 €</span></span>' + VAT_INCL_TAG,
+                        details="",
+                        seller="<a id=sellerProfileTriggerId>Amazon</a>",
+                        buybox="<input id=add-to-cart-button>",
+                    )
+                return None
+
+            m.c.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
+            m.c.fetch_html_with_retry = fake_fetch
+            m.c.fetch_keepa_prices = lambda asins, kid: {}
+            m.c.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: None
+            m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: True
+            m.time.sleep = lambda sec: None
+
+            m.scan(cfg, state, data)
+            self.assertEqual(data["store_status"]["IT"], "partial")
+            self.assertEqual(data["store_metrics"]["IT"]["status"], "partial")
+            self.assertEqual(data["store_metrics"]["IT"]["read"], 1)
+            self.assertEqual(data["store_metrics"]["IT"]["blocks"], 2)
 
     def test_asin_cooldown_3days_and_pinned_immunity(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -742,7 +806,7 @@ class MonitorTest(unittest.TestCase):
             PAGE.format(
                 title="PlayStation 5 Standard",
                 geo="<div id=glow-ingress-block>Italia</div>",
-                price='<span class="a-price"><span class=a-offscreen>499,00 €</span></span>',
+                price='<span class="a-price"><span class=a-offscreen>499,00 €</span></span>' + VAT_INCL_TAG,
                 details="",
                 seller="<a id=sellerProfileTriggerId>Amazon</a>",
                 buybox="<input id=add-to-cart-button>",
@@ -771,7 +835,7 @@ class MonitorTest(unittest.TestCase):
                 return PAGE.format(
                     title="PlayStation 5 Digital Edition",
                     geo="<div id=glow-ingress-block>Italia</div>",
-                    price='<span class="a-price"><span class=a-offscreen>449,00 €</span></span>',
+                    price='<span class="a-price"><span class=a-offscreen>449,00 €</span></span>' + VAT_INCL_TAG,
                     details="",
                     seller="<a id=sellerProfileTriggerId>Amazon</a>",
                     buybox="<input id=add-to-cart-button>",
@@ -1007,7 +1071,7 @@ class MonitorTest(unittest.TestCase):
             m.c.fetch_html_with_retry = lambda s, u, referer=None, use_proxy=False: PAGE.format(
                 title="Nintendo Switch 2",
                 geo="<div id=glow-ingress-block>Italia</div>",
-                price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>',
+                price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>' + VAT_INCL_TAG,
                 details="",
                 seller="<a id=sellerProfileTriggerId>Amazon</a>",
                 buybox="<input id=add-to-cart-button>",
