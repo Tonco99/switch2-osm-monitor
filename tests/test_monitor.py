@@ -366,7 +366,8 @@ class MonitorTest(unittest.TestCase):
             self.assertEqual(data["store_metrics"]["DE"]["paused_asins"], 1)
 
             by_asin = {x["asin"]: x for x in data["items"]}
-            self.assertTrue(by_asin["B000000001"]["stale"])
+            self.assertNotIn("B000000001", by_asin)
+            self.assertIn("B0PINNED01", by_asin)
             self.assertEqual(state["asin_stats"]["ps5_DE_B0PINNED01"]["no_price"], 3)
 
             # Verifica durata cooldown unica a 3 giorni (259.200 s) dopo 2 vuoti
@@ -377,6 +378,57 @@ class MonitorTest(unittest.TestCase):
             self.assertTrue(plan.is_in_cooldown(e2, 1000.0 + 2 * 86400))
             self.assertFalse(plan.is_in_cooldown(e2, 1000.0 + 3 * 86400 + 1))
             self.assertFalse(plan.is_in_cooldown(e2, 1000.0 + 60, is_pinned=True))
+
+    def test_second_empty_read_hides_asin_and_skips_ocr(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            prod_path = os.path.join(tmpdir, "products.json")
+            m.PRODUCTS = prod_path
+            p = copy.deepcopy(PS5_PRODUCT)
+            p["stores"] = ["DE"]
+            p["asins_by_store"] = {"DE": ["B000000001"]}
+            cfg = {"settings": {"proxy_enabled": False, "summary": False}, "products": [p]}
+            m.save(prod_path, cfg)
+
+            state = {"last_discovery": {"ps5_DE": 9999999999.0}}
+            data = {}
+            ocr_calls = []
+            sent = []
+
+            m.c.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
+            m.c.fetch_html_with_retry = lambda s, u, referer=None, use_proxy=False: PAGE.format(
+                title="PlayStation 5",
+                geo="<div id=glow-ingress-block>Italia</div>",
+                price="",
+                details="",
+                seller="",
+                buybox="",
+            )
+            m.c.fetch_keepa_prices = lambda asins, kid: {}
+            m.c.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: ocr_calls.append(asin) or 499.0
+            m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: sent.append(text) or True
+            m.time.sleep = lambda sec: None
+
+            # 1ª lettura vuota: resta visibile (con riferimento OCR) e no_price=1
+            m.scan(cfg, state, data)
+            self.assertEqual(state["asin_stats"]["ps5_DE_B000000001"]["no_price"], 1)
+            self.assertEqual(len(data["items"]), 1)
+            self.assertEqual(ocr_calls, ["B000000001"])
+            self.assertEqual(data["store_metrics"]["DE"]["paused_asins"], 0)
+
+            # 2ª lettura vuota consecutiva: entra in pausa 3 giorni, sparisce da items e non chiama OCR
+            ocr_calls.clear()
+            m.scan(cfg, state, data)
+            self.assertEqual(state["asin_stats"]["ps5_DE_B000000001"]["no_price"], 2)
+            self.assertEqual(data["items"], [])
+            self.assertEqual(ocr_calls, [])
+            self.assertIsNone(state["prev_prices"]["ps5_DE_B000000001"])
+            self.assertEqual(data["store_metrics"]["DE"]["paused_asins"], 1)
+
+            # 3° giro durante i 3 giorni di pausa: resta nascosto e non genera placeholder
+            m.scan(cfg, state, data)
+            self.assertEqual(data["items"], [])
+            self.assertEqual(ocr_calls, [])
+            self.assertEqual(data["store_metrics"]["DE"]["paused_asins"], 1)
 
     def test_pianificatore_round_robin_and_oldest_attempt_first(self):
         p1 = {

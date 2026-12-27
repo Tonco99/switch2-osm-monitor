@@ -1062,6 +1062,14 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             has_price=has_price,
             use_proxy=resolved_use_proxy if has_price else False,
         )
+        if plan.is_in_cooldown(
+            asin_stats.get(plan.stat_key(pid, store, asin)),
+            started_ts,
+            is_pinned=is_pinned,
+        ):
+            prev_prices[f"{pid}_{store}_{asin}"] = None
+            time.sleep(random.uniform(4, 7))
+            return
 
         _update_item_history(res, prev_item)
         items.append(res)
@@ -1090,10 +1098,11 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         execute_job(dynamic_jobs[idx_dyn])
         idx_dyn += 1
 
-    # Conserva schede entro 12h o placeholder per ASIN non tentati (in cooldown, store bloccato o budget esaurito)
+    # Conserva schede entro 12h o placeholder per ASIN non tentati (store bloccato o budget esaurito; esclude ASIN in cooldown)
     for p in active:
         pid = p["id"]
         ign = ignored_by_pid.get(pid, set())
+        pinned_set = {a.upper() for a in (p.get("pinned_asins") or []) if a}
         for store in p.get("stores") or []:
             st = store.upper()
             if st not in stores_map:
@@ -1107,6 +1116,12 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             for asin in known_asins:
                 ckey = (pid, st, asin)
                 if ckey in attempted_checks:
+                    continue
+                if plan.is_in_cooldown(
+                    asin_stats.get(plan.stat_key(pid, st, asin)),
+                    started_ts,
+                    is_pinned=(asin in pinned_set),
+                ):
                     continue
                 prev_item = old.get(ckey)
                 if prev_item:
@@ -1223,8 +1238,22 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
 
     if pages > 0 and read == 0 and not items and old:
         for x in old.values():
+            p_old = prod_by_id.get(x.get("product"))
+            pinned_old = {a.upper() for a in ((p_old or {}).get("pinned_asins") or []) if a}
+            if plan.is_in_cooldown(
+                asin_stats.get(
+                    plan.stat_key(
+                        x.get("product", ""),
+                        str(x.get("store", "")).upper(),
+                        str(x.get("asin", "")).upper(),
+                    )
+                ),
+                started_ts,
+                is_pinned=(str(x.get("asin", "")).upper() in pinned_old),
+            ):
+                continue
             rec = _normalize_stale_item(
-                x, stores_map, prod_by_id.get(x.get("product")), default_excludes, bundle_keywords
+                x, stores_map, p_old, default_excludes, bundle_keywords
             )
             if rec:
                 items.append(rec)

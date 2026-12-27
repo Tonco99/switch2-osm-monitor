@@ -1412,6 +1412,13 @@
         $('kpi-best-sub').textContent = 'Nessun prezzo attivo';
       }
       $('kpi-total').textContent = liveRows.length;
+      const pausedTotal = Object.values(data.store_metrics || {}).reduce(
+        (acc, m) => acc + Number(m?.paused_asins || 0),
+        0
+      );
+      $('kpi-pages').textContent = pausedTotal > 0
+        ? `Pagine: ${data.read ?? 0}/${data.pages ?? 0} · ${pausedTotal} in pausa`
+        : `Pagine lette: ${data.read ?? 0}/${data.pages ?? 0}`;
 
       const hiddenDeals = totalDealsAll - deals.length;
       if (hiddenDeals > 0 && onlyMode !== '1') {
@@ -1547,7 +1554,6 @@
           if (!d || !d.products) {
             data = { items: [], products: [], stores: FALLBACK_STORES, store_status: {}, store_metrics: {} };
             renderStatusBar();
-            $('kpi-pages').textContent = 'Pagine: 0/0';
             renderStoreOptions();
             renderStoreHealth();
             if (isInitial) restoreGlobalFilters();
@@ -1578,7 +1584,6 @@
           }
 
           renderStatusBar();
-          $('kpi-pages').textContent = `Pagine lette: ${d.read ?? 0}/${d.pages ?? 0}`;
           renderStoreOptions();
           renderStoreHealth();
           if (isInitial) restoreGlobalFilters();
