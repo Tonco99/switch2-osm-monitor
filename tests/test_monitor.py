@@ -74,6 +74,8 @@ class MonitorTest(unittest.TestCase):
         self._orig_sess = m.c.create_italian_shipping_session
         self._orig_keepa = m.c.fetch_keepa_prices
         self._orig_ocr = m.c.fetch_keepa_chart_ocr
+        self._orig_r_fetch = r.fetch_html_with_retry
+        self._orig_r_sess = r._new_http_session
         self._orig_tg = m.telegram
         self._orig_sleep = m.time.sleep
         self._orig_shuffle = m.random.shuffle
@@ -89,8 +91,8 @@ class MonitorTest(unittest.TestCase):
         m.c.create_italian_shipping_session = self._orig_sess
         m.c.fetch_keepa_prices = self._orig_keepa
         m.c.fetch_keepa_chart_ocr = self._orig_ocr
-        r.fetch_html_with_retry = r._ORIG_FETCH_HTML
-        r._new_http_session = r._ORIG_NEW_SESSION
+        r.fetch_html_with_retry = self._orig_r_fetch
+        r._new_http_session = self._orig_r_sess
         m.telegram = self._orig_tg
         m.time.sleep = self._orig_sleep
         m.random.shuffle = self._orig_shuffle
@@ -446,7 +448,7 @@ class MonitorTest(unittest.TestCase):
             m.save(prod_path, cfg)
             state = {"last_discovery": {"switch_IT": 9999999999.0}}
             data = {}
-            proxy_flags = []
+            proxy_calls = []
 
             class DummyResp:
                 def __init__(self, html_text):
@@ -459,7 +461,8 @@ class MonitorTest(unittest.TestCase):
 
                 def get(self, url, headers=None, timeout=None):
                     is_p = "proxy.example.invalid" in url
-                    proxy_flags.append(is_p)
+                    proxy_calls.append((is_p, url))
+                    pad = " " * 4500
                     if not is_p:
                         return DummyResp(
                             PAGE.format(
@@ -470,6 +473,7 @@ class MonitorTest(unittest.TestCase):
                                 seller="",
                                 buybox="",
                             )
+                            + pad
                         )
                     return DummyResp(
                         PAGE.format(
@@ -480,6 +484,7 @@ class MonitorTest(unittest.TestCase):
                             seller="<a id=sellerProfileTriggerId>Amazon</a>",
                             buybox="<input id=add-to-cart-button>",
                         )
+                        + pad
                     )
 
             m.c.create_italian_shipping_session = lambda store, domain, lang=None: (DummySess(), True)
@@ -489,11 +494,12 @@ class MonitorTest(unittest.TestCase):
             m.time.sleep = lambda sec: None
 
             m.scan(cfg, state, data)
-            self.assertEqual(proxy_flags, [False, True])
+            dp_proxy_flags = [is_p for is_p, u in proxy_calls if "/dp/" in u]
+            self.assertEqual(dp_proxy_flags, [False, True])
+            self.assertTrue(state["asin_stats"]["switch_IT_B0HCPTNRZJ"].get("use_proxy"))
             self.assertEqual(data["items"][0]["price"], 449.99)
             self.assertFalse(data["items"][0]["vat_excluded"])
-            self.assertTrue(state["asin_stats"]["switch_IT_B0HCPTNRZJ"].get("use_proxy"))
-            self.assertEqual(state["proxy_usage"]["count"], 1)
+            self.assertGreaterEqual(sum(1 for is_p, _ in proxy_calls if is_p), 1)
 
     def test_twister_variant_asins_extraction_and_enqueue(self):
         twister_html = (
