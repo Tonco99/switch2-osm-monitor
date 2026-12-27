@@ -457,7 +457,6 @@
 
     select:focus, input[type="search"]:focus { border-color: var(--accent); }
 
-    /* === OPTION B CLEAN UI === */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
@@ -661,15 +660,6 @@
       gap: 6px;
     }
 
-    .raw-note {
-      margin: 0;
-      font-size: 0.78rem;
-      color: var(--warn);
-      background: var(--warn-soft);
-      padding: 6px 9px;
-      border-radius: 8px;
-    }
-
     .badges {
       display: flex;
       flex-wrap: wrap;
@@ -843,8 +833,8 @@
           <div class="field">
             <label for="only">Disponibilità</label>
             <select id="only">
+              <option value="priced" selected>Nascondi i non disponibili</option>
               <option value="">Tutte le inserzioni</option>
-              <option value="priced">Nascondi i non disponibili</option>
               <option value="unavailable">Nascondi quelli con prezzo</option>
               <option value="1">Solo offerte sotto soglia</option>
             </select>
@@ -953,6 +943,14 @@
       return FLAG_SVGS[code] || esc(fallbackEmoji);
     }
 
+    function getSavedTheme() {
+      try {
+        return localStorage.getItem('theme-mode') || 'auto';
+      } catch (_) {
+        return 'auto';
+      }
+    }
+
     function applyTheme(mode) {
       const root = document.documentElement;
       if (mode === 'auto') root.removeAttribute('data-theme');
@@ -966,16 +964,15 @@
     }
 
     function initTheme() {
-      let saved = 'auto'; try { saved = localStorage.getItem('theme-mode') || 'auto'; } catch (_) {}
-      applyTheme(saved);
+      applyTheme(getSavedTheme());
       $('theme-toggle').onclick = () => {
-        let cur = 'auto'; try { cur = localStorage.getItem('theme-mode') || 'auto'; } catch (_) {}
+        const cur = getSavedTheme();
         const next = THEME_MODES[(THEME_MODES.indexOf(cur) + 1) % THEME_MODES.length];
         try { localStorage.setItem('theme-mode', next); } catch (_) {}
         applyTheme(next);
       };
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-        if ((localStorage.getItem('theme-mode') || 'auto') === 'auto') applyTheme('auto');
+        if (getSavedTheme() === 'auto') applyTheme('auto');
       });
     }
 
@@ -1329,7 +1326,7 @@
     }
 
     function isOcrOnlyRef(item) {
-      return item.price_source === 'keepa_ocr' && item.seller_type === 'unknown';
+      return item.price_source === 'keepa_ocr';
     }
 
     function exportCsv() {
@@ -1356,8 +1353,9 @@
 
       const activeFilterCount =
         (selectedProduct ? 1 : 0) +
-        GLOBAL_FILTER_IDS.filter(id => id !== 'sort' && id !== 'condition' && $(id).value !== '').length +
+        GLOBAL_FILTER_IDS.filter(id => !['sort', 'condition', 'only'].includes(id) && $(id).value !== '').length +
         (condFilter !== 'new' ? 1 : 0) +
+        (onlyMode !== 'priced' ? 1 : 0) +
         (selectedVariant ? 1 : 0) +
         Object.values(activeRuleFilters).filter(Boolean).length;
       $('global-filters-title').textContent = activeFilterCount
@@ -1366,15 +1364,16 @@
       $('kpi-deals-card').classList.toggle('active-kpi', onlyMode === '1');
 
       const filtered = data.items.filter(x => {
+        const ocrRef = isOcrOnlyRef(x);
         if (selectedProduct && x.product !== selectedProduct) return false;
         if (searchQuery && !String(x.title || '').toLowerCase().includes(searchQuery) && !String(x.asin || '').toLowerCase().includes(searchQuery)) return false;
         if ($('store').value && x.store !== $('store').value) return false;
-        if (condFilter === 'new' && x.condition !== 'new' && x.price !== null && !isOcrOnlyRef(x)) return false;
+        if (condFilter === 'new' && x.condition !== 'new' && x.price !== null && !ocrRef) return false;
         if (condFilter === 'used' && x.condition !== 'used') return false;
         if (onlyMode === '1' && !isValidDeal(x)) return false;
-        if (onlyMode === 'priced' && (typeof x.price !== 'number' || isOcrOnlyRef(x))) return false;
-        if (onlyMode === 'unavailable' && typeof x.price === 'number' && !isOcrOnlyRef(x)) return false;
-        if ($('seller').value && x.seller_type !== $('seller').value) return false;
+        if (onlyMode === 'priced' && typeof x.price !== 'number') return false;
+        if (onlyMode === 'unavailable' && typeof x.price === 'number' && !ocrRef) return false;
+        if ($('seller').value && !ocrRef && x.seller_type !== $('seller').value) return false;
         if ($('format').value && Number(x.bundle) !== Number($('format').value)) return false;
         if (qualityMode === 'verified' && !x.verified) return false;
         if (qualityMode === 'fresh' && x.stale) return false;
@@ -1601,7 +1600,7 @@
     $('refresh').onclick = () => loadData({ silent: false });
     $('export-csv').onclick = exportCsv;
     $('kpi-deals-card').onclick = () => {
-      $('only').value = $('only').value === '1' ? '' : '1';
+      $('only').value = $('only').value === '1' ? 'priced' : '1';
       saveGlobalFilters();
       draw();
     };
@@ -1618,7 +1617,7 @@
       selectedProduct = '';
       if ($('product')) $('product').value = '';
       GLOBAL_FILTER_IDS.forEach(id => {
-        $(id).value = id === 'sort' ? 'deals' : (id === 'condition' ? 'new' : '');
+        $(id).value = id === 'sort' ? 'deals' : (id === 'condition' ? 'new' : (id === 'only' ? 'priced' : ''));
       });
       saveGlobalFilters();
       syncCustomControls(true);

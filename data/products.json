@@ -2,8 +2,11 @@
  "settings": {
   "max_products": 0,
   "max_asins": 16,
+  "max_asins_it": 8,
+  "max_asins_other": 4,
   "max_pages_per_run": 32,
   "dead_scan_limit": 15,
+  "proxy_enabled": true,
   "summary": true
  },
  "stores": {
@@ -84,7 +87,7 @@
    "metroid",
    "donkey kong"
   ],
-  "help": "/lista  /info ID  /offerte  /stato\n/scansiona  /scopri ID  /syncmenu\n/aggiungi Nome | soglia | soglia bundle\n/soglia ID [variante] solo [bundle] | variante del\n/min ID valore|auto\n/regola ID nome +kw1,kw2 | -kw3 | on|tag|off|del | trust|notrust\n/pausa ID  /riprendi ID  /rimuovi ID\n/includi ID kw1,kw2  /escludi ID kw1,kw2\n/negozi ID IT,FR,DE,ES\n/segui ID ASIN  /ignora ID ASIN\n/riepilogo on|off\nFiltri:\n/filtro ID venditore amazon|fba|tutti\n/filtro ID formato console|bundle|tutti\n/filtro ID verificati on|off\n/filtro ID <regola> on|tag|off"
+  "help": "/lista  /info ID  /offerte  /stato\n/scansiona  /scopri ID  /syncmenu\n/aggiungi Nome | soglia | soglia bundle\n/soglia ID [variante] solo [bundle] | variante del\n/min ID valore|auto\n/regola ID nome +kw1,kw2 | -kw3 | on|tag|off|del | trust|notrust\n/pausa ID  /riprendi ID  /rimuovi ID\n/includi ID kw1,kw2  /escludi ID kw1,kw2\n/negozi ID IT,FR,DE,ES\n/segui ID ASIN  /sfissa ID ASIN  /ignora ID ASIN\n/riepilogo on|off\nFiltri:\n/filtro ID condizione nuovo|usato|tutti\n/filtro ID venditore amazon|fba|tutti\n/filtro ID formato console|bundle|tutti\n/filtro ID verificati on|off\n/filtro ID <regola> on|tag|off"
  },
  "products": [
   {
@@ -179,11 +182,28 @@
      ]
     }
    },
-   "asins": [
-    "B0HCPTNRZJ",
-    "B0HNPC5QQ3",
-    "B0HK2C5R1M"
-   ],
+   "asins_by_store": {
+    "IT": [
+     "B0HCPTNRZJ",
+     "B0HNPC5QQ3",
+     "B0HK2C5R1M"
+    ],
+    "FR": [
+     "B0HCPTNRZJ",
+     "B0HNPC5QQ3",
+     "B0HK2C5R1M"
+    ],
+    "DE": [
+     "B0HCPTNRZJ",
+     "B0HNPC5QQ3",
+     "B0HK2C5R1M"
+    ],
+    "ES": [
+     "B0HCPTNRZJ",
+     "B0HNPC5QQ3",
+     "B0HK2C5R1M"
+    ]
+   },
    "ignored_asins": [],
    "filters": {
     "condizione": "nuovo"
@@ -254,20 +274,36 @@
     "bundle": "Bundle"
    },
    "regole": {},
-   "asins": [
-    "B0CLTBHXWQ",
-    "B0BN48Z569",
-    "B0B5DM6254",
-    "B09ZYB72VP",
-    "B0CQPMYTVM",
-    "B0DM8SFRJV",
-    "B08H93ZRK9",
-    "B0FX33LHHD",
-    "B0FX2VBNMF",
-    "B08HKDSVV2",
-    "B08H98GVK8",
-    "B0BRQ7DYQJ"
-   ],
+   "asins_by_store": {
+    "IT": [
+     "B0CLTBHXWQ",
+     "B0BN48Z569",
+     "B0B5DM6254",
+     "B09ZYB72VP",
+     "B0CQPMYTVM",
+     "B0DM8SFRJV",
+     "B08H93ZRK9",
+     "B0FX33LHHD"
+    ],
+    "FR": [
+     "B0CLTBHXWQ",
+     "B0BN48Z569",
+     "B0B5DM6254",
+     "B09ZYB72VP"
+    ],
+    "DE": [
+     "B0CLTBHXWQ",
+     "B0BN48Z569",
+     "B0B5DM6254",
+     "B09ZYB72VP"
+    ],
+    "ES": [
+     "B0CLTBHXWQ",
+     "B0BN48Z569",
+     "B0B5DM6254",
+     "B09ZYB72VP"
+    ]
+   },
    "ignored_asins": [
     "B0BSLTXBPP",
     "B0CMXL75GH",
@@ -304,10 +340,12 @@
    "min": 50,
    "min_manual": true,
    "regole": {},
-   "asins": [
-    "B09M76KMSH",
-    "B08HJ2HK8Y"
-   ],
+   "asins_by_store": {
+    "IT": [
+     "B09M76KMSH",
+     "B08HJ2HK8Y"
+    ]
+   },
    "pinned_asins": [
     "B09M76KMSH",
     "B08HJ2HK8Y"

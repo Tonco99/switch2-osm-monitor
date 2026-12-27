@@ -1,24 +1,51 @@
 const MAX_UPDATE_AGE_SEC = 180;
+const FULL_SCAN_COOLDOWN_MS = 225 * 60 * 1000;
+const MAX_ASINS_IT = 8;
+const MAX_ASINS_OTHER = 4;
+const PROXY_MONTHLY_LIMIT = 1000;
+
 const BASE_FILTERS = {
   venditore: ["amazon", "fba", "tutti"],
   formato: ["console", "bundle", "tutti"],
   condizione: ["nuovo", "usato", "tutti"],
   verificati: ["on", "off"],
 };
+
+const GENERIC_ADD_STOPWORDS = new Set([
+  "console",
+  "decoder",
+  "ricevitore",
+  "edizione",
+  "versione",
+  "nuovo",
+  "nuova",
+  "con",
+  "per",
+  "del",
+  "della",
+  "dei",
+  "delle",
+  "gli",
+  "una",
+  "uno",
+]);
+
 const STORE_FLAGS = { IT: "🇮🇹", FR: "🇫🇷", DE: "🇩🇪", ES: "🇪🇸" };
 const BOT_COMMANDS_MENU = [
   { command: "lista", description: "Catalogo e soglie attive" },
   { command: "info", description: "Dettagli e ASIN di un prodotto (ID)" },
   { command: "offerte", description: "Offerte sotto soglia" },
-  { command: "stato", description: "Stato scansioni, store e riepilogo" },
+  { command: "stato", description: "Stato scansioni, proxy e store" },
   { command: "scansiona", description: "Avvia subito una scansione" },
   { command: "scopri", description: "Cerca nuovi ASIN (ID)" },
+  { command: "proxy", description: "Attiva o spegne il proxy IT (on/off)" },
   { command: "aggiungi", description: "Aggiungi prodotto (Nome | soglia | bundle)" },
   { command: "soglia", description: "Imposta soglie (ID [var] solo [bundle])" },
   { command: "segui", description: "Fissa e segui ASIN (ID ASIN)" },
   { command: "sfissa", description: "Rimuovi blocco fisso ASIN (ID ASIN)" },
   { command: "ignora", description: "Ignora ASIN (ID ASIN)" },
   { command: "rimuovi", description: "Rimuovi prodotto (ID)" },
+  { command: "aiuto", description: "Guida completa ai comandi" },
 ];
 
 function escHtml(s) {
@@ -33,29 +60,85 @@ function canonicalUrl(storeCode, asin) {
   return `https://www.amazon.${String(storeCode || "it").toLowerCase()}/dp/${String(asin || "").toUpperCase()}`;
 }
 
-function enforceAsinCap(p, maxAsins) {
+function storeCap(store, settings = {}) {
+  const st = String(store || "").toUpperCase();
+  if (settings?.max_asins_by_store && Object.hasOwn(settings.max_asins_by_store, st)) {
+    return Math.max(1, Number(settings.max_asins_by_store[st]));
+  }
+  if (st === "IT") {
+    return Math.max(1, Number(settings?.max_asins_it ?? MAX_ASINS_IT));
+  }
+  return Math.max(1, Number(settings?.max_asins_other ?? MAX_ASINS_OTHER));
+}
+
+function getStoreAsins(p, store) {
+  const st = String(store || "").toUpperCase();
   const ignored = new Set(
     (p.ignored_asins || []).map((a) => String(a).toUpperCase()).filter(Boolean)
   );
-  const capN = Math.max(1, Number(maxAsins || 16));
+  const raw =
+    p.asins_by_store && typeof p.asins_by_store === "object"
+      ? p.asins_by_store[st] || []
+      : p.asins || [];
+  return [
+    ...new Set(
+      raw.map((a) => String(a).toUpperCase()).filter((a) => a && !ignored.has(a))
+    ),
+  ];
+}
+
+function enforceAsinCap(p, settings = {}, storesMap = { IT: {}, FR: {}, DE: {}, ES: {} }) {
+  const ignored = new Set(
+    (p.ignored_asins || []).map((a) => String(a).toUpperCase()).filter(Boolean)
+  );
+  p.ignored_asins = [...ignored].sort();
+
   const pinned = [
     ...new Set(
       (p.pinned_asins || [])
         .map((a) => String(a).toUpperCase())
         .filter((a) => a && !ignored.has(a))
     ),
-  ].slice(0, capN);
+  ];
   p.pinned_asins = pinned;
-  const pinnedSet = new Set(pinned);
-  const others = [
+
+  const pStores = (p.stores || Object.keys(storesMap))
+    .map((s) => String(s).toUpperCase())
+    .filter((s) => Object.hasOwn(storesMap, s));
+  const legacyAsins = [
     ...new Set(
       (p.asins || [])
         .map((a) => String(a).toUpperCase())
-        .filter((a) => a && !ignored.has(a) && !pinnedSet.has(a))
+        .filter((a) => a && !ignored.has(a))
     ),
   ];
-  const remSlots = Math.max(0, capN - pinned.length);
-  p.asins = [...pinned, ...(remSlots > 0 ? others.slice(-remSlots) : [])];
+  const hasByStore = p.asins_by_store && typeof p.asins_by_store === "object";
+  const normalized = {};
+
+  for (const st of pStores) {
+    const cap = storeCap(st, settings);
+    const stPinned = pinned.slice(0, cap);
+    const stPinnedSet = new Set(stPinned);
+    const sourceList = hasByStore ? p.asins_by_store[st] || [] : legacyAsins;
+    const others = [
+      ...new Set(
+        sourceList
+          .map((a) => String(a).toUpperCase())
+          .filter((a) => a && !ignored.has(a) && !stPinnedSet.has(a))
+      ),
+    ];
+    const remSlots = Math.max(0, cap - stPinned.length);
+    normalized[st] = [...stPinned, ...(remSlots > 0 ? others.slice(-remSlots) : [])];
+  }
+
+  p.asins_by_store = normalized;
+  const unionAsins = [];
+  for (const st of pStores) {
+    for (const a of normalized[st] || []) {
+      if (!unionAsins.includes(a)) unionAsins.push(a);
+    }
+  }
+  p.asins = unionAsins;
 }
 
 async function timingSafeEqualStr(a, b) {
@@ -331,11 +414,17 @@ function infoKeyboard(p) {
   };
 }
 
-function statusKeyboard(env, summaryOn) {
-  const toggleBtn = summaryOn
+function statusKeyboard(env, summaryOn, proxyOn) {
+  const toggleRecap = summaryOn
     ? { text: "🔔 Recap: ON", callback_data: "inline:/riepilogo off" }
     : { text: "🔕 Silenzia recap", callback_data: "inline:/riepilogo on" };
-  const rows = [[toggleBtn, { text: "🔄 Scansiona ora", callback_data: "cmd:/scansiona" }]];
+  const toggleProxy = proxyOn
+    ? { text: "🌐 Proxy: ON", callback_data: "inline:/proxy off" }
+    : { text: "🚫 Proxy: OFF", callback_data: "inline:/proxy on" };
+  const rows = [
+    [toggleRecap, toggleProxy],
+    [{ text: "🔄 Scansiona ora", callback_data: "cmd:/scansiona" }],
+  ];
   const dashUrl = String(env.DASHBOARD_URL || "").trim();
   if (dashUrl) {
     rows.push([{ text: "🌐 Apri Dashboard", url: dashUrl }]);
@@ -364,10 +453,11 @@ function formatHelpHtml() {
     "• /lista — Catalogo e soglie attive\n" +
     "• /info <code>ID</code> — Dettagli, filtri e ASIN\n" +
     "• /offerte — Offerte confermate sotto soglia\n" +
-    "• /stato — Stato scansioni, store e riepilogo\n\n" +
+    "• /stato — Stato scansioni, proxy e store\n\n" +
     "<b>Azioni e Catalogo</b>\n" +
     "• /scansiona — Avvia subito una scansione\n" +
     "• /scopri <code>ID</code> — Cerca nuovi ASIN\n" +
+    "• /proxy <code>on|off</code> — Attiva o spegne il proxy IT\n" +
     "• /aggiungi <code>Nome | soglia | bundle</code>\n" +
     "• /soglia <code>ID [var] solo [bundle]</code>\n" +
     "• /segui <code>ID ASIN</code> · /sfissa <code>ID ASIN</code> · /ignora <code>ID ASIN</code>\n" +
@@ -456,14 +546,20 @@ function formatThresholds(soglie) {
     .join(" · ");
 }
 
-function formatProductSlim(p, maxAsins, storesMap) {
+function formatProductSlim(p, settings, storesMap) {
   const statusIcon = p.paused ? "⏸️" : "🟢";
   const pausedTag = p.paused ? " <i>(in pausa)</i>" : "";
   const soglieTxt = formatThresholds(p.soglie);
-  const storesTxt = (p.stores || [])
-    .map((s) => `${storesMap?.[s]?.flag || STORE_FLAGS[s] || ""}${s}`)
-    .join(" ");
-  const base = { venditore: "amazon", formato: "tutti", condizione: "nuovo", verificati: "off", ...(p.filters || {}) };
+  const pStores = (p.stores || []).map((s) => String(s).toUpperCase());
+  const storeCounts = pStores
+    .map((s) => {
+      const flag = storesMap?.[s]?.flag || STORE_FLAGS[s] || "";
+      const cnt = getStoreAsins(p, s).length;
+      const cap = storeCap(s, settings);
+      return `${flag}${s} <b>${cnt}/${cap}</b>`;
+    })
+    .join(" · ");
+  const base = { venditore: "tutti", formato: "tutti", condizione: "nuovo", verificati: "off", ...(p.filters || {}) };
   const filtTxt = Object.entries(base)
     .map(([k, v]) => `${k} <b>${escHtml(v)}</b>`)
     .join(" · ");
@@ -477,26 +573,32 @@ function formatProductSlim(p, maxAsins, storesMap) {
   return (
     `${statusIcon} <b>${escHtml(p.id)}</b> — ${escHtml(p.name)}${pausedTag}\n` +
     `• Soglie (min <code>${p.min ?? 0}€</code>): ${soglieTxt}\n` +
-    `• Store: ${storesTxt || "—"} · ASIN: <b>${(p.asins || []).length}/${maxAsins}</b>\n` +
+    `• Store ASIN: ${storeCounts || "—"}\n` +
     `• Filtri: ${filtTxt}${rulesLine}`
   );
 }
 
-function formatProductDetail(p, maxAsins, storesMap) {
-  const base = formatProductSlim(p, maxAsins, storesMap);
-  const asins = p.asins || [];
+function formatProductDetail(p, settings, storesMap) {
+  const base = formatProductSlim(p, settings, storesMap);
+  const pStores = (p.stores || []).map((s) => String(s).toUpperCase());
   const pinned = p.pinned_asins || [];
   const ignored = p.ignored_asins || [];
   const inc = p.include || [];
   const exc = p.exclude || [];
-  const lines = [
-    base,
-    `• ASIN seguiti: <code>${asins.length ? escHtml(asins.join(", ")) : "nessuno"}</code>`,
+  const lines = [base];
+  for (const st of pStores) {
+    const flag = storesMap?.[st]?.flag || STORE_FLAGS[st] || "";
+    const stAsins = getStoreAsins(p, st);
+    lines.push(
+      `• ${flag} ${st} (${stAsins.length}/${storeCap(st, settings)}): <code>${stAsins.length ? escHtml(stAsins.join(", ")) : "nessuno"}</code>`
+    );
+  }
+  lines.push(
     `• ASIN fissati: <code>${pinned.length ? escHtml(pinned.join(", ")) : "nessuno"}</code>`,
     `• ASIN ignorati: <code>${ignored.length ? escHtml(ignored.join(", ")) : "nessuno"}</code>`,
     `• Includi: <code>${inc.length ? escHtml(inc.join(", ")) : "-"}</code>`,
-    `• Escludi: <code>${exc.length ? escHtml(exc.join(", ")) : "-"}</code>`,
-  ];
+    `• Escludi: <code>${exc.length ? escHtml(exc.join(", ")) : "-"}</code>`
+  );
   for (const [rname, rule] of Object.entries(p.regole || {})) {
     const mKws = (rule.match || []).join(", ") || "-";
     const rKws = (rule.reject || []).join(", ") || "-";
@@ -507,12 +609,12 @@ function formatProductDetail(p, maxAsins, storesMap) {
 
 function formatCatalogMessage(cfg) {
   const products = cfg?.products || [];
-  const maxAsins = cfg?.settings?.max_asins || 16;
+  const settings = cfg?.settings || {};
   if (!products.length) {
     return "Nessun prodotto configurato. Usa <code>/aggiungi Nome | soglia</code>.";
   }
   const header = `📋 <b>Catalogo monitorato (${products.length} prodotti)</b>`;
-  const cards = products.map((p) => formatProductSlim(p, maxAsins, cfg?.stores));
+  const cards = products.map((p) => formatProductSlim(p, settings, cfg?.stores));
   return `${header}\n\n${cards.join("\n\n")}`;
 }
 
@@ -575,11 +677,19 @@ function slugifyId(name, existingIds) {
   return `${base}-${idx}`;
 }
 
+function extractAddKeywords(name) {
+  const rawTokens = name.toLowerCase().match(/[a-z0-9àèéìòù]+/g) || [];
+  const filtered = rawTokens.filter(
+    (w) => w.length >= 2 && !GENERIC_ADD_STOPWORDS.has(w)
+  );
+  const chosen = filtered.length ? filtered : rawTokens.filter((w) => w.length >= 2);
+  return [...new Set(chosen)].slice(0, 4);
+}
+
 function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
   const products = (cfg.products = cfg.products || []);
   cfg.settings = cfg.settings || {};
   const maxProducts = Number(cfg.settings?.max_products ?? 0);
-  const maxAsins = Number(cfg.settings?.max_asins ?? 16);
   const storesMap = cfg.stores || { IT: {}, FR: {}, DE: {}, ES: {} };
 
   if (cmd === "/riepilogo") {
@@ -589,6 +699,22 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     }
     cfg.settings.summary = val === "on";
     return { ok: true, summary: cfg.settings.summary, reply: `Riepilogo automatico: <b>${val}</b>` };
+  }
+
+  if (cmd === "/proxy") {
+    const val = (args[0] || "").toLowerCase();
+    if (!["on", "off"].includes(val)) {
+      return { ok: false, reply: "Uso: <code>/proxy on|off</code>" };
+    }
+    cfg.settings.proxy_enabled = val === "on";
+    return {
+      ok: true,
+      proxyEnabled: cfg.settings.proxy_enabled,
+      reply:
+        val === "on"
+          ? "🌐 Proxy italiano: <b>ATTIVO</b> (routing ibrido USA → IT entro budget mensile)"
+          : "🚫 Proxy italiano: <b>SPENTO</b> (0 chiamate proxy garantite, solo IP USA/EU)",
+    };
   }
 
   if (cmd === "/scansiona") {
@@ -604,24 +730,27 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     const name = parts[0] || "";
     const solo = Number(parts[1]);
     const bundle = parts[2] ? Number(parts[2]) : solo;
-    const words = (name.toLowerCase().match(/[a-z0-9àèéìòù]+/g) || []).slice(0, 8);
+    const words = extractAddKeywords(name);
     if (!words.length || !Number.isFinite(solo) || solo <= 0 || !Number.isFinite(bundle) || bundle <= 0) {
       return { ok: false, reply: "Uso: <code>/aggiungi Nome | soglia | soglia bundle</code>" };
     }
     const pid = slugifyId(name, new Set(products.map((x) => x.id)));
     const minFloor = Math.min(solo, bundle) >= 200 ? 150 : Math.round((Math.min(solo, bundle) / 2) * 100) / 100;
+    const storeKeys = Object.keys(storesMap);
+    const byStore = Object.fromEntries(storeKeys.map((s) => [s.toUpperCase(), []]));
     products.push({
       id: pid,
       name: name.slice(0, 80),
       include: words,
       exclude: [],
-      stores: Object.keys(storesMap),
-      filters: { condizione: "nuovo" },
+      stores: storeKeys,
+      filters: { condizione: "nuovo", venditore: "tutti" },
       soglie: { base: [solo, bundle] },
       min: minFloor,
       min_manual: true,
       regole: {},
       asins: [],
+      asins_by_store: byStore,
       pinned_asins: [],
       ignored_asins: [],
     });
@@ -629,7 +758,9 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     return {
       ok: true,
       dispatchDiscover: pid,
-      reply: `✅ Aggiunto <b>${escHtml(pid)}</b>: ${escHtml(name.slice(0, 80))} (<code>${solo} / ${bundle} €</code>)`,
+      reply:
+        `✅ Aggiunto <b>${escHtml(pid)}</b>: ${escHtml(name.slice(0, 80))} (<code>${solo} / ${bundle} €</code>)\n` +
+        `🔎 Ricerca nuovi ASIN avviata in background...`,
     };
   }
 
@@ -712,6 +843,7 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
       return { ok: false, reply: `Negozi validi: <code>${Object.keys(storesMap).join(",")}</code>` };
     }
     p.stores = chosen;
+    enforceAsinCap(p, cfg.settings, storesMap);
     return { ok: true, reply: `✅ Store <b>${escHtml(p.id)}</b>: <code>${chosen.join(",")}</code>` };
   }
   if (cmd === "/segui") {
@@ -720,13 +852,20 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     }
     const asin = args[1].toUpperCase();
     const pinnedCur = (p.pinned_asins || []).map((a) => String(a).toUpperCase());
-    if (!pinnedCur.includes(asin) && pinnedCur.length >= maxAsins) {
-      return { ok: false, reply: `Limite di ${maxAsins} ASIN fissati raggiunto: usa prima /sfissa` };
+    if (!pinnedCur.includes(asin) && pinnedCur.length >= MAX_ASINS_OTHER) {
+      return { ok: false, reply: `Limite di ${MAX_ASINS_OTHER} ASIN fissati raggiunto: usa prima /sfissa` };
     }
     p.ignored_asins = (p.ignored_asins || []).filter((a) => String(a).toUpperCase() !== asin);
     p.pinned_asins = [...new Set([...pinnedCur, asin])];
-    p.asins = [...new Set([...(p.asins || []), asin])];
-    enforceAsinCap(p, maxAsins);
+    enforceAsinCap(p, cfg.settings, storesMap);
+    const byStore = p.asins_by_store || {};
+    for (const st of Object.keys(byStore)) {
+      if (!byStore[st].includes(asin)) {
+        byStore[st] = [...byStore[st], asin];
+      }
+    }
+    p.asins_by_store = byStore;
+    enforceAsinCap(p, cfg.settings, storesMap);
     return { ok: true, reply: `📌 ASIN <code>${asin}</code> fissato e seguito su <b>${escHtml(p.id)}</b>` };
   }
   if (cmd === "/sfissa") {
@@ -743,6 +882,13 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     }
     const asin = args[1].toUpperCase();
     p.asins = (p.asins || []).filter((a) => String(a).toUpperCase() !== asin);
+    if (p.asins_by_store && typeof p.asins_by_store === "object") {
+      for (const st of Object.keys(p.asins_by_store)) {
+        p.asins_by_store[st] = (p.asins_by_store[st] || []).filter(
+          (a) => String(a).toUpperCase() !== asin
+        );
+      }
+    }
     p.pinned_asins = (p.pinned_asins || []).filter((a) => String(a).toUpperCase() !== asin);
     p.ignored_asins = [...new Set([...(p.ignored_asins || []), asin])];
     return { ok: true, pid: p.id, asin, reply: `🚫 ASIN <code>${asin}</code> ignorato su <b>${escHtml(p.id)}</b>` };
@@ -832,13 +978,28 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
   return { ok: false, reply: null };
 }
 
-function buildStatusView(env, cfg, data, runnerLine) {
+function getMonthlyProxyCount(state) {
+  const curMonth = new Date().toISOString().slice(0, 7);
+  const usage = state?.proxy_usage;
+  if (usage && typeof usage === "object" && usage.month === curMonth) {
+    return Number(usage.count || 0);
+  }
+  return 0;
+}
+
+function buildStatusView(env, cfg, data, state, runnerLine) {
   const products = cfg?.products || [];
   const summaryOn = cfg?.settings?.summary ?? true;
+  const proxyOn = cfg?.settings?.proxy_enabled ?? true;
+  const proxyCount = getMonthlyProxyCount(state);
+  const proxyLabel = proxyOn
+    ? `🟢 ON (<code>${proxyCount}/${PROXY_MONTHLY_LIMIT}</code> questo mese)`
+    : `🔴 OFF (<code>${proxyCount}/${PROXY_MONTHLY_LIMIT}</code> questo mese)`;
   const upd = escHtml(data?.updated_at || "mai eseguita");
   const ageTxt = formatScanAge(data?.updated_at);
   const deals = (data?.items || []).filter((x) => x.alert && x.price_status === "confirmed").length;
   const activeCount = products.filter((p) => !p.paused).length;
+  const totalItAsins = products.reduce((acc, p) => acc + getStoreAsins(p, "IT").length, 0);
   const totalAsins = products.reduce((acc, p) => acc + (p.asins || []).length, 0);
   const hasPending = Boolean(cfg?.settings?.pending_scan || cfg?.settings?.pending_discover);
   const effectiveRunner =
@@ -849,10 +1010,11 @@ function buildStatusView(env, cfg, data, runnerLine) {
   const text =
     `📊 <b>Stato PriceTracker</b>\n` +
     `• Ultima scansione: <b>${ageTxt}</b> (<code>${upd}</code>)${runnerRow}\n` +
+    `• Proxy IT: ${proxyLabel}\n` +
     `• Pagine lette: <code>${data?.read ?? 0}/${data?.pages ?? 0}</code>\n` +
-    `• Prodotti attivi: <code>${activeCount}/${products.length}</code> (${totalAsins} ASIN salvati)\n` +
+    `• Prodotti attivi: <code>${activeCount}/${products.length}</code> (${totalItAsins} IT / ${totalAsins} totali)\n` +
     `• Offerte confermate: <b>${deals}</b>${storeRow}`;
-  return { text, keyboard: statusKeyboard(env, summaryOn) };
+  return { text, keyboard: statusKeyboard(env, summaryOn, proxyOn) };
 }
 
 async function handleCommand(env, chatId, text, updateId, inlineMessageId = null) {
@@ -879,6 +1041,7 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
   const readCommands = new Set(["/lista", "/info", "/offerte", "/stato", "/aiuto", "/help"]);
   const edgeWriteCommands = new Set([
     "/riepilogo",
+    "/proxy",
     "/scansiona",
     "/scopri",
     "/aggiungi",
@@ -898,14 +1061,15 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
   ]);
 
   if (readCommands.has(cmd)) {
-    const { json: cfg } = await ghGetJson(env, "data/products.json");
-    const products = cfg?.products || [];
-    const maxAsins = cfg?.settings?.max_asins || 16;
-
     if (cmd === "/aiuto" || cmd === "/help") {
       await sendReply(env, chatId, formatHelpHtml());
       return;
     }
+
+    const { json: cfg } = await ghGetJson(env, "data/products.json");
+    const products = cfg?.products || [];
+    const settings = cfg?.settings || {};
+
     if (cmd === "/lista") {
       await editOrSendReply(env, chatId, inlineMessageId, formatCatalogMessage(cfg), listKeyboard(products));
       return;
@@ -920,19 +1084,20 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
         env,
         chatId,
         inlineMessageId,
-        formatProductDetail(p, maxAsins, cfg?.stores),
+        formatProductDetail(p, settings, cfg?.stores),
         infoKeyboard(p)
       );
       return;
     }
 
-    const [{ json: data }, runnerLine] = await Promise.all([
+    const [{ json: data }, { json: state }, runnerLine] = await Promise.all([
       ghGetJson(env, "docs/data.json"),
+      cmd === "/stato" ? ghGetJson(env, "data/bot_state.json") : Promise.resolve({ json: null }),
       cmd === "/stato" ? ghLatestRunStatus(env) : Promise.resolve(null),
     ]);
 
     if (cmd === "/stato") {
-      const view = buildStatusView(env, cfg, data, runnerLine);
+      const view = buildStatusView(env, cfg, data, state, runnerLine);
       await editOrSendReply(env, chatId, inlineMessageId, view.text, view.keyboard);
       return;
     }
@@ -960,12 +1125,13 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
       await sendReply(env, chatId, res.reply || "Comando non valido. Usa <code>/aiuto</code>.");
       return;
     }
-    if (inlineMessageId && cmd === "/riepilogo") {
-      const [{ json: data }, runnerLine] = await Promise.all([
+    if (inlineMessageId && (cmd === "/riepilogo" || cmd === "/proxy")) {
+      const [{ json: data }, { json: state }, runnerLine] = await Promise.all([
         ghGetJson(env, "docs/data.json"),
+        ghGetJson(env, "data/bot_state.json"),
         ghLatestRunStatus(env),
       ]);
-      const view = buildStatusView(env, res.cfg, data, runnerLine);
+      const view = buildStatusView(env, res.cfg, data, state, runnerLine);
       await editOrSendReply(env, chatId, inlineMessageId, view.text, view.keyboard);
       return;
     }
@@ -981,36 +1147,40 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
     }
     const isSilent = cmd === "/scansiona" || cmd === "/scopri";
     await sendReply(env, chatId, res.reply, null, isSilent);
-    if (cmd === "/scansiona" || cmd === "/scopri") {
+    if (cmd === "/scansiona") {
       await ghDispatch(env, {
-        text,
-        chat_id: String(chatId),
-        update_id: updateId,
+        action: "scan",
+        pid: "",
+        source: "telegram",
+        update_id: String(updateId || ""),
+      });
+    } else if (cmd === "/scopri" && res.pid) {
+      await ghDispatch(env, {
+        action: "discover",
+        pid: res.pid,
+        source: "telegram",
+        update_id: String(updateId || ""),
       });
     } else if (res.dispatchDiscover) {
       await ghDispatch(env, {
-        text: `/scopri ${res.dispatchDiscover}`,
-        chat_id: String(chatId),
-        update_id: updateId,
+        action: "discover",
+        pid: res.dispatchDiscover,
+        source: "telegram",
+        update_id: String(updateId || ""),
       });
     }
     return;
   }
 
-  await ghDispatch(env, {
-    text,
-    chat_id: String(chatId),
-    update_id: updateId,
-  });
-  await sendReply(env, chatId, "⏳ Comando inoltrato a GitHub Actions...", null, true);
+  await sendReply(
+    env,
+    chatId,
+    `❓ Comando <code>${escHtml(cmd)}</code> non riconosciuto. Usa <code>/aiuto</code> per l'elenco completo.`
+  );
 }
 
 async function runScheduledScan(env) {
-  const defaultChat = String(env.TELEGRAM_CHAT_ID || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean)[0];
-  if (!defaultChat || !env.GITHUB_REPO || !env.GITHUB_TOKEN) return;
+  if (!env.GITHUB_REPO || !env.GITHUB_TOKEN) return;
 
   try {
     const runsRes = await fetch(
@@ -1043,7 +1213,7 @@ async function runScheduledScan(env) {
           const rawTs = String(doc?.updated_at || doc?.generated_at || "").trim();
           const isoTs = rawTs.replace(" UTC", "Z").replace(" ", "T");
           const ts = Date.parse(isoTs);
-          if (Number.isFinite(ts) && Date.now() - ts < 230 * 60 * 1000) {
+          if (Number.isFinite(ts) && Date.now() - ts < FULL_SCAN_COOLDOWN_MS) {
             return;
           }
         }
@@ -1054,10 +1224,10 @@ async function runScheduledScan(env) {
   }
 
   await ghDispatch(env, {
-    text: "/scansiona",
-    chat_id: defaultChat,
-    update_id: `cron-${Math.floor(Date.now() / 60000)}`,
+    action: "cron",
+    pid: "",
     source: "cron",
+    update_id: `cron-${Math.floor(Date.now() / 60000)}`,
   });
 }
 

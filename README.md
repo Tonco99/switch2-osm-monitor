@@ -6,11 +6,12 @@ Monitoraggio automatico dei prezzi su **Amazon Italia, Francia, Germania e Spagn
 
 ## Come funziona
 
-* **Controllo automatico ogni ora:** il sistema verifica disponibilità, venditore, condizione e prezzo dei prodotti monitorati sui quattro negozi europei (`IT`, `FR`, `DE`, `ES`), con fallback **Keepa Chart OCR** in RAM quando la buybox diretta non è esposta.
+* **Controllo automatico programmato:** il cron su Cloudflare Worker (con backup schedulato su GitHub Actions) verifica disponibilità, venditore, condizione e prezzo dei prodotti monitorati sui quattro negozi europei (`IT`, `FR`, `DE`, `ES`), con proxy opzionale dedicato ad `amazon.it` e fallback **Keepa Chart OCR** in RAM quando la buybox diretta non è esposta.
+* **Catalogo per singolo store (`asins_by_store`):** ogni negozio mantiene il proprio elenco dedicato di codici ASIN (fino a **8** su `IT` e **4** su `FR`/`DE`/`ES` di default), evitando incroci inutili tra mercati diversi.
 * **Comandi Telegram reattivi su Edge:** ogni comando inviato in chat (o tramite pulsanti inline) viene elaborato immediatamente tramite Cloudflare Worker + GitHub Actions.
 * **Notifiche mirate senza falsi positivi:** ricevi un avviso solo quando un prodotto rispetta i filtri attivi (`nuovo` di default), scende sotto soglia con consegna italiana confermata, torna disponibile o cala di almeno **5 €** rispetto all'ultimo alert.
 * **Dashboard web e app smartphone:**
-  * Mostra schede pulite con **mini-griglia specifiche a 2 colonne**, barra delle **Soglie attive** per variante, selettore **Prodotto / Categoria** sincronizzato con le tab, stato **Live** con polling silenzioso ogni 60s, telemetria salute store (`paused_asins` inclusi) e cassetto separato per i riferimenti **Keepa OCR** senza buybox.
+  * Mostra di default gli articoli disponibili con mini-griglia specifiche a 2 colonne, barra delle **Soglie attive** per variante, selettore **Prodotto / Categoria** sincronizzato con le tab, stato **Live** con polling silenzioso ogni 60s, telemetria salute store (`paused_asins` inclusi) e cassetto separato per i riferimenti **Keepa OCR** senza buybox.
   * **Android (Chrome):** apri la dashboard → menu `⋮` → **Installa app** (o *Aggiungi a schermata Home*).
   * **iPhone (Safari):** apri la dashboard → icona **Condividi** → **Aggiungi alla schermata Home**.
 
@@ -21,10 +22,10 @@ Monitoraggio automatico dei prezzi su **Amazon Italia, Francia, Germania e Spagn
 ### 1. Consultazione e controllo immediato
 
 * **`/lista`** — Catalogo prodotti con soglie, store, ASIN seguiti, filtri e pulsanti rapidi (`Info`, `Offerte`, `Scansiona`, `Pausa`/`Riprendi`).
-* **`/info ID`** — Scheda dettagliata di un prodotto (ASIN seguiti, ASIN ignorati, keyword incluse/escluse e regole).
+* **`/info ID`** — Scheda dettagliata di un prodotto (ASIN seguiti per store, ASIN ignorati, keyword incluse/escluse e regole).
 * **`/offerte`** — Elenca le offerte confermate attualmente sotto soglia con link diretto e pulsante `🚫 Ignora ASIN`.
 * **`/stato`** — Mostra ultima scansione, stato runner, pagine lette e salute dei singoli store (`IT`, `FR`, `DE`, `ES`).
-* **`/scansiona`** — Forza subito una scansione completa senza attendere il giro orario.
+* **`/scansiona`** — Forza subito una scansione completa senza attendere il giro programmato.
 * **`/scopri ID`** — Avvia una ricerca mirata di nuovi codici ASIN su Amazon per il prodotto indicato.
 * **`/aiuto`** (o `/help`, `/start`) — Mostra la guida in chat con tutti i comandi cliccabili.
 * **`/syncmenu`** — Aggiorna il menu nativo `/` nella barra dei messaggi di Telegram.

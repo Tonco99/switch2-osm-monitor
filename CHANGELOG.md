@@ -2,6 +2,20 @@
 
 Tutte le modifiche rilevanti al progetto **PriceTracker** (`switch2-osm-monitor`) sono documentate in questo file.
 
+## [2.6.0] - 2026-12-27
+
+### Added
+- **Catalogo ASIN separato per store (`data/products.json`, `src/pianificatore.py`, `src/monitor.py`, `worker.js`):** migrazione da `asins` globale a `asins_by_store` (`IT`, `FR`, `DE`, `ES`) con tetti dedicati `max_asins_it: 8` e `max_asins_other: 4`.
+- **Interruttore proxy configurabile (`data/products.json`, `src/raccolta.py`):** aggiunto flag `settings.proxy_enabled` per attivare o disattivare il routing proxy su `amazon.it`.
+- **Trigger cron di backup su GitHub Actions (`.github/workflows/monitor.yml`):** aggiunto `schedule` alle `50 6,10,14,18,22 * * *` coordinato con il cron primario del Cloudflare Worker (`20 6,10,14,18,22 * * *`).
+
+### Changed
+- **Payload strutturato Worker → GitHub Actions (`.github/workflows/monitor.yml`, `src/monitor.py`):** passaggio diretto di `ACTION`, `TARGET_PID` e `TRIGGER_SOURCE` tramite `client_payload`.
+- **Vista predefinita dashboard (`docs/index.html`):** filtro *Disponibilità* impostato di default su *Nascondi i non disponibili* (`priced`).
+
+### Fixed
+- **Visibilità schede Keepa OCR (`docs/index.html`):** corretta `isOcrOnlyRef()` affinché i riferimenti `keepa_ocr` compaiano sempre nel cassetto dedicato indipendentemente dal `seller_type` ereditato o dal filtro `priced`.
+
 ## [2.5.0] - 2026-12-26
 
 ### Added

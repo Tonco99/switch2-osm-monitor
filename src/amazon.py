@@ -2,12 +2,12 @@ import io
 import logging
 import os
 import re
-from bs4 import BeautifulSoup
 import requests
 import raccolta as r
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_STORES = r.DEFAULT_STORES
 DEFAULT_STORE_LANGS = r.DEFAULT_STORE_LANGS
 DEFAULT_EXCLUDE_WORDS = r.DEFAULT_EXCLUDE_WORDS
 BOT_MARKERS = r.BOT_MARKERS
@@ -20,18 +20,25 @@ FBA_MARKERS = r.FBA_MARKERS
 SPONSORED_SELECTORS = r.SPONSORED_SELECTORS
 SECONDARY_USED_SELECTORS = r.SECONDARY_USED_SELECTORS
 
+set_proxy_enabled = r.set_proxy_enabled
+is_proxy_configured = r.is_proxy_configured
 new_telemetry = r.new_telemetry
 get_store_telemetry = r.get_store_telemetry
 is_bot_blocked = r.is_bot_blocked
 is_italian_delivery = r.is_italian_delivery
+is_foreign_delivery = r.is_foreign_delivery
 has_explicit_vat_excluded = r.has_explicit_vat_excluded
 is_us_vat_excluded = r.is_us_vat_excluded
 extract_fallback_price = r.extract_fallback_price
 extract_buying_choices_price = r.extract_buying_choices_price
+extract_twister_asins = r.extract_twister_asins
 extract_product_details = r.extract_product_details
 detect_condition = r.detect_condition
 detect_amazon_seller = r.detect_amazon_seller
 classify_seller = r.classify_seller
+clean_query = r.clean_query
+preprocess_keepa_image = r.preprocess_keepa_image
+fetch_keepa_ocr_price = r.fetch_keepa_ocr_price
 
 _ORIG_NEW_SESSION = r._new_http_session
 _ORIG_FETCH_HTML = r.fetch_html_with_retry
@@ -50,9 +57,15 @@ def _sync_hooks():
     )
 
 
-def fetch_page(sess, url: str, referer: str | None = None, retries: int = 3) -> r.FetchResult:
+def fetch_page(
+    sess,
+    url: str,
+    referer: str | None = None,
+    retries: int = 3,
+    use_proxy: bool = False,
+) -> r.FetchResult:
     _sync_hooks()
-    return r.fetch_page(sess, url, referer=referer, retries=retries)
+    return r.fetch_page(sess, url, referer=referer, retries=retries, use_proxy=use_proxy)
 
 
 def fetch_html_with_retry(
@@ -60,9 +73,10 @@ def fetch_html_with_retry(
     url: str,
     referer: str | None = None,
     retries: int = 3,
+    use_proxy: bool = False,
 ) -> str | None:
     _sync_hooks()
-    return _ORIG_FETCH_HTML(sess, url, referer=referer, retries=retries)
+    return _ORIG_FETCH_HTML(sess, url, referer=referer, retries=retries, use_proxy=use_proxy)
 
 
 def create_italian_shipping_session(
@@ -78,9 +92,17 @@ def search_esito(
     p: dict,
     query: str | None = None,
     default_excludes: list[str] | None = None,
+    use_proxy: bool = False,
 ) -> r.EsitoSearch:
     _sync_hooks()
-    return r.search_esito(sess, domain, p, query=query, default_excludes=default_excludes)
+    return r.search_esito(
+        sess,
+        domain,
+        p,
+        query=query,
+        default_excludes=default_excludes,
+        use_proxy=use_proxy,
+    )
 
 
 def check_esito(
@@ -91,6 +113,7 @@ def check_esito(
     stores_map: dict | None = None,
     defaults: dict | None = None,
     referer: str | None = None,
+    use_proxy: bool = False,
 ) -> r.EsitoCheck:
     _sync_hooks()
     return r.check_esito(
@@ -101,6 +124,7 @@ def check_esito(
         stores_map=stores_map,
         defaults=defaults,
         referer=referer,
+        use_proxy=use_proxy,
     )
 
 
