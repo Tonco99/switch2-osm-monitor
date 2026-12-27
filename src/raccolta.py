@@ -161,6 +161,23 @@ VAT_EXCLUDED_MARKERS = (
     "sin iva",
 )
 
+VAT_INCLUDED_MARKERS = (
+    "includono l'iva",
+    "includono l’iva",
+    "iva inclusa",
+    "comprensivi di iva",
+    "include vat",
+    "including vat",
+    "vat included",
+    "incluent la tva",
+    "tva incluse",
+    "prix ttc",
+    "inkl. mwst",
+    "inklusive mwst",
+    "incluyen el iva",
+    "iva incluido",
+)
+
 USED_MARKERS = (
     "amazon warehouse",
     "amazon seconda mano",
@@ -475,12 +492,6 @@ def create_italian_shipping_session(
         domain=cookie_domain,
     )
 
-    # Su IT evitiamo le 2 richieste dirette di warm-up: il proxy ha già IP italiano
-    # e le letture da IP USA applicano automaticamente l'IVA italiana al 22%.
-    if store.upper() == "IT":
-        tele["geo_ok"] = True
-        return sess, True
-
     base_url = f"https://www.{domain}"
     ok = False
     try:
@@ -548,6 +559,15 @@ def has_explicit_vat_excluded(soup: BeautifulSoup) -> bool:
     return any(m in txt for m in VAT_EXCLUDED_MARKERS)
 
 
+def has_explicit_vat_included(soup: BeautifulSoup) -> bool:
+    nodes = soup.select(
+        "#corePriceDisplay_desktop_feature_div, #corePrice_feature_div, "
+        "#taxInclusiveMessage, #vatMessage_feature_div, #price"
+    )
+    txt = " ".join(n.get_text(" ", strip=True).lower() for n in nodes)
+    return any(m in txt for m in VAT_INCLUDED_MARKERS)
+
+
 def is_us_vat_excluded(html: str) -> bool:
     if not html:
         return False
@@ -555,7 +575,6 @@ def is_us_vat_excluded(html: str) -> bool:
     return (
         '"countrycode":"us"' in low
         or '"marketplaceid":"atvpdkikx0der"' in low
-        or any(m in low for m in NON_ITALY_MARKERS)
     )
 
 
@@ -684,9 +703,7 @@ def is_foreign_delivery(soup: BeautifulSoup, html: str = "") -> bool:
         "#deliveryBlockMessage, #mir-layout-DELIVERY_BLOCK"
     )
     txt = " ".join(b.get_text(" ", strip=True).lower() for b in blocks)
-    if any(m in txt for m in NON_ITALY_MARKERS):
-        return True
-    return bool(html and is_us_vat_excluded(html))
+    return any(m in txt for m in NON_ITALY_MARKERS)
 
 
 def price_with_status(
@@ -703,6 +720,8 @@ def price_with_status(
     """
     if price is None:
         return None, "unavailable", None
+    if has_explicit_vat_included(soup):
+        return price, "confirmed", None
     foreign = is_foreign_delivery(soup, html)
     italy = (is_italian_delivery(soup) or domestic) and not foreign
     explicit_net = has_explicit_vat_excluded(soup)

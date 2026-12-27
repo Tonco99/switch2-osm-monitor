@@ -155,6 +155,17 @@ class MonitorTest(unittest.TestCase):
         self.assertTrue(res["vat_excluded"])
         self.assertTrue(res["alert"])
 
+    def test_explicit_vat_included_prevents_double_vat(self):
+        res = self._run_check(
+            geo="<div id=glow-ingress-block>Deliver to United States</div>",
+            price='<span class="a-price"><span class=a-offscreen>538,90 €</span></span>'
+            '<div id="taxInclusiveMessage">I prezzi includono l\'IVA.</div>',
+            store="IT",
+        )
+        self.assertEqual(res["price"], 538.90)
+        self.assertIsNone(res["net_price"])
+        self.assertFalse(res["vat_excluded"])
+
     def test_foreign_round_price_360_not_treated_as_vat_included(self):
         res = self._run_check(
             geo="<div id=glow-ingress-block>Livrer en France</div>",
@@ -886,7 +897,7 @@ class MonitorTest(unittest.TestCase):
         self.assertFalse(m.c.is_bot_blocked(valid_html))
         self.assertTrue(m.c.is_bot_blocked("<form action='/errors/validateCaptcha'>Robot Check</form>"))
 
-    def test_session_headers_keep_native_user_agent_and_it_skips_warmup(self):
+    def test_session_headers_keep_native_user_agent_and_warm_up_geo(self):
         captured_headers = []
 
         class DummyResp:
@@ -908,7 +919,7 @@ class MonitorTest(unittest.TestCase):
         with patch.object(m.c, "_new_http_session", return_value=DummySession()):
             sess, ok = m.c.create_italian_shipping_session("IT", "amazon.it")
             self.assertTrue(ok)
-            self.assertEqual(len(captured_headers), 0)
+            self.assertEqual(len(captured_headers), 1)
             self.assertNotIn("Accept-Encoding", sess.headers)
             self.assertEqual(sess.headers["User-Agent"], "ChromeImpersonated/131")
             html = m.c.fetch_html_with_retry(sess, "https://www.amazon.it/dp/B0HCPTNRZJ")
