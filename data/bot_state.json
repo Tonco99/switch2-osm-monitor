@@ -49,8 +49,8 @@
  },
  "missing_counts": {},
  "force": false,
- "store_rot": 2,
- "prod_rot": 2,
+ "store_rot": 3,
+ "prod_rot": 0,
  "query_idx": {
   "switch_IT": 0,
   "ps5_IT": 1,
@@ -63,7 +63,7 @@
   "ricevitore-tivusat-humax_IT": 0
  },
  "asin_meta": {},
- "last_scan": 1798568705.884857,
+ "last_scan": 1798583051.952623,
  "discover": null,
  "last_discovery": {
   "switch": 1798349495.0246363,
@@ -114,7 +114,7 @@
    "no_price": 3
   },
   "ps5_IT_B08H93ZRK9": {
-   "last_attempt": 1798568470.5316432,
+   "last_attempt": 1798582872.8553681,
    "no_price": 0,
    "use_proxy": true
   },
@@ -137,12 +137,12 @@
    "use_proxy": true
   },
   "ricevitore-tivusat-humax_IT_B09M76KMSH": {
-   "last_attempt": 1798568470.5316432,
+   "last_attempt": 1798582872.8553681,
    "no_price": 0,
    "use_proxy": true
   },
   "ricevitore-tivusat-humax_IT_B08HJ2HK8Y": {
-   "last_attempt": 1798568470.5316432,
+   "last_attempt": 1798582872.8553681,
    "no_price": 0,
    "use_proxy": true
   },
@@ -248,6 +248,6 @@
  },
  "proxy_usage": {
   "month": "2026-12",
-  "count": 105
+  "count": 108
  }
 }
