@@ -2,7 +2,6 @@
  "prev_prices": {
   "switch_IT_B0HK2C5R1M": 546.9,
   "ps5_IT_B08H93ZRK9": 1089.99,
-  "ps5_FR_B09ZYB72VP": null,
   "ps5_IT_B09ZYB72VP": null,
   "ps5_DE_B0B5DM6254": null,
   "ps5_DE_B09ZYB72VP": null,
@@ -17,11 +16,11 @@
   "switch_IT_B0HKZGTQTH": 552.9,
   "switch_FR_B0HNSLY5D4": 491.99,
   "switch_DE_B0HKX3NKMQ": null,
-  "switch_ES_B0HCPTNRZJ": null,
-  "switch_IT_B0HCPTNRZJ": 474.5,
-  "switch_ES_B0HNPC5QQ3": null,
-  "switch_IT_B0HNPC5QQ3": 499.0,
-  "switch_ES_B0HVQ5QYVL": 529.0,
+  "switch_ES_B0HCPTNRZJ": 394.21,
+  "switch_IT_B0HCPTNRZJ": 392.62,
+  "switch_ES_B0HNPC5QQ3": 404.13,
+  "switch_IT_B0HNPC5QQ3": 409.83,
+  "switch_ES_B0HVQ5QYVL": 437.19,
   "switch_FR_B0HNSPVHZZ": 461.8,
   "ps5_IT_B08H97NYGP": 1089.99,
   "ps5_IT_B08H95Y452": null,
@@ -34,31 +33,38 @@
   "ps5_ES_B08LM3KW18": null,
   "switch_FR_B0HKWPTDZT": 504.99,
   "switch_FR_B0HCPTNRZJ": null,
-  "switch_ES_B0H5RLSHZ4": 509.9,
+  "switch_ES_B0H5RLSHZ4": 421.4,
   "switch_DE_B0HKSWT76L": null,
   "switch_DE_B0HN2D9ZD8": null,
-  "switch_DE_B0H5RLSHZ4": null
+  "switch_DE_B0H5RLSHZ4": null,
+  "ps5_FR_B0CQPMYTVM": 1089.99
  },
  "alerted": {
-  "switch_FR_B0HNSPVHZZ": 461.8
+  "switch_FR_B0HNSPVHZZ": 461.8,
+  "switch_ES_B0HCPTNRZJ": 394.21,
+  "switch_IT_B0HCPTNRZJ": 392.62,
+  "switch_ES_B0HNPC5QQ3": 404.13,
+  "switch_IT_B0HNPC5QQ3": 409.83,
+  "switch_ES_B0HVQ5QYVL": 437.19,
+  "switch_ES_B0H5RLSHZ4": 421.4
  },
  "missing_counts": {},
  "force": false,
- "store_rot": 2,
- "prod_rot": 1,
+ "store_rot": 3,
+ "prod_rot": 2,
  "query_idx": {
   "switch_IT": 0,
   "ps5_IT": 0,
   "switch_FR": 0,
-  "ps5_FR": 1,
-  "ps5_DE": 4,
+  "ps5_FR": 2,
+  "ps5_DE": 0,
   "switch_DE": 0,
-  "ps5_ES": 0,
+  "ps5_ES": 1,
   "switch_ES": 0,
   "ricevitore-tivusat-humax_IT": 0
  },
  "asin_meta": {},
- "last_scan": 1798496811.06181,
+ "last_scan": 1798525567.17601,
  "discover": null,
  "last_discovery": {
   "switch": 1798349495.0246363,
@@ -66,33 +72,33 @@
   "ricevitore-tivusat-humax": 1798349495.0246363,
   "ricevitore-tivusat-humax_IT": 1798453295.0773184,
   "switch_IT": 1798453295.0773184,
-  "ps5_ES": 1798496501.729024,
+  "ps5_ES": 1798525269.9567273,
   "ps5_IT": 1798478354.5755243,
   "switch_DE": 1798478354.5755243,
-  "ps5_FR": 1798438869.2009706,
+  "ps5_FR": 1798525269.9567273,
   "ps5_DE": 1798438869.2009706,
   "switch_FR": 1798478354.5755243,
   "switch_ES": 1798478354.5755243
  },
  "asin_stats": {
   "switch_IT_B0HCPTNRZJ": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0
   },
   "switch_ES_B0HCPTNRZJ": {
-   "last_attempt": 1798496501.729024,
-   "no_price": 1
+   "last_attempt": 1798525269.9567273,
+   "no_price": 0
   },
   "switch_IT_B0HNPC5QQ3": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0
   },
   "switch_ES_B0HNPC5QQ3": {
-   "last_attempt": 1798496501.729024,
-   "no_price": 1
+   "last_attempt": 1798525269.9567273,
+   "no_price": 0
   },
   "switch_IT_B0HK2C5R1M": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0,
    "use_proxy": true
   },
@@ -109,13 +115,9 @@
    "no_price": 3
   },
   "ps5_IT_B08H93ZRK9": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0,
    "use_proxy": true
-  },
-  "ps5_FR_B09ZYB72VP": {
-   "last_attempt": 1798312878.0926828,
-   "no_price": 2
   },
   "ps5_DE_B0B5DM6254": {
    "last_attempt": 1798319281.585053,
@@ -126,43 +128,43 @@
    "no_price": 2
   },
   "ps5_IT_B0FX33LHHD": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0,
    "use_proxy": true
   },
   "ps5_IT_B0FX2VBNMF": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0,
    "use_proxy": true
   },
   "ricevitore-tivusat-humax_IT_B09M76KMSH": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0,
    "use_proxy": true
   },
   "ricevitore-tivusat-humax_IT_B08HJ2HK8Y": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0,
    "use_proxy": true
   },
   "switch_IT_B0HKZK1HF5": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0
   },
   "switch_IT_B0HN295JR9": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0
   },
   "switch_IT_B0HKZGTQTH": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0
   },
   "switch_FR_B0HNSLY5D4": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0
   },
   "switch_ES_B0HVQ5QYVL": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0
   },
   "switch_DE_B0HKX3NKMQ": {
@@ -170,11 +172,11 @@
    "no_price": 1
   },
   "switch_FR_B0HNSPVHZZ": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0
   },
   "ps5_IT_B08H97NYGP": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0,
    "use_proxy": true
   },
@@ -211,7 +213,7 @@
    "no_price": 2
   },
   "switch_FR_B0HKWPTDZT": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0
   },
   "switch_FR_B0HCPTNRZJ": {
@@ -219,20 +221,24 @@
    "no_price": 2
   },
   "switch_ES_B0H5RLSHZ4": {
-   "last_attempt": 1798496501.729024,
+   "last_attempt": 1798525269.9567273,
    "no_price": 0
   },
   "switch_DE_B0HKSWT76L": {
-   "last_attempt": 1798496501.729024,
-   "no_price": 1
+   "last_attempt": 1798525269.9567273,
+   "no_price": 2
   },
   "switch_DE_B0HN2D9ZD8": {
-   "last_attempt": 1798496501.729024,
-   "no_price": 1
+   "last_attempt": 1798525269.9567273,
+   "no_price": 2
   },
   "switch_DE_B0H5RLSHZ4": {
-   "last_attempt": 1798496501.729024,
-   "no_price": 1
+   "last_attempt": 1798525269.9567273,
+   "no_price": 2
+  },
+  "ps5_FR_B0CQPMYTVM": {
+   "last_attempt": 1798525269.9567273,
+   "no_price": 0
   }
  },
  "manual_scan": false,
@@ -243,6 +249,6 @@
  },
  "proxy_usage": {
   "month": "2026-12",
-  "count": 73
+  "count": 80
  }
 }
