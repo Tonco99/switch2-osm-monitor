@@ -193,7 +193,8 @@
      "B0HK2C5R1M",
      "B0HKZK1HF5",
      "B0HN295JR9",
-     "B0HKZGTQTH"
+     "B0HKZGTQTH",
+     "B0F3GWXLTS"
     ],
     "FR": [
      "B0HNSLY5D4",
@@ -226,6 +227,7 @@
     "B0HKZK1HF5",
     "B0HN295JR9",
     "B0HKZGTQTH",
+    "B0F3GWXLTS",
     "B0HNSLY5D4",
     "B0HNSPVHZZ",
     "B0HKWPTDZT",
@@ -316,9 +318,9 @@
     ],
     "FR": [
      "B0CLTBHXWQ",
-     "B0B5DM6254",
-     "B09ZYB72VP",
-     "B0CSD3KPPG"
+     "B0CSD3KPPG",
+     "B0DM8SFRJV",
+     "B0CQPMYTVM"
     ],
     "DE": [
      "B0CLTBHXWQ",
@@ -357,8 +359,8 @@
     "B08H97NYGP",
     "B08H95Y452",
     "B0CLTBHXWQ",
-    "B0B5DM6254",
     "B0CSD3KPPG",
+    "B0B5DM6254",
     "B0FRYBZR91",
     "B0H4FB1WQP",
     "B0D9QKL7QK",
@@ -393,7 +395,8 @@
    "asins_by_store": {
     "IT": [
      "B09M76KMSH",
-     "B08HJ2HK8Y"
+     "B08HJ2HK8Y",
+     "B09996CZ7Q"
     ]
    },
    "pinned_asins": [
@@ -403,7 +406,8 @@
    "ignored_asins": [],
    "asins": [
     "B09M76KMSH",
-    "B08HJ2HK8Y"
+    "B08HJ2HK8Y",
+    "B09996CZ7Q"
    ]
   }
  ]
