@@ -1,7 +1,7 @@
 {
- "updated_at": "2026-12-31 18:25 UTC",
- "read": 26,
- "pages": 32,
+ "updated_at": "2026-12-31 22:25 UTC",
+ "read": 23,
+ "pages": 30,
  "store_status": {
   "IT": "ok",
   "FR": "ok",
@@ -32,124 +32,6 @@
  },
  "items": [
   {
-   "product": "ricevitore-tivusat-humax",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B09M76KMSH",
-   "title": "Humax HD-3801S2 TIVUMAX TIVUSAT Digital Satellite Receiver",
-   "price": 99.9,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 85,
-   "variant": "base",
-   "bundle": false,
-   "condition": "new",
-   "seller_type": "third",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B09M76KMSH",
-   "checked_at": "2026-12-31 18:21 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-26 21:34 UTC",
-     "p": 99.9
-    }
-   ]
-  },
-  {
-   "product": "ricevitore-tivusat-humax",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B08HJ2HK8Y",
-   "title": "Humax HD Satellite Receiver with S2 HD-3600S2 Coding + Tivùsat Card",
-   "price": 99.9,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 85,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "third",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B08HJ2HK8Y",
-   "checked_at": "2026-12-31 18:21 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-26 21:35 UTC",
-     "p": 99.9
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0HCPTNRZJ",
-   "title": "Nintendo Switch 2",
-   "price": 388.42,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 21,
-   "target": 450,
-   "variant": "base",
-   "bundle": false,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": true,
-   "alert": true,
-   "url": "https://www.amazon.es/dp/B0HCPTNRZJ",
-   "checked_at": "2026-12-31 18:21 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-31 14:22 UTC",
-     "p": 388.42
-    }
-   ]
-  },
-  {
-   "product": "ricevitore-tivusat-humax",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B09996CZ7Q",
-   "title": "Humax – Ricevitore Satellitare HD con codifica S2 HD-3601S2 + scheda Tivùsat",
-   "price": 100.29,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 85,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B09996CZ7Q",
-   "checked_at": "2026-12-31 18:21 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-31 10:25 UTC",
-     "p": 100.29
-    }
-   ]
-  },
-  {
    "product": "switch",
    "store": "IT",
    "flag": "🇮🇹",
@@ -171,7 +53,7 @@
    "verified": true,
    "alert": true,
    "url": "https://www.amazon.it/dp/B0HCPTNRZJ",
-   "checked_at": "2026-12-31 18:21 UTC",
+   "checked_at": "2026-12-31 22:21 UTC",
    "stale": false,
    "history": [
     {
@@ -225,17 +107,17 @@
    ]
   },
   {
-   "product": "ps5",
+   "product": "ricevitore-tivusat-humax",
    "store": "IT",
    "flag": "🇮🇹",
-   "asin": "B08H93ZRK9",
-   "title": "Sony PlayStation 5",
-   "price": 1089.99,
+   "asin": "B09M76KMSH",
+   "title": "Humax HD-3801S2 TIVUMAX TIVUSAT Digital Satellite Receiver",
+   "price": 99.9,
    "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
    "vat_rate": 22,
-   "target": 800,
+   "target": 85,
    "variant": "base",
    "bundle": false,
    "condition": "new",
@@ -243,17 +125,13 @@
    "tags": {},
    "verified": true,
    "alert": false,
-   "url": "https://www.amazon.it/dp/B08H93ZRK9",
-   "checked_at": "2026-12-31 18:21 UTC",
+   "url": "https://www.amazon.it/dp/B09M76KMSH",
+   "checked_at": "2026-12-31 22:21 UTC",
    "stale": false,
    "history": [
     {
-     "t": "2026-12-26 02:04 UTC",
-     "p": 1099.99
-    },
-    {
-     "t": "2026-12-27 05:34 UTC",
-     "p": 1089.99
+     "t": "2026-12-26 21:34 UTC",
+     "p": 99.9
     }
    ]
   },
@@ -279,7 +157,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.fr/dp/B0HNSLY5D4",
-   "checked_at": "2026-12-31 18:22 UTC",
+   "checked_at": "2026-12-31 22:21 UTC",
    "stale": false,
    "history": [
     {
@@ -297,31 +175,130 @@
    ]
   },
   {
-   "product": "switch",
-   "store": "DE",
-   "flag": "🇩🇪",
-   "asin": "B0HKX3NKMQ",
-   "title": "Nintendo Switch 2",
-   "price": 517.03,
-   "price_status": "estimated",
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B08H93ZRK9",
+   "title": "Sony PlayStation 5",
+   "price": 1089.99,
+   "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 19,
+   "vat_rate": 22,
+   "target": 800,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "third",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B08H93ZRK9",
+   "checked_at": "2026-12-31 22:21 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-26 02:04 UTC",
+     "p": 1099.99
+    },
+    {
+     "t": "2026-12-27 05:34 UTC",
+     "p": 1089.99
+    }
+   ]
+  },
+  {
+   "product": "ricevitore-tivusat-humax",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B08HJ2HK8Y",
+   "title": "Humax HD Satellite Receiver with S2 HD-3600S2 Coding + Tivùsat Card",
+   "price": 99.9,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 85,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "third",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B08HJ2HK8Y",
+   "checked_at": "2026-12-31 22:21 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-26 21:35 UTC",
+     "p": 99.9
+    }
+   ]
+  },
+  {
+   "product": "ricevitore-tivusat-humax",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B09996CZ7Q",
+   "title": "Humax – Ricevitore Satellitare HD con codifica S2 HD-3601S2 + scheda Tivùsat",
+   "price": 100.29,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 85,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B09996CZ7Q",
+   "checked_at": "2026-12-31 22:22 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-31 10:25 UTC",
+     "p": 100.29
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2",
+   "price": 387.6,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 21,
    "target": 450,
    "variant": "base",
    "bundle": false,
-   "condition": "unknown",
-   "seller_type": "unknown",
+   "condition": "new",
+   "seller_type": "amazon",
    "tags": {
     "batteria": "probabile"
    },
-   "verified": false,
-   "alert": false,
-   "history": [],
-   "url": "https://www.amazon.de/dp/B0HKX3NKMQ",
-   "checked_at": "2026-12-31 10:21 UTC",
-   "stale": true,
-   "price_source": "keepa_ocr"
+   "verified": true,
+   "alert": true,
+   "url": "https://www.amazon.es/dp/B0HCPTNRZJ",
+   "checked_at": "2026-12-31 22:22 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-31 14:22 UTC",
+     "p": 388.42
+    },
+    {
+     "t": "2026-12-31 22:22 UTC",
+     "p": 387.6
+    }
+   ]
   },
   {
    "product": "ps5",
@@ -349,66 +326,6 @@
   },
   {
    "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0HNPC5QQ3",
-   "title": "Nintendo Switch 2 + Nintendo Switch Sport Resort + 3 meses Switch Online",
-   "price": 404.13,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 21,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": true,
-   "alert": true,
-   "url": "https://www.amazon.es/dp/B0HNPC5QQ3",
-   "checked_at": "2026-12-31 18:23 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-31 14:23 UTC",
-     "p": 404.13
-    }
-   ]
-  },
-  {
-   "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B08H97NYGP",
-   "title": "Sony PlayStation 5",
-   "price": 1089.99,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 800,
-   "variant": "base",
-   "bundle": false,
-   "condition": "new",
-   "seller_type": "third",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B08H97NYGP",
-   "checked_at": "2026-12-31 18:23 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-30 10:25 UTC",
-     "p": 1089.99
-    }
-   ]
-  },
-  {
-   "product": "switch",
    "store": "IT",
    "flag": "🇮🇹",
    "asin": "B0HNPC5QQ3",
@@ -429,7 +346,7 @@
    "verified": true,
    "alert": true,
    "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
-   "checked_at": "2026-12-31 18:23 UTC",
+   "checked_at": "2026-12-31 22:23 UTC",
    "stale": false,
    "history": [
     {
@@ -464,7 +381,7 @@
    "verified": true,
    "alert": true,
    "url": "https://www.amazon.fr/dp/B0HNSPVHZZ",
-   "checked_at": "2026-12-31 18:23 UTC",
+   "checked_at": "2026-12-31 22:23 UTC",
    "stale": false,
    "history": [
     {
@@ -498,12 +415,41 @@
    ]
   },
   {
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B08H97NYGP",
+   "title": "Sony PlayStation 5",
+   "price": 1089.99,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 800,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "third",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B08H97NYGP",
+   "checked_at": "2026-12-31 22:23 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-30 10:25 UTC",
+     "p": 1089.99
+    }
+   ]
+  },
+  {
    "product": "switch",
    "store": "ES",
    "flag": "🇪🇸",
-   "asin": "B0HVQ5QYVL",
-   "title": "Nintendo Switch 2 HW Edición Duskbloods",
-   "price": 437.19,
+   "asin": "B0HNPC5QQ3",
+   "title": "Nintendo Switch 2 + Nintendo Switch Sport Resort + 3 meses Switch Online",
+   "price": 404.13,
    "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
@@ -518,13 +464,13 @@
    },
    "verified": true,
    "alert": true,
-   "url": "https://www.amazon.es/dp/B0HVQ5QYVL",
-   "checked_at": "2026-12-31 18:23 UTC",
+   "url": "https://www.amazon.es/dp/B0HNPC5QQ3",
+   "checked_at": "2026-12-31 22:23 UTC",
    "stale": false,
    "history": [
     {
-     "t": "2026-12-31 14:24 UTC",
-     "p": 437.19
+     "t": "2026-12-31 14:23 UTC",
+     "p": 404.13
     }
    ]
   },
@@ -550,7 +496,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HK2C5R1M",
-   "checked_at": "2026-12-31 18:24 UTC",
+   "checked_at": "2026-12-31 22:23 UTC",
    "stale": false,
    "history": [
     {
@@ -601,12 +547,43 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.fr/dp/B0HKWPTDZT",
-   "checked_at": "2026-12-31 18:24 UTC",
+   "checked_at": "2026-12-31 22:24 UTC",
    "stale": false,
    "history": [
     {
      "t": "2026-12-28 13:12 UTC",
      "p": 504.99
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HVQ5QYVL",
+   "title": "Nintendo Switch 2 HW Edición Duskbloods",
+   "price": 437.19,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 21,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": true,
+   "alert": true,
+   "url": "https://www.amazon.es/dp/B0HVQ5QYVL",
+   "checked_at": "2026-12-31 22:24 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-31 14:24 UTC",
+     "p": 437.19
     }
    ]
   },
@@ -632,7 +609,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HKZK1HF5",
-   "checked_at": "2026-12-31 18:24 UTC",
+   "checked_at": "2026-12-31 22:24 UTC",
    "stale": false,
    "history": [
     {
@@ -667,7 +644,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.fr/dp/B0HKWS36BD",
-   "checked_at": "2026-12-31 18:24 UTC",
+   "checked_at": "2026-12-31 22:24 UTC",
    "stale": false,
    "history": [
     {
@@ -698,7 +675,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HN295JR9",
-   "checked_at": "2026-12-31 18:24 UTC",
+   "checked_at": "2026-12-31 22:24 UTC",
    "stale": false,
    "history": [
     {
@@ -733,7 +710,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HKZGTQTH",
-   "checked_at": "2026-12-31 18:24 UTC",
+   "checked_at": "2026-12-31 22:24 UTC",
    "stale": false,
    "history": [
     {
@@ -768,7 +745,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0F3GWXLTS",
-   "checked_at": "2026-12-31 18:25 UTC",
+   "checked_at": "2026-12-31 22:24 UTC",
    "stale": false,
    "history": [
     {
@@ -782,117 +759,46 @@
    ]
   },
   {
-   "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0H5RLSHZ4",
-   "title": "Nintendo Switch 2 HW + Pokopia (para descargar) Switch 2",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 21,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {
-    "batteria": "n.d."
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.es/dp/B0H5RLSHZ4",
-   "checked_at": "2026-12-31 18:25 UTC",
-   "stale": false,
-   "history": []
-  },
-  {
    "product": "ps5",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B089ZKD5RL",
-   "title": "Gran Turismo 7 | Standard Edition [PlayStation 5]",
-   "price": null,
-   "price_status": "unavailable",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0CNKDMHPD",
+   "title": "PlayStation 5 Standard Edition Slim (Nordic)",
+   "price": 1187.0,
+   "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 21,
+   "vat_rate": 22,
    "target": 850,
    "variant": "base",
    "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
+   "condition": "new",
+   "seller_type": "third",
    "tags": {},
-   "verified": false,
+   "verified": true,
    "alert": false,
-   "url": "https://www.amazon.es/dp/B089ZKD5RL",
-   "checked_at": "2026-12-31 18:25 UTC",
+   "url": "https://www.amazon.it/dp/B0CNKDMHPD",
+   "checked_at": "2026-12-31 22:25 UTC",
    "stale": false,
-   "history": []
-  },
-  {
-   "product": "ps5",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B09GSQGJ2F",
-   "title": "Playstation Gran Turismo 7 [PS5]",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 21,
-   "target": 800,
-   "variant": "base",
-   "bundle": false,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {},
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.es/dp/B09GSQGJ2F",
-   "checked_at": "2026-12-31 18:25 UTC",
-   "stale": false,
-   "history": []
+   "history": [
+    {
+     "t": "2026-12-31 22:25 UTC",
+     "p": 1187.0
+    }
+   ]
   },
   {
    "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0HKWYPTFK",
-   "title": "Nintendo Switch 2 Console + Pokemon Pokopia - Switch 2",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 21,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {
-    "batteria": "n.d."
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.es/dp/B0HKWYPTFK",
-   "checked_at": "2026-12-31 18:25 UTC",
-   "stale": false,
-   "history": []
-  },
-  {
-   "product": "ps5",
    "store": "DE",
    "flag": "🇩🇪",
-   "asin": "B0CLTBHXWQ",
-   "title": "PlayStation 5",
-   "price": 847.0,
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2",
+   "price": 467.04,
    "price_status": "estimated",
    "net_price": null,
    "vat_excluded": false,
    "vat_rate": 19,
-   "target": 800,
+   "target": 450,
    "variant": "base",
    "bundle": false,
    "condition": "unknown",
@@ -901,10 +807,59 @@
    "verified": false,
    "alert": false,
    "history": [],
-   "url": "https://www.amazon.de/dp/B0CLTBHXWQ",
-   "checked_at": "2026-12-31 10:22 UTC",
+   "url": "https://www.amazon.de/dp/B0HCPTNRZJ",
+   "checked_at": "2026-12-31 22:25 UTC",
    "stale": true,
    "price_source": "keepa_ocr"
+  },
+  {
+   "product": "switch",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0HHF882NL",
+   "title": "Nintendo Switch 2",
+   "price": 537.03,
+   "price_status": "estimated",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "history": [],
+   "url": "https://www.amazon.de/dp/B0HHF882NL",
+   "checked_at": "2026-12-31 22:25 UTC",
+   "stale": true,
+   "price_source": "keepa_ocr"
+  },
+  {
+   "product": "switch",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0F3JM95S4",
+   "title": "Nintendo Switch 2",
+   "price": null,
+   "price_status": "unavailable",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 19,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "history": [],
+   "url": "https://www.amazon.de/dp/B0F3JM95S4",
+   "checked_at": "2026-12-31 22:25 UTC",
+   "stale": true
   }
  ],
  "products": [
@@ -974,14 +929,14 @@
   "IT": {
    "status": "ok",
    "geo_ok": true,
-   "pages": 13,
-   "read": 12,
-   "priced": 12,
+   "pages": 16,
+   "read": 13,
+   "priced": 13,
    "blocks": 0,
    "paused_asins": 6,
-   "requests": 13,
-   "proxy_requests": 6,
-   "ok_200": 13,
+   "requests": 16,
+   "proxy_requests": 8,
+   "ok_200": 16,
    "not_found": 0,
    "http_403": 0,
    "http_429": 0,
@@ -994,14 +949,14 @@
   "FR": {
    "status": "ok",
    "geo_ok": true,
-   "pages": 8,
-   "read": 7,
+   "pages": 5,
+   "read": 4,
    "priced": 4,
    "blocks": 0,
    "paused_asins": 3,
-   "requests": 8,
+   "requests": 5,
    "proxy_requests": 0,
-   "ok_200": 8,
+   "ok_200": 5,
    "not_found": 0,
    "http_403": 0,
    "http_429": 0,
@@ -1034,14 +989,14 @@
   "ES": {
    "status": "ok",
    "geo_ok": true,
-   "pages": 9,
-   "read": 7,
+   "pages": 7,
+   "read": 6,
    "priced": 3,
    "blocks": 0,
    "paused_asins": 5,
-   "requests": 9,
+   "requests": 7,
    "proxy_requests": 0,
-   "ok_200": 9,
+   "ok_200": 7,
    "not_found": 0,
    "http_403": 0,
    "http_429": 0,

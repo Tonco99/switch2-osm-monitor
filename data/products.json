@@ -308,14 +308,14 @@
    "regole": {},
    "asins_by_store": {
     "IT": [
-     "B09ZYB72VP",
      "B0CQPMYTVM",
      "B0DM8SFRJV",
      "B08H93ZRK9",
      "B0FX33LHHD",
      "B0FX2VBNMF",
      "B08H97NYGP",
-     "B08H95Y452"
+     "B08H95Y452",
+     "B0CNKDMHPD"
     ],
     "FR": [
      "B0CLTBHXWQ",
@@ -351,7 +351,6 @@
    },
    "pinned_asins": [],
    "asins": [
-    "B09ZYB72VP",
     "B0CQPMYTVM",
     "B0DM8SFRJV",
     "B08H93ZRK9",
@@ -359,9 +358,11 @@
     "B0FX2VBNMF",
     "B08H97NYGP",
     "B08H95Y452",
+    "B0CNKDMHPD",
     "B0CLTBHXWQ",
     "B0CSD3KPPG",
     "B0B5DM6254",
+    "B09ZYB72VP",
     "B0FRYBZR91",
     "B0DJH2NS6R",
     "B0GZ4G8JL9",
