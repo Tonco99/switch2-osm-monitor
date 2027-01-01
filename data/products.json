@@ -7,7 +7,8 @@
   "max_pages_per_run": 32,
   "dead_scan_limit": 15,
   "proxy_enabled": true,
-  "summary": true
+  "summary": true,
+  "pending_scan": true
  },
  "stores": {
   "IT": {
