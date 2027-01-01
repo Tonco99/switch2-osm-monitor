@@ -243,6 +243,10 @@ function ghHeaders(env) {
   };
 }
 
+/**
+ * @param {string} url
+ * @param {RequestInit} [opts]
+ */
 function ghFetch(url, opts = {}) {
   return fetch(url, {
     ...opts,
@@ -250,6 +254,10 @@ function ghFetch(url, opts = {}) {
   });
 }
 
+/**
+ * @param {Record<string, any>} env
+ * @param {string} path
+ */
 async function ghGetJson(env, path) {
   const res = await ghFetch(
     `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`,
@@ -275,8 +283,16 @@ async function ghGetJson(env, path) {
   return { json: await rawRes.json(), sha: body?.sha || null };
 }
 
+/**
+ * @param {Record<string, any>} env
+ * @param {string} path
+ * @param {unknown} obj
+ * @param {string | null | undefined} sha
+ * @param {string} message
+ */
 async function ghPutJson(env, path, obj, sha, message) {
   const content = b64EncodeUtf8(JSON.stringify(obj, null, 1) + "\n");
+  /** @type {{ message: string, content: string, sha?: string }} */
   const payload = { message, content };
   if (sha) payload.sha = sha;
   const res = await ghFetch(
@@ -288,9 +304,7 @@ async function ghPutJson(env, path, obj, sha, message) {
     }
   );
   if (res.status === 409) {
-    const err = new Error("CONFLICT_409");
-    err.status = 409;
-    throw err;
+    throw Object.assign(new Error("CONFLICT_409"), { status: 409 });
   }
   if (!res.ok) throw new Error(`GitHub PUT ${path}: ${res.status}`);
 }
@@ -356,6 +370,11 @@ async function ghLatestRunStatus(env) {
   }
 }
 
+/**
+ * @param {Record<string, any>} env
+ * @param {string} method
+ * @param {Record<string, any>} body
+ */
 async function tgCall(env, method, body) {
   if (!env.TELEGRAM_BOT_TOKEN) return null;
   const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
@@ -364,6 +383,7 @@ async function tgCall(env, method, body) {
     body: JSON.stringify(body),
   });
   if (!res.ok && body.parse_mode && body.text) {
+    /** @type {Record<string, any>} */
     const fallback = { ...body, text: body.text.replace(/<[^>]+>/g, "") };
     delete fallback.parse_mode;
     return fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
@@ -412,6 +432,7 @@ async function sendReply(env, chatId, text, replyMarkup = null, silent = false) 
   const chunks = splitHtmlBlocks(text);
   for (let i = 0; i < chunks.length; i++) {
     const isLast = i === chunks.length - 1;
+    /** @type {Record<string, any>} */
     const payload = {
       chat_id: chatId,
       text: chunks[i],
@@ -427,6 +448,7 @@ async function sendReply(env, chatId, text, replyMarkup = null, silent = false) 
 async function editOrSendReply(env, chatId, messageId, text, replyMarkup = null) {
   const chunks = splitHtmlBlocks(text);
   if (messageId && chunks.length === 1) {
+    /** @type {Record<string, any>} */
     const payload = {
       chat_id: chatId,
       message_id: messageId,
@@ -483,6 +505,11 @@ function infoKeyboard(p) {
   };
 }
 
+/**
+ * @param {Record<string, any>} env
+ * @param {boolean} summaryOn
+ * @param {boolean} proxyOn
+ */
 function statusKeyboard(env, summaryOn, proxyOn) {
   const toggleRecap = summaryOn
     ? { text: "🔔 Recap: ON", callback_data: "inline:/riepilogo off" }
@@ -490,6 +517,7 @@ function statusKeyboard(env, summaryOn, proxyOn) {
   const toggleProxy = proxyOn
     ? { text: "🌐 Proxy: ON", callback_data: "inline:/proxy off" }
     : { text: "🚫 Proxy: OFF", callback_data: "inline:/proxy on" };
+  /** @type {Array<Array<{ text: string, callback_data?: string, url?: string }>>} */
   const rows = [
     [toggleRecap, toggleProxy],
     [{ text: "🔄 Scansiona ora", callback_data: "cmd:/scansiona" }],
@@ -505,6 +533,7 @@ function offerKeyboard(x) {
   const storeCode = String(x.store || "it").toLowerCase();
   const domainLbl = `Amazon.${storeCode}`;
   const url = x.url || canonicalUrl(storeCode, x.asin);
+  /** @type {Array<{ text: string, url?: string, callback_data?: string }>} */
   const row = [{ text: `🛒 Apri su ${domainLbl}`, url }];
   if (x.product && x.asin) {
     row.push({
