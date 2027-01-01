@@ -157,6 +157,13 @@ VAT_CONTAINER_SELECTORS = (
     "#vatMessage_feature_div",
 )
 
+VAT_INCLUDED_SELECTORS = (
+    "#corePriceDisplay_desktop_feature_div",
+    "#corePrice_feature_div",
+    "#taxInclusiveMessage",
+    "#vatMessage_feature_div",
+)
+
 VAT_EXCLUDED_MARKERS = (
     "iva esclusa",
     "esclusa iva",
@@ -656,7 +663,7 @@ def has_explicit_vat_excluded(soup: BeautifulSoup) -> bool:
 
 
 def has_explicit_vat_included(soup: BeautifulSoup) -> bool:
-    nodes = soup.select(", ".join(VAT_CONTAINER_SELECTORS))
+    nodes = soup.select(", ".join(VAT_INCLUDED_SELECTORS))
     txt = " ".join(n.get_text(" ", strip=True).lower() for n in nodes)
     return any(m in txt for m in VAT_INCLUDED_MARKERS)
 
@@ -795,21 +802,30 @@ def is_foreign_delivery(soup: BeautifulSoup, html: str = "") -> bool:
     return any(m in txt for m in NON_ITALY_MARKERS)
 
 
+def _looks_like_gross_retail_price(price: float) -> bool:
+    cents = round((price % 1) * 100)
+    return cents in (0, 99, 95, 90)
+
+
 def _evaluate_vat(
     soup: BeautifulSoup,
     html: str,
     price: float | None,
     store_vat: float = 1.22,
     domestic: bool = False,
+    store: str = "",
 ) -> tuple[float | None, str, float | None, str]:
     """Determina prezzo lordo, stato, prezzo netto e segnale diagnostico IVA in base alla consegna."""
     if price is None:
         return None, "unavailable", None, "none"
     if has_explicit_vat_excluded(soup):
         return round(price * store_vat, 2), "confirmed", price, "explicit_excluded"
+    foreign_geo = is_foreign_delivery(soup, html) or is_us_vat_excluded(html)
     if has_explicit_vat_included(soup):
+        if foreign_geo and store.upper() == "ES" and not _looks_like_gross_retail_price(price):
+            return round(price * store_vat, 2), "confirmed", price, "foreign_or_us_geo"
         return price, "confirmed", None, "explicit_included"
-    if is_foreign_delivery(soup, html) or is_us_vat_excluded(html):
+    if foreign_geo:
         return round(price * store_vat, 2), "confirmed", price, "foreign_or_us_geo"
     if domestic or is_italian_delivery(soup):
         return price, "confirmed", None, "domestic_or_it_geo"
@@ -1267,7 +1283,7 @@ def check_esito(
     used_proxy = bool(fetched.via_proxy or (use_proxy and _apply_proxy_url(url, use_proxy=True) != url))
     domestic = store.upper() == "IT" and used_proxy
     price, price_status, net_price, vat_signal = _evaluate_vat(
-        soup, html, raw_price, vat_mult, domestic=domestic
+        soup, html, raw_price, vat_mult, domestic=domestic, store=store
     )
     vat_excluded = net_price is not None
     geo_text = extract_delivery_geo_text(soup)

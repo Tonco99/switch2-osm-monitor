@@ -854,14 +854,6 @@
             </select>
           </div>
           <div class="field">
-            <label for="format">Formato</label>
-            <select id="format">
-              <option value="">Singolo e bundle</option>
-              <option value="0">Solo singolo</option>
-              <option value="1">Solo bundle</option>
-            </select>
-          </div>
-          <div class="field">
             <label for="quality">Verifica dati</label>
             <select id="quality">
               <option value="">Tutte le letture</option>
@@ -890,6 +882,14 @@
           <div class="field hidden" id="variant-wrap">
             <label for="variant">Variante</label>
             <select id="variant"><option value="">Tutte le varianti</option></select>
+          </div>
+          <div class="field hidden" id="format-wrap">
+            <label for="format">Formato</label>
+            <select id="format">
+              <option value="">Singolo e bundle</option>
+              <option value="0">Solo singolo</option>
+              <option value="1">Solo bundle</option>
+            </select>
           </div>
           <div id="dynamic-rules-container" style="display:contents"></div>
         </div>
@@ -925,7 +925,7 @@
     const SELLERS = { amazon: 'Amazon', fba: 'FBA (Sped. Amazon)', third: 'Terzi', unknown: 'Venditore n.d.' };
     const THEME_MODES = ['auto', 'light', 'dark'];
     const THEME_LABELS = { auto: 'Tema: Auto', light: 'Tema: Chiaro', dark: 'Tema: Scuro' };
-    const GLOBAL_FILTER_IDS = ['search', 'store', 'condition', 'only', 'seller', 'format', 'quality', 'sort'];
+    const GLOBAL_FILTER_IDS = ['search', 'store', 'condition', 'only', 'seller', 'quality', 'sort'];
     let data = { items: [], products: [], stores: FALLBACK_STORES, store_status: {}, store_metrics: {} };
     let selectedProduct = '';
     let activeRuleFilters = {};
@@ -1117,8 +1117,25 @@
       }).join('');
     }
 
-    function syncFormatLabels() {
-      const pmeta = selectedProduct ? productMeta(selectedProduct) : null;
+    function productHasFormat(pmeta) {
+      if (!pmeta) return false;
+      if (pmeta.labels?.solo || pmeta.labels?.bundle) return true;
+      if (pmeta.soglie && typeof pmeta.soglie === 'object') {
+        for (const pair of Object.values(pmeta.soglie)) {
+          if (Array.isArray(pair) && pair.length >= 2 && pair[0] !== pair[1]) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function syncFormatLabels(pmeta, hasFormat) {
+      if (!hasFormat) {
+        $('format').value = '';
+        $('format-wrap').classList.add('hidden');
+        return;
+      }
       const soloLbl = pmeta?.labels?.solo || 'Solo singolo';
       const bundleLbl = pmeta?.labels?.bundle || 'Solo bundle';
       const prev = $('format').value;
@@ -1126,20 +1143,24 @@
         `<option value="">${esc(soloLbl)} e ${esc(bundleLbl.toLowerCase())}</option>` +
         `<option value="0">${esc(soloLbl)}</option>` +
         `<option value="1">${esc(bundleLbl)}</option>`;
-      $('format').value = prev;
+      $('format').value = ['0', '1'].includes(prev) ? prev : '';
+      $('format-wrap').classList.remove('hidden');
     }
 
     function syncCustomControls(resetCustom = false) {
       if (resetCustom) {
         $('variant').value = '';
+        $('format').value = '';
         activeRuleFilters = {};
       }
       if ($('product')) $('product').value = selectedProduct;
-      syncFormatLabels();
       renderThresholdsBar();
 
       if (!selectedProduct) {
         $('variant').value = '';
+        $('variant-wrap').classList.add('hidden');
+        $('format').value = '';
+        $('format-wrap').classList.add('hidden');
         activeRuleFilters = {};
         $('dynamic-rules-container').innerHTML = '';
         $('custom-filters').classList.add('hidden');
@@ -1149,15 +1170,17 @@
         return;
       }
 
-      const pmeta = selectedProduct ? productMeta(selectedProduct) : null;
-      const scope = selectedProduct ? data.items.filter(x => x.product === selectedProduct) : data.items;
+      const pmeta = productMeta(selectedProduct);
+      const scope = data.items.filter(x => x.product === selectedProduct);
+      const hasFormat = productHasFormat(pmeta);
+      syncFormatLabels(pmeta, hasFormat);
 
-      const variants = [...new Set([
-        ...(pmeta?.variants || []),
-        ...scope.map(x => x.variant).filter(Boolean),
-      ])];
+      const variants = [...new Set(
+        (pmeta?.variants || []).filter(Boolean)
+      )];
+      const nonBaseVariants = variants.filter(v => v !== 'base');
       const prevVar = $('variant').value;
-      const hasVariants = variants.length > 1;
+      const hasVariants = nonBaseVariants.length > 0;
       if (hasVariants) {
         $('variant').innerHTML = '<option value="">Tutte le varianti</option>' +
           variants.map(v => `<option value="${esc(v)}">${esc(v === 'base' ? 'Standard / Base' : cap(v))}</option>`).join('');
@@ -1204,7 +1227,7 @@
         };
       });
 
-      const hasCustom = hasVariants || ruleNames.length > 0;
+      const hasCustom = hasVariants || hasFormat || ruleNames.length > 0;
       $('custom-filters').classList.toggle('hidden', !hasCustom);
       $('custom-filters-title').textContent = pmeta
         ? `Filtri specifici • ${pmeta.name}`
@@ -1225,14 +1248,19 @@
       const pmeta = productMeta(selectedProduct);
       const pills = [];
       if (pmeta?.soglie && typeof pmeta.soglie === 'object') {
-        for (const [variant, pair] of Object.entries(pmeta.soglie)) {
-          if (!Array.isArray(pair) || !pair.length) continue;
-          const label = variant === 'base' ? 'Base' : cap(variant);
+        const entries = Object.entries(pmeta.soglie).filter(([, pair]) => Array.isArray(pair) && pair.length);
+        const hasMultiVariants = entries.some(([v]) => v !== 'base');
+        for (const [variant, pair] of entries) {
           const [solo, bundle] = pair;
           const valTxt = bundle !== undefined && bundle !== solo
             ? `${eur(solo)} solo · ${eur(bundle)} bundle`
             : eur(solo);
-          pills.push(`<span class="threshold-pill">${esc(label)}: <strong>${esc(valTxt)}</strong></span>`);
+          if (!hasMultiVariants && variant === 'base') {
+            pills.push(`<span class="threshold-pill"><strong>${esc(valTxt)}</strong></span>`);
+          } else {
+            const label = variant === 'base' ? 'Base' : cap(variant);
+            pills.push(`<span class="threshold-pill">${esc(label)}: <strong>${esc(valTxt)}</strong></span>`);
+          }
         }
       } else {
         const seen = new Map();
@@ -1288,8 +1316,10 @@
       const sellerDisplay = formatSellerDisplay(item);
       const specs = [
         { k: 'Venditore', v: sellerDisplay, cls: item.seller_type === 'amazon' ? 'info' : '' },
-        { k: 'Formato', v: formatBadge, cls: '' },
       ];
+      if (productHasFormat(pmeta)) {
+        specs.push({ k: 'Formato', v: formatBadge, cls: '' });
+      }
       if (item.variant && item.variant !== 'base') {
         specs.push({ k: 'Variante', v: cap(item.variant), cls: 'info' });
       }
@@ -1372,6 +1402,7 @@
         GLOBAL_FILTER_IDS.filter(id => !['sort', 'condition', 'only'].includes(id) && $(id).value !== '').length +
         (condFilter !== 'new' ? 1 : 0) +
         (onlyMode !== 'priced' ? 1 : 0) +
+        ($('format').value !== '' ? 1 : 0) +
         (selectedVariant ? 1 : 0) +
         Object.values(activeRuleFilters).filter(Boolean).length;
       $('global-filters-title').textContent = activeFilterCount
@@ -1658,12 +1689,13 @@
       saveGlobalFilters();
       draw();
     };
-    ['store', 'condition', 'only', 'seller', 'format', 'quality', 'sort'].forEach(id => {
+    ['store', 'condition', 'only', 'seller', 'quality', 'sort'].forEach(id => {
       $(id).onchange = () => {
         saveGlobalFilters();
         draw();
       };
     });
+    $('format').onchange = draw;
     $('variant').onchange = draw;
 
     setInterval(() => {

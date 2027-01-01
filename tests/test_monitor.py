@@ -209,6 +209,51 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(res["price_status"], "confirmed")
         self.assertTrue(res["vat_excluded"])
 
+    def test_es_us_delivery_net_price_with_spurious_or_inconsistent_vat_marker(self):
+        # 1. Dicitura IVA fuori dai nodi prezzo (es. in #apex_desktop) ignorata e IVA 21% applicata
+        res_apex = self._run_check(
+            geo="<div id=glow-ingress-block>Deliver to United States</div>",
+            price='<span class="a-price"><span class=a-offscreen>437,19 €</span></span>',
+            buybox='<div id="apex_desktop">Todos los precios incluyen el IVA.</div><input id=add-to-cart-button>',
+            store="ES",
+        )
+        self.assertEqual(res_apex["price"], 529.0)
+        self.assertEqual(res_apex["net_price"], 437.19)
+        self.assertTrue(res_apex["vat_excluded"])
+
+        # 2. Su ES con consegna USA, prezzo netto (.19) con "IVA incluido" nel box prezzo viene ivato al 21%
+        res_es_net = self._run_check(
+            geo="<div id=glow-ingress-block>Deliver to United States</div>",
+            price='<span class="a-price"><span class=a-offscreen>437,19 €</span></span>'
+            '<div id="taxInclusiveMessage">Los precios incluyen el IVA.</div>',
+            store="ES",
+        )
+        self.assertEqual(res_es_net["price"], 529.0)
+        self.assertEqual(res_es_net["net_price"], 437.19)
+        self.assertTrue(res_es_net["vat_excluded"])
+
+        # 3. Su ES con consegna USA, prezzo già lordo (.00) con "IVA incluido" non viene doppiamente ivato
+        res_es_gross = self._run_check(
+            geo="<div id=glow-ingress-block>Deliver to United States</div>",
+            price='<span class="a-price"><span class=a-offscreen>529,00 €</span></span>'
+            '<div id="taxInclusiveMessage">Los precios incluyen el IVA.</div>',
+            store="ES",
+        )
+        self.assertEqual(res_es_gross["price"], 529.0)
+        self.assertIsNone(res_es_gross["net_price"])
+        self.assertFalse(res_es_gross["vat_excluded"])
+
+        # 4. Su FR con consegna USA e "TVA incluse" esplicita, il prezzo resta invariato
+        res_fr = self._run_check(
+            geo="<div id=glow-ingress-block>Deliver to United States</div>",
+            price='<span class="a-price"><span class=a-offscreen>476,16 €</span></span>'
+            '<div id="taxInclusiveMessage">Tous les prix incluent la TVA.</div>',
+            store="FR",
+        )
+        self.assertEqual(res_fr["price"], 476.16)
+        self.assertIsNone(res_fr["net_price"])
+        self.assertFalse(res_fr["vat_excluded"])
+
     def test_save_with_used_box_does_not_mark_new_item_as_used(self):
         res = self._run_check(
             buybox=(
