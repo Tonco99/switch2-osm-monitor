@@ -1,418 +1,419 @@
 {
-  "settings": {
-    "max_products": 0,
-    "max_asins": 16,
-    "max_asins_it": 8,
-    "max_asins_other": 4,
-    "max_pages_per_run": 32,
-    "dead_scan_limit": 15,
-    "proxy_enabled": false,
-    "summary": true
+ "settings": {
+  "max_products": 0,
+  "max_asins": 16,
+  "max_asins_it": 8,
+  "max_asins_other": 4,
+  "max_pages_per_run": 32,
+  "dead_scan_limit": 15,
+  "proxy_enabled": false,
+  "summary": true,
+  "pending_scan": true
+ },
+ "stores": {
+  "IT": {
+   "domain": "amazon.it",
+   "keepa_id": 8,
+   "lang": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
+   "vat": 1.22,
+   "flag": "🇮🇹"
   },
-  "stores": {
-    "IT": {
-      "domain": "amazon.it",
-      "keepa_id": 8,
-      "lang": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
-      "vat": 1.22,
-      "flag": "🇮🇹"
-    },
-    "FR": {
-      "domain": "amazon.fr",
-      "keepa_id": 4,
-      "lang": "fr-FR,fr;q=0.9,it;q=0.8,en;q=0.7",
-      "vat": 1.2,
-      "flag": "🇫🇷"
-    },
-    "DE": {
-      "domain": "amazon.de",
-      "keepa_id": 3,
-      "lang": "de-DE,de;q=0.9,it;q=0.8,en;q=0.7",
-      "vat": 1.19,
-      "flag": "🇩🇪"
-    },
-    "ES": {
-      "domain": "amazon.es",
-      "keepa_id": 9,
-      "lang": "es-ES,es;q=0.9,it;q=0.8,en;q=0.7",
-      "vat": 1.21,
-      "flag": "🇪🇸"
+  "FR": {
+   "domain": "amazon.fr",
+   "keepa_id": 4,
+   "lang": "fr-FR,fr;q=0.9,it;q=0.8,en;q=0.7",
+   "vat": 1.2,
+   "flag": "🇫🇷"
+  },
+  "DE": {
+   "domain": "amazon.de",
+   "keepa_id": 3,
+   "lang": "de-DE,de;q=0.9,it;q=0.8,en;q=0.7",
+   "vat": 1.19,
+   "flag": "🇩🇪"
+  },
+  "ES": {
+   "domain": "amazon.es",
+   "keepa_id": 9,
+   "lang": "es-ES,es;q=0.9,it;q=0.8,en;q=0.7",
+   "vat": 1.21,
+   "flag": "🇪🇸"
+  }
+ },
+ "defaults": {
+  "exclude_title_words": [
+   "solo custodia",
+   "custodia per",
+   "cover per",
+   "copri levette",
+   "thumb grip",
+   "pellicola per",
+   "vetro temperato",
+   "screen protector",
+   "carrying case",
+   "travel case",
+   "hard case",
+   "schutzhülle",
+   "docking station",
+   "charging dock",
+   "joy-con charging",
+   "alimentatore",
+   "caricatore",
+   "cavo hdmi",
+   "impugnatura",
+   "volante per",
+   "amiibo",
+   "codice download",
+   "gioco venduto",
+   "compatible with",
+   "compatibile con",
+   "per nintendo switch",
+   "for switch 2",
+   "für switch 2",
+   "mic bundle",
+   "let's sing",
+   "version ksa",
+   "version jp",
+   "hong kong"
+  ],
+  "bundle_keywords": [
+   "bundle",
+   "pack",
+   "set",
+   "mario kart",
+   "sports",
+   "zelda",
+   "pokémon",
+   "pokemon",
+   "metroid",
+   "donkey kong"
+  ],
+  "help": "/lista  /info ID  /offerte  /stato\n/scansiona  /scopri ID  /syncmenu\n/aggiungi Nome | soglia | soglia bundle\n/soglia ID [variante] solo [bundle] | variante del\n/min ID valore|auto\n/regola ID nome +kw1,kw2 | -kw3 | on|tag|off|del | trust|notrust\n/pausa ID  /riprendi ID  /rimuovi ID\n/includi ID kw1,kw2  /escludi ID kw1,kw2\n/negozi ID IT,FR,DE,ES\n/segui ID ASIN  /sfissa ID ASIN  /ignora ID ASIN\n/riepilogo on|off\nFiltri:\n/filtro ID condizione nuovo|usato|tutti\n/filtro ID venditore amazon|fba|tutti\n/filtro ID formato console|bundle|tutti\n/filtro ID verificati on|off\n/filtro ID <regola> on|tag|off"
+ },
+ "products": [
+  {
+   "id": "switch",
+   "name": "Nintendo Switch 2",
+   "min": 300,
+   "min_manual": true,
+   "include": [
+    "switch 2"
+   ],
+   "exclude": [
+    "custodia per",
+    "cover",
+    "pellicola per",
+    "controller per",
+    "hülle",
+    "étui",
+    "funda",
+    "schutzfolie",
+    "lite",
+    "oled",
+    "pro controller",
+    "custodia",
+    "pellicola",
+    "grip",
+    "dock",
+    "alimentatore",
+    "caricabatterie",
+    "telecamera",
+    "camera",
+    "volante",
+    "custodia da trasporto",
+    "switch 2 edition",
+    "edizione switch 2",
+    "édition switch 2",
+    "edición switch 2"
+   ],
+   "stores": [
+    "IT",
+    "FR",
+    "DE",
+    "ES"
+   ],
+   "soglie": {
+    "base": [
+     450,
+     470
+    ]
+   },
+   "labels": {
+    "solo": "Solo console",
+    "bundle": "Bundle",
+    "rules": {
+     "batteria": {
+      "ok": "OSM verificata",
+      "probabile": "OSM probabile",
+      "no": "BEE esclusa",
+      "n.d.": "Non verificata"
+     }
     }
-  },
-  "defaults": {
-    "exclude_title_words": [
-      "solo custodia",
-      "custodia per",
-      "cover per",
-      "copri levette",
-      "thumb grip",
-      "pellicola per",
-      "vetro temperato",
-      "screen protector",
-      "carrying case",
-      "travel case",
-      "hard case",
-      "schutzhülle",
-      "docking station",
-      "charging dock",
-      "joy-con charging",
-      "alimentatore",
-      "caricatore",
-      "cavo hdmi",
-      "impugnatura",
-      "volante per",
-      "amiibo",
-      "codice download",
-      "gioco venduto",
-      "compatible with",
-      "compatibile con",
-      "per nintendo switch",
-      "for switch 2",
-      "für switch 2",
-      "mic bundle",
-      "let's sing",
-      "version ksa",
-      "version jp",
-      "hong kong"
-    ],
-    "bundle_keywords": [
-      "bundle",
-      "pack",
-      "set",
-      "mario kart",
-      "sports",
-      "zelda",
-      "pokémon",
-      "pokemon",
-      "metroid",
-      "donkey kong"
-    ],
-    "help": "/lista  /info ID  /offerte  /stato\n/scansiona  /scopri ID  /syncmenu\n/aggiungi Nome | soglia | soglia bundle\n/soglia ID [variante] solo [bundle] | variante del\n/min ID valore|auto\n/regola ID nome +kw1,kw2 | -kw3 | on|tag|off|del | trust|notrust\n/pausa ID  /riprendi ID  /rimuovi ID\n/includi ID kw1,kw2  /escludi ID kw1,kw2\n/negozi ID IT,FR,DE,ES\n/segui ID ASIN  /sfissa ID ASIN  /ignora ID ASIN\n/riepilogo on|off\nFiltri:\n/filtro ID condizione nuovo|usato|tutti\n/filtro ID venditore amazon|fba|tutti\n/filtro ID formato console|bundle|tutti\n/filtro ID verificati on|off\n/filtro ID <regola> on|tag|off"
-  },
-  "products": [
-    {
-      "id": "switch",
-      "name": "Nintendo Switch 2",
-      "min": 300,
-      "min_manual": true,
-      "include": [
-        "switch 2"
-      ],
-      "exclude": [
-        "custodia per",
-        "cover",
-        "pellicola per",
-        "controller per",
-        "hülle",
-        "étui",
-        "funda",
-        "schutzfolie",
-        "lite",
-        "oled",
-        "pro controller",
-        "custodia",
-        "pellicola",
-        "grip",
-        "dock",
-        "alimentatore",
-        "caricabatterie",
-        "telecamera",
-        "camera",
-        "volante",
-        "custodia da trasporto",
-        "switch 2 edition",
-        "edizione switch 2",
-        "édition switch 2",
-        "edición switch 2"
-      ],
-      "stores": [
-        "IT",
-        "FR",
-        "DE",
-        "ES"
-      ],
-      "soglie": {
-        "base": [
-          450,
-          470
-        ]
-      },
-      "labels": {
-        "solo": "Solo console",
-        "bundle": "Bundle",
-        "rules": {
-          "batteria": {
-            "ok": "OSM verificata",
-            "probabile": "OSM probabile",
-            "no": "BEE esclusa",
-            "n.d.": "Non verificata"
-          }
-        }
-      },
-      "regole": {
-        "batteria": {
-          "mode": "on",
-          "trust_saved": true,
-          "match": [
-            "batteria sostituibile",
-            "batteria rimovibile",
-            "batterie remplaçable",
-            "batterie remplacable",
-            "austauschbarer akku",
-            "austauschbare akku",
-            "austauschbaren akku",
-            "batería reemplazable",
-            "bateria reemplazable",
-            "batería extraíble",
-            "bateria extraible",
-            "replaceable battery",
-            "bee-001 (-01)",
-            "bee-001(-01)",
-            "modello osm",
-            "model osm",
-            "eur osm",
-            "codice osm",
-            "code osm",
-            "0045496337414",
-            "0045496337421",
-            "10019857",
-            "10019866"
-          ],
-          "reject": [
-            "0045496321444",
-            "10015151",
-            "modello bee",
-            "model bee"
-          ]
-        }
-      },
-      "asins_by_store": {
-        "IT": [
-          "B0HCPTNRZJ",
-          "B0HNPC5QQ3",
-          "B0HK2C5R1M",
-          "B0HKZK1HF5",
-          "B0HN295JR9",
-          "B0HKZGTQTH",
-          "B0F3GWXLTS"
-        ],
-        "FR": [
-          "B0HNSLY5D4",
-          "B0HNSPVHZZ",
-          "B0HKWPTDZT",
-          "B0HKWS36BD"
-        ],
-        "DE": [
-          "B0HKX3NKMQ",
-          "B0HCPTNRZJ",
-          "B0HHF882NL",
-          "B0F3JM95S4"
-        ],
-        "ES": [
-          "B0HVQ5QYVL",
-          "B0HKWYPTFK",
-          "B0HKWQ2YRK",
-          "B0HN2D1G9M"
-        ]
-      },
-      "ignored_asins": [],
-      "filters": {
-        "condizione": "nuovo"
-      },
-      "pinned_asins": [],
-      "asins": [
-        "B0HCPTNRZJ",
-        "B0HNPC5QQ3",
-        "B0HK2C5R1M",
-        "B0HKZK1HF5",
-        "B0HN295JR9",
-        "B0HKZGTQTH",
-        "B0F3GWXLTS",
-        "B0HNSLY5D4",
-        "B0HNSPVHZZ",
-        "B0HKWPTDZT",
-        "B0HKWS36BD",
-        "B0HKX3NKMQ",
-        "B0HHF882NL",
-        "B0F3JM95S4",
-        "B0HVQ5QYVL",
-        "B0HKWYPTFK",
-        "B0HKWQ2YRK",
-        "B0HN2D1G9M"
-      ]
-    },
-    {
-      "id": "ps5",
-      "name": "PlayStation 5",
-      "min": 200,
-      "min_manual": true,
-      "include": [
-        "ps5|playstation 5"
-      ],
-      "exclude": [
-        "controller per",
-        "headset",
-        "cuffie",
-        "videogiochi",
-        "game",
-        "jeu",
-        "jeux vidéo",
-        "spiel",
-        "videospiel",
-        "juego",
-        "videojuego",
-        "custodia",
-        "cover",
-        "base di ricarica",
-        "portal",
-        "unità disco",
-        "lettore disco per",
-        "disc drive",
-        "lecteur de disque",
-        "laufwerk",
-        "unidad de disco",
-        "ps4",
-        "hdd",
-        "graugear",
-        "nintendo",
-        "switch 2",
-        "dualsense",
-        "mando",
-        "manette",
-        "codice",
-        "código",
-        "pulse",
-        "ricarica",
-        "telecomando",
-        "station de recharge",
-        "dualsense wireless controller",
-        "007",
-        "controller",
-        "controlador",
-        "nacon"
-      ],
-      "stores": [
-        "IT",
-        "FR",
-        "DE",
-        "ES"
-      ],
-      "soglie": {
-        "base": [
-          800,
-          850
-        ]
-      },
-      "labels": {
-        "solo": "Solo console",
-        "bundle": "Bundle"
-      },
-      "regole": {},
-      "asins_by_store": {
-        "IT": [
-          "B08H93ZRK9",
-          "B0FX33LHHD",
-          "B0FX2VBNMF",
-          "B08H97NYGP",
-          "B08H95Y452",
-          "B0CNKDMHPD",
-          "B0CLTBHXWQ",
-          "B0BN48Z569"
-        ],
-        "FR": [
-          "B0CLTBHXWQ",
-          "B0B5DM6254",
-          "B0H3TQNS4Z"
-        ],
-        "DE": [
-          "B0CLTBHXWQ",
-          "B09ZYB72VP",
-          "B0FRYBZR91",
-          "B0GZHLKPGL"
-        ],
-        "ES": [
-          "B0H4FB1WQP",
-          "B0H4F72KXP",
-          "B0H4DZ66SJ",
-          "B09GVLRJVS"
-        ]
-      },
-      "ignored_asins": [
-        "B0BCK4CH62",
-        "B0BD5NZ6C6",
-        "B0BSLTXBPP",
-        "B0CKHGG93H",
-        "B0CMXL75GH",
-        "B0FNDGHM92",
-        "B0FPMPCJZC",
-        "B0H4FCRCKX",
-        "B0H6M28M2R"
-      ],
-      "filters": {
-        "condizione": "nuovo"
-      },
-      "pinned_asins": [],
-      "asins": [
-        "B08H93ZRK9",
-        "B0FX33LHHD",
-        "B0FX2VBNMF",
-        "B08H97NYGP",
-        "B08H95Y452",
-        "B0CNKDMHPD",
-        "B0CLTBHXWQ",
-        "B0BN48Z569",
-        "B0B5DM6254",
-        "B0H3TQNS4Z",
-        "B09ZYB72VP",
-        "B0FRYBZR91",
-        "B0GZHLKPGL",
-        "B0H4FB1WQP",
-        "B0H4F72KXP",
-        "B0H4DZ66SJ",
-        "B09GVLRJVS"
-      ]
-    },
-    {
-      "id": "ricevitore-tivusat-humax",
-      "name": "Ricevitore Tivusat Humax",
-      "include": [
-        "ricevitore|decoder",
-        "humax",
-        "tivusat|tivùsat"
-      ],
-      "exclude": [],
-      "stores": [
-        "IT"
-      ],
-      "filters": {
-        "condizione": "nuovo"
-      },
-      "soglie": {
-        "base": [
-          85,
-          85
-        ]
-      },
-      "min": 50,
-      "min_manual": true,
-      "regole": {},
-      "asins_by_store": {
-        "IT": [
-          "B09M76KMSH",
-          "B08HJ2HK8Y",
-          "B09996CZ7Q"
-        ]
-      },
-      "pinned_asins": [
-        "B09M76KMSH",
-        "B08HJ2HK8Y"
-      ],
-      "ignored_asins": [],
-      "asins": [
-        "B09M76KMSH",
-        "B08HJ2HK8Y",
-        "B09996CZ7Q"
-      ]
+   },
+   "regole": {
+    "batteria": {
+     "mode": "on",
+     "trust_saved": true,
+     "match": [
+      "batteria sostituibile",
+      "batteria rimovibile",
+      "batterie remplaçable",
+      "batterie remplacable",
+      "austauschbarer akku",
+      "austauschbare akku",
+      "austauschbaren akku",
+      "batería reemplazable",
+      "bateria reemplazable",
+      "batería extraíble",
+      "bateria extraible",
+      "replaceable battery",
+      "bee-001 (-01)",
+      "bee-001(-01)",
+      "modello osm",
+      "model osm",
+      "eur osm",
+      "codice osm",
+      "code osm",
+      "0045496337414",
+      "0045496337421",
+      "10019857",
+      "10019866"
+     ],
+     "reject": [
+      "0045496321444",
+      "10015151",
+      "modello bee",
+      "model bee"
+     ]
     }
-  ]
+   },
+   "asins_by_store": {
+    "IT": [
+     "B0HCPTNRZJ",
+     "B0HNPC5QQ3",
+     "B0HK2C5R1M",
+     "B0HKZK1HF5",
+     "B0HN295JR9",
+     "B0HKZGTQTH",
+     "B0F3GWXLTS"
+    ],
+    "FR": [
+     "B0HNSLY5D4",
+     "B0HNSPVHZZ",
+     "B0HKWPTDZT",
+     "B0HKWS36BD"
+    ],
+    "DE": [
+     "B0HKX3NKMQ",
+     "B0HCPTNRZJ",
+     "B0HHF882NL",
+     "B0F3JM95S4"
+    ],
+    "ES": [
+     "B0HVQ5QYVL",
+     "B0HKWYPTFK",
+     "B0HKWQ2YRK",
+     "B0HN2D1G9M"
+    ]
+   },
+   "ignored_asins": [],
+   "filters": {
+    "condizione": "nuovo"
+   },
+   "pinned_asins": [],
+   "asins": [
+    "B0HCPTNRZJ",
+    "B0HNPC5QQ3",
+    "B0HK2C5R1M",
+    "B0HKZK1HF5",
+    "B0HN295JR9",
+    "B0HKZGTQTH",
+    "B0F3GWXLTS",
+    "B0HNSLY5D4",
+    "B0HNSPVHZZ",
+    "B0HKWPTDZT",
+    "B0HKWS36BD",
+    "B0HKX3NKMQ",
+    "B0HHF882NL",
+    "B0F3JM95S4",
+    "B0HVQ5QYVL",
+    "B0HKWYPTFK",
+    "B0HKWQ2YRK",
+    "B0HN2D1G9M"
+   ]
+  },
+  {
+   "id": "ps5",
+   "name": "PlayStation 5",
+   "min": 200,
+   "min_manual": true,
+   "include": [
+    "ps5|playstation 5"
+   ],
+   "exclude": [
+    "controller per",
+    "headset",
+    "cuffie",
+    "videogiochi",
+    "game",
+    "jeu",
+    "jeux vidéo",
+    "spiel",
+    "videospiel",
+    "juego",
+    "videojuego",
+    "custodia",
+    "cover",
+    "base di ricarica",
+    "portal",
+    "unità disco",
+    "lettore disco per",
+    "disc drive",
+    "lecteur de disque",
+    "laufwerk",
+    "unidad de disco",
+    "ps4",
+    "hdd",
+    "graugear",
+    "nintendo",
+    "switch 2",
+    "dualsense",
+    "mando",
+    "manette",
+    "codice",
+    "código",
+    "pulse",
+    "ricarica",
+    "telecomando",
+    "station de recharge",
+    "dualsense wireless controller",
+    "007",
+    "controller",
+    "controlador",
+    "nacon"
+   ],
+   "stores": [
+    "IT",
+    "FR",
+    "DE",
+    "ES"
+   ],
+   "soglie": {
+    "base": [
+     800,
+     850
+    ]
+   },
+   "labels": {
+    "solo": "Solo console",
+    "bundle": "Bundle"
+   },
+   "regole": {},
+   "asins_by_store": {
+    "IT": [
+     "B08H93ZRK9",
+     "B0FX33LHHD",
+     "B0FX2VBNMF",
+     "B08H97NYGP",
+     "B08H95Y452",
+     "B0CNKDMHPD",
+     "B0CLTBHXWQ",
+     "B0BN48Z569"
+    ],
+    "FR": [
+     "B0CLTBHXWQ",
+     "B0B5DM6254",
+     "B0H3TQNS4Z"
+    ],
+    "DE": [
+     "B0CLTBHXWQ",
+     "B09ZYB72VP",
+     "B0FRYBZR91",
+     "B0GZHLKPGL"
+    ],
+    "ES": [
+     "B0H4FB1WQP",
+     "B0H4F72KXP",
+     "B0H4DZ66SJ",
+     "B09GVLRJVS"
+    ]
+   },
+   "ignored_asins": [
+    "B0BCK4CH62",
+    "B0BD5NZ6C6",
+    "B0BSLTXBPP",
+    "B0CKHGG93H",
+    "B0CMXL75GH",
+    "B0FNDGHM92",
+    "B0FPMPCJZC",
+    "B0H4FCRCKX",
+    "B0H6M28M2R"
+   ],
+   "filters": {
+    "condizione": "nuovo"
+   },
+   "pinned_asins": [],
+   "asins": [
+    "B08H93ZRK9",
+    "B0FX33LHHD",
+    "B0FX2VBNMF",
+    "B08H97NYGP",
+    "B08H95Y452",
+    "B0CNKDMHPD",
+    "B0CLTBHXWQ",
+    "B0BN48Z569",
+    "B0B5DM6254",
+    "B0H3TQNS4Z",
+    "B09ZYB72VP",
+    "B0FRYBZR91",
+    "B0GZHLKPGL",
+    "B0H4FB1WQP",
+    "B0H4F72KXP",
+    "B0H4DZ66SJ",
+    "B09GVLRJVS"
+   ]
+  },
+  {
+   "id": "ricevitore-tivusat-humax",
+   "name": "Ricevitore Tivusat Humax",
+   "include": [
+    "ricevitore|decoder",
+    "humax",
+    "tivusat|tivùsat"
+   ],
+   "exclude": [],
+   "stores": [
+    "IT"
+   ],
+   "filters": {
+    "condizione": "nuovo"
+   },
+   "soglie": {
+    "base": [
+     85,
+     85
+    ]
+   },
+   "min": 50,
+   "min_manual": true,
+   "regole": {},
+   "asins_by_store": {
+    "IT": [
+     "B09M76KMSH",
+     "B08HJ2HK8Y",
+     "B09996CZ7Q"
+    ]
+   },
+   "pinned_asins": [
+    "B09M76KMSH",
+    "B08HJ2HK8Y"
+   ],
+   "ignored_asins": [],
+   "asins": [
+    "B09M76KMSH",
+    "B08HJ2HK8Y",
+    "B09996CZ7Q"
+   ]
+  }
+ ]
 }
