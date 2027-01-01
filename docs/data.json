@@ -1,11 +1,11 @@
 {
- "updated_at": "2027-01-01 21:40 UTC",
- "read": 26,
+ "updated_at": "2027-01-01 23:30 UTC",
+ "read": 28,
  "pages": 32,
  "store_status": {
   "IT": "ok",
   "FR": "ok",
-  "DE": "blocked",
+  "DE": "ok",
   "ES": "ok"
  },
  "stores": {
@@ -36,7 +36,7 @@
    "store": "IT",
    "flag": "🇮🇹",
    "asin": "B09M76KMSH",
-   "title": "Humax HD-3801S2 TIVUMAX TIVUSAT Digital Satellite Receiver",
+   "title": "Humax HD-3801S2 TIVUMAX Ricevitore satellitare digitale TIVUSAT",
    "price": 99.9,
    "price_status": "confirmed",
    "net_price": null,
@@ -53,13 +53,13 @@
    "alert": false,
    "diagnostics": {
     "raw_price": 99.9,
-    "geo_text": "Delivering to Milan 20121 Update location Delivering to Milan 20121 – Update location",
+    "geo_text": "Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌",
     "vat_signal": "explicit_included",
     "seller_name": "ELECTRONIC MEGASTORE",
-    "used_proxy": true
+    "used_proxy": false
    },
    "url": "https://www.amazon.it/dp/B09M76KMSH",
-   "checked_at": "2027-01-01 21:35 UTC",
+   "checked_at": "2027-01-01 23:21 UTC",
    "stale": false,
    "history": [
     {
@@ -70,91 +70,11 @@
   },
   {
    "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0HVQ5QYVL",
-   "title": "Nintendo Switch 2 HW Edición Duskbloods",
-   "price": 529.0,
-   "price_status": "confirmed",
-   "net_price": 437.19,
-   "vat_excluded": true,
-   "vat_rate": 21,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "seller_name": "Amazon",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": true,
-   "alert": false,
-   "diagnostics": {
-    "raw_price": 437.19,
-    "geo_text": "Deliver to United States Deliver to United States",
-    "vat_signal": "foreign_or_us_geo",
-    "seller_name": "Amazon",
-    "used_proxy": false
-   },
-   "url": "https://www.amazon.es/dp/B0HVQ5QYVL",
-   "checked_at": "2027-01-01 21:36 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-31 14:24 UTC",
-     "p": 437.19
-    },
-    {
-     "t": "2027-01-01 18:23 UTC",
-     "p": 529.0
-    }
-   ]
-  },
-  {
-   "product": "ricevitore-tivusat-humax",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B08HJ2HK8Y",
-   "title": "Humax HD Satellite Receiver with S2 HD-3600S2 Coding + Tivùsat Card",
-   "price": 99.9,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 85,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "third",
-   "seller_name": "ELECTRONIC MEGASTORE",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "diagnostics": {
-    "raw_price": 99.9,
-    "geo_text": "Delivering to Milan 20121 Update location Delivering to Milan 20121 – Update location",
-    "vat_signal": "explicit_included",
-    "seller_name": "ELECTRONIC MEGASTORE",
-    "used_proxy": true
-   },
-   "url": "https://www.amazon.it/dp/B08HJ2HK8Y",
-   "checked_at": "2027-01-01 21:36 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-26 21:35 UTC",
-     "p": 99.9
-    }
-   ]
-  },
-  {
-   "product": "switch",
    "store": "IT",
    "flag": "🇮🇹",
    "asin": "B0HCPTNRZJ",
    "title": "Nintendo Switch 2",
-   "price": 472.99,
+   "price": 474.0,
    "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
@@ -163,28 +83,24 @@
    "variant": "base",
    "bundle": false,
    "condition": "new",
-   "seller_type": "fba",
-   "seller_name": "NikaShopsrl",
+   "seller_type": "third",
+   "seller_name": "I.GM.DISTRIBUTION",
    "tags": {
     "batteria": "ok"
    },
    "verified": true,
    "alert": false,
    "diagnostics": {
-    "raw_price": 472.99,
-    "geo_text": "Delivering to Milan 20121 Update location Delivering to Milan 20121 – Update location Delivering to Milan 20121 – Update location",
+    "raw_price": 474.0,
+    "geo_text": "Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌",
     "vat_signal": "explicit_included",
-    "seller_name": "NikaShopsrl",
-    "used_proxy": true
+    "seller_name": "I.GM.DISTRIBUTION",
+    "used_proxy": false
    },
    "url": "https://www.amazon.it/dp/B0HCPTNRZJ",
-   "checked_at": "2027-01-01 21:36 UTC",
+   "checked_at": "2027-01-01 23:22 UTC",
    "stale": false,
    "history": [
-    {
-     "t": "2026-12-28 10:22 UTC",
-     "p": 477.99
-    },
     {
      "t": "2026-12-28 13:09 UTC",
      "p": 476.5
@@ -228,6 +144,10 @@
     {
      "t": "2027-01-01 21:19 UTC",
      "p": 472.99
+    },
+    {
+     "t": "2027-01-01 23:22 UTC",
+     "p": 474.0
     }
    ]
   },
@@ -253,13 +173,13 @@
    "alert": false,
    "diagnostics": {
     "raw_price": 1089.99,
-    "geo_text": "Delivering to Milan 20121 Update location Delivering to Milan 20121 – Update location Delivering to Milan 20121 – Update location",
+    "geo_text": "Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌",
     "vat_signal": "explicit_included",
     "seller_name": "BC GmbH",
-    "used_proxy": true
+    "used_proxy": false
    },
    "url": "https://www.amazon.it/dp/B08H93ZRK9",
-   "checked_at": "2027-01-01 21:36 UTC",
+   "checked_at": "2027-01-01 23:22 UTC",
    "stale": false,
    "history": [
     {
@@ -276,9 +196,9 @@
    "product": "ricevitore-tivusat-humax",
    "store": "IT",
    "flag": "🇮🇹",
-   "asin": "B09996CZ7Q",
-   "title": "Humax – Ricevitore Satellitare HD con codifica S2 HD-3601S2 + scheda Tivùsat",
-   "price": 100.29,
+   "asin": "B08HJ2HK8Y",
+   "title": "Humax – Ricevitore Satellitare HD con codifica S2 HD-3600S2 + scheda Tivùsat",
+   "price": 99.9,
    "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
@@ -287,41 +207,25 @@
    "variant": "base",
    "bundle": true,
    "condition": "new",
-   "seller_type": "amazon",
-   "seller_name": "Amazon",
+   "seller_type": "third",
+   "seller_name": "ELECTRONIC MEGASTORE",
    "tags": {},
    "verified": true,
    "alert": false,
    "diagnostics": {
-    "raw_price": 100.29,
-    "geo_text": "Il tuo indirizzo di consegna: Stati Uniti Il tuo indirizzo di consegna: Stati Uniti",
+    "raw_price": 99.9,
+    "geo_text": "Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌",
     "vat_signal": "explicit_included",
-    "seller_name": "Amazon",
+    "seller_name": "ELECTRONIC MEGASTORE",
     "used_proxy": false
    },
-   "url": "https://www.amazon.it/dp/B09996CZ7Q",
-   "checked_at": "2027-01-01 21:36 UTC",
+   "url": "https://www.amazon.it/dp/B08HJ2HK8Y",
+   "checked_at": "2027-01-01 23:22 UTC",
    "stale": false,
    "history": [
     {
-     "t": "2026-12-31 10:25 UTC",
-     "p": 100.29
-    },
-    {
-     "t": "2027-01-01 06:22 UTC",
-     "p": 126.59
-    },
-    {
-     "t": "2027-01-01 10:21 UTC",
-     "p": 100.29
-    },
-    {
-     "t": "2027-01-01 18:22 UTC",
-     "p": 126.59
-    },
-    {
-     "t": "2027-01-01 21:16 UTC",
-     "p": 100.29
+     "t": "2026-12-26 21:35 UTC",
+     "p": 99.9
     }
    ]
   },
@@ -349,13 +253,13 @@
    "alert": false,
    "diagnostics": {
     "raw_price": 491.99,
-    "geo_text": "Deliver to United States Deliver to United States",
+    "geo_text": "Deliver to Italy Deliver to Italy",
     "vat_signal": "explicit_included",
     "seller_name": "Amazon",
     "used_proxy": false
    },
    "url": "https://www.amazon.fr/dp/B0HNSLY5D4",
-   "checked_at": "2027-01-01 21:36 UTC",
+   "checked_at": "2027-01-01 23:23 UTC",
    "stale": false,
    "history": [
     {
@@ -373,58 +277,104 @@
    ]
   },
   {
-   "product": "switch",
-   "store": "DE",
-   "flag": "🇩🇪",
-   "asin": "B0HKX3NKMQ",
-   "title": "Nintendo Switch 2",
-   "price": 517.03,
-   "price_status": "estimated",
+   "product": "ricevitore-tivusat-humax",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B09996CZ7Q",
+   "title": "Humax – Ricevitore Satellitare HD con codifica S2 HD-3601S2 + scheda Tivùsat",
+   "price": 126.59,
+   "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 19,
-   "target": 450,
+   "vat_rate": 22,
+   "target": 85,
    "variant": "base",
-   "bundle": false,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "seller_name": null,
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "fba",
+   "seller_name": "Dagimarket",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "diagnostics": {
+    "raw_price": 126.59,
+    "geo_text": "Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌",
+    "vat_signal": "explicit_included",
+    "seller_name": "Dagimarket",
+    "used_proxy": false
+   },
+   "url": "https://www.amazon.it/dp/B09996CZ7Q",
+   "checked_at": "2027-01-01 23:23 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-31 10:25 UTC",
+     "p": 100.29
+    },
+    {
+     "t": "2027-01-01 06:22 UTC",
+     "p": 126.59
+    },
+    {
+     "t": "2027-01-01 10:21 UTC",
+     "p": 100.29
+    },
+    {
+     "t": "2027-01-01 18:22 UTC",
+     "p": 126.59
+    },
+    {
+     "t": "2027-01-01 21:16 UTC",
+     "p": 100.29
+    },
+    {
+     "t": "2027-01-01 23:23 UTC",
+     "p": 126.59
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HVQ5QYVL",
+   "title": "Nintendo Switch 2 HW Edición Duskbloods",
+   "price": 529.0,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 21,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "seller_name": "Amazon",
    "tags": {
     "batteria": "probabile"
    },
-   "verified": false,
+   "verified": true,
    "alert": false,
-   "history": [],
-   "url": "https://www.amazon.de/dp/B0HKX3NKMQ",
-   "checked_at": "2027-01-01 21:15 UTC",
-   "stale": true,
-   "price_source": "keepa_ocr"
-  },
-  {
-   "product": "ps5",
-   "store": "DE",
-   "flag": "🇩🇪",
-   "asin": "B0CLTBHXWQ",
-   "title": "PlayStation 5",
-   "price": 844.99,
-   "price_status": "estimated",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 19,
-   "target": 800,
-   "variant": "base",
-   "bundle": false,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "seller_name": null,
-   "tags": {},
-   "verified": false,
-   "alert": false,
-   "history": [],
-   "url": "https://www.amazon.de/dp/B0CLTBHXWQ",
-   "checked_at": "2027-01-01 21:37 UTC",
-   "stale": true,
-   "price_source": "keepa_ocr"
+   "diagnostics": {
+    "raw_price": 529.0,
+    "geo_text": "Deliver to Italy Deliver to Italy",
+    "vat_signal": "explicit_included",
+    "seller_name": "Amazon",
+    "used_proxy": false
+   },
+   "url": "https://www.amazon.es/dp/B0HVQ5QYVL",
+   "checked_at": "2027-01-01 23:24 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-31 14:24 UTC",
+     "p": 437.19
+    },
+    {
+     "t": "2027-01-01 18:23 UTC",
+     "p": 529.0
+    }
+   ]
   },
   {
    "product": "switch",
@@ -432,7 +382,7 @@
    "flag": "🇮🇹",
    "asin": "B0HNPC5QQ3",
    "title": "Nintendo Switch 2 Switch Sports Resort",
-   "price": 502.0,
+   "price": 499.0,
    "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
@@ -442,21 +392,21 @@
    "bundle": true,
    "condition": "new",
    "seller_type": "fba",
-   "seller_name": "MIANT SRLS",
+   "seller_name": "SmartPlanetsrls",
    "tags": {
     "batteria": "ok"
    },
    "verified": true,
    "alert": false,
    "diagnostics": {
-    "raw_price": 502.0,
-    "geo_text": "Delivering to Milan 20121 Update location Delivering to Milan 20121 – Update location Delivering to Milan 20121 – Update location",
+    "raw_price": 499.0,
+    "geo_text": "Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌",
     "vat_signal": "explicit_included",
-    "seller_name": "MIANT SRLS",
-    "used_proxy": true
+    "seller_name": "SmartPlanetsrls",
+    "used_proxy": false
    },
    "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
-   "checked_at": "2027-01-01 21:37 UTC",
+   "checked_at": "2027-01-01 23:24 UTC",
    "stale": false,
    "history": [
     {
@@ -486,6 +436,10 @@
     {
      "t": "2027-01-01 21:37 UTC",
      "p": 502.0
+    },
+    {
+     "t": "2027-01-01 23:24 UTC",
+     "p": 499.0
     }
    ]
   },
@@ -511,13 +465,13 @@
    "alert": false,
    "diagnostics": {
     "raw_price": 939.9,
-    "geo_text": "Delivering to Milan 20121 Update location Delivering to Milan 20121 – Update location",
+    "geo_text": "Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌",
     "vat_signal": "explicit_included",
     "seller_name": "TECH INN SHOP",
-    "used_proxy": true
+    "used_proxy": false
    },
    "url": "https://www.amazon.it/dp/B0FX33LHHD",
-   "checked_at": "2027-01-01 21:38 UTC",
+   "checked_at": "2027-01-01 23:25 UTC",
    "stale": false,
    "history": [
     {
@@ -550,13 +504,13 @@
    "alert": true,
    "diagnostics": {
     "raw_price": 460.7,
-    "geo_text": "Deliver to United States Deliver to United States",
+    "geo_text": "Deliver to Italy Deliver to Italy",
     "vat_signal": "explicit_included",
     "seller_name": "Amazon",
     "used_proxy": false
    },
    "url": "https://www.amazon.fr/dp/B0HNSPVHZZ",
-   "checked_at": "2027-01-01 21:38 UTC",
+   "checked_at": "2027-01-01 23:25 UTC",
    "stale": false,
    "history": [
     {
@@ -619,13 +573,13 @@
    "alert": false,
    "diagnostics": {
     "raw_price": 1299.99,
-    "geo_text": "Delivering to Milan 20121 Update location Delivering to Milan 20121 – Update location",
+    "geo_text": "Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌",
     "vat_signal": "explicit_included",
     "seller_name": "BC GmbH",
-    "used_proxy": true
+    "used_proxy": false
    },
    "url": "https://www.amazon.it/dp/B0FX2VBNMF",
-   "checked_at": "2027-01-01 21:38 UTC",
+   "checked_at": "2027-01-01 23:25 UTC",
    "stale": false,
    "history": [
     {
@@ -635,12 +589,49 @@
    ]
   },
   {
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B08H97NYGP",
+   "title": "Sony PlayStation 5",
+   "price": 1089.99,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 800,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "BC GmbH",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "diagnostics": {
+    "raw_price": 1089.99,
+    "geo_text": "Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌",
+    "vat_signal": "explicit_included",
+    "seller_name": "BC GmbH",
+    "used_proxy": false
+   },
+   "url": "https://www.amazon.it/dp/B08H97NYGP",
+   "checked_at": "2027-01-01 23:26 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-30 10:25 UTC",
+     "p": 1089.99
+    }
+   ]
+  },
+  {
    "product": "switch",
    "store": "IT",
    "flag": "🇮🇹",
    "asin": "B0HK2C5R1M",
    "title": "Nintendo Switch 2 + Mario Kart World",
-   "price": 533.0,
+   "price": 545.9,
    "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
@@ -650,21 +641,21 @@
    "bundle": true,
    "condition": "new",
    "seller_type": "third",
-   "seller_name": "PASSIONE GAMER dal 1980",
+   "seller_name": "I.GM.DISTRIBUTION",
    "tags": {
     "batteria": "probabile"
    },
    "verified": true,
    "alert": false,
    "diagnostics": {
-    "raw_price": 533.0,
-    "geo_text": "Delivering to Milan 20121 Update location Delivering to Milan 20121 – Update location",
+    "raw_price": 545.9,
+    "geo_text": "Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌",
     "vat_signal": "explicit_included",
-    "seller_name": "PASSIONE GAMER dal 1980",
-    "used_proxy": true
+    "seller_name": "I.GM.DISTRIBUTION",
+    "used_proxy": false
    },
    "url": "https://www.amazon.it/dp/B0HK2C5R1M",
-   "checked_at": "2027-01-01 21:38 UTC",
+   "checked_at": "2027-01-01 23:26 UTC",
    "stale": false,
    "history": [
     {
@@ -694,6 +685,10 @@
     {
      "t": "2027-01-01 10:23 UTC",
      "p": 533.0
+    },
+    {
+     "t": "2027-01-01 23:26 UTC",
+     "p": 545.9
     }
    ]
   },
@@ -701,36 +696,44 @@
    "product": "ps5",
    "store": "IT",
    "flag": "🇮🇹",
-   "asin": "B08H97NYGP",
-   "title": "Sony PlayStation 5",
-   "price": 1089.99,
+   "asin": "B0CNKDMHPD",
+   "title": "PlayStation 5 Standard Edition Slim (Nordic)",
+   "price": 1187.0,
    "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
    "vat_rate": 22,
-   "target": 800,
+   "target": 850,
    "variant": "base",
-   "bundle": false,
+   "bundle": true,
    "condition": "new",
    "seller_type": "third",
-   "seller_name": "BC GmbH",
+   "seller_name": "PASSIONE GAMER dal 1980",
    "tags": {},
    "verified": true,
    "alert": false,
    "diagnostics": {
-    "raw_price": 1089.99,
-    "geo_text": "Delivering to Milan 20121 Update location Delivering to Milan 20121 – Update location Delivering to Milan 20121 – Update location",
+    "raw_price": 1187.0,
+    "geo_text": "Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌",
     "vat_signal": "explicit_included",
-    "seller_name": "BC GmbH",
-    "used_proxy": true
+    "seller_name": "PASSIONE GAMER dal 1980",
+    "used_proxy": false
    },
-   "url": "https://www.amazon.it/dp/B08H97NYGP",
-   "checked_at": "2027-01-01 21:38 UTC",
+   "url": "https://www.amazon.it/dp/B0CNKDMHPD",
+   "checked_at": "2027-01-01 23:26 UTC",
    "stale": false,
    "history": [
     {
-     "t": "2026-12-30 10:25 UTC",
-     "p": 1089.99
+     "t": "2026-12-31 22:25 UTC",
+     "p": 1187.0
+    },
+    {
+     "t": "2027-01-01 10:23 UTC",
+     "p": 1199.99
+    },
+    {
+     "t": "2027-01-01 18:23 UTC",
+     "p": 1187.0
     }
    ]
   },
@@ -758,63 +761,18 @@
    "alert": false,
    "diagnostics": {
     "raw_price": 504.99,
-    "geo_text": "Deliver to United States Deliver to United States",
+    "geo_text": "Deliver to Italy Deliver to Italy",
     "vat_signal": "explicit_included",
     "seller_name": "Amazon",
     "used_proxy": false
    },
    "url": "https://www.amazon.fr/dp/B0HKWPTDZT",
-   "checked_at": "2027-01-01 21:38 UTC",
+   "checked_at": "2027-01-01 23:27 UTC",
    "stale": false,
    "history": [
     {
      "t": "2026-12-28 13:12 UTC",
      "p": 504.99
-    }
-   ]
-  },
-  {
-   "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0CNKDMHPD",
-   "title": "PlayStation 5 Standard Edition Slim (Nordic)",
-   "price": 1187.0,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 850,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "third",
-   "seller_name": "PASSIONE GAMER dal 1980",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "diagnostics": {
-    "raw_price": 1187.0,
-    "geo_text": "Delivering to Milan 20121 Update location Delivering to Milan 20121 – Update location",
-    "vat_signal": "explicit_included",
-    "seller_name": "PASSIONE GAMER dal 1980",
-    "used_proxy": true
-   },
-   "url": "https://www.amazon.it/dp/B0CNKDMHPD",
-   "checked_at": "2027-01-01 21:38 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-31 22:25 UTC",
-     "p": 1187.0
-    },
-    {
-     "t": "2027-01-01 10:23 UTC",
-     "p": 1199.99
-    },
-    {
-     "t": "2027-01-01 18:23 UTC",
-     "p": 1187.0
     }
    ]
   },
@@ -842,13 +800,13 @@
    "alert": false,
    "diagnostics": {
     "raw_price": 539.8,
-    "geo_text": "Il tuo indirizzo di consegna: Stati Uniti Il tuo indirizzo di consegna: Stati Uniti",
+    "geo_text": "Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌",
     "vat_signal": "explicit_included",
     "seller_name": "Amazon",
     "used_proxy": false
    },
    "url": "https://www.amazon.it/dp/B0HKZK1HF5",
-   "checked_at": "2027-01-01 21:39 UTC",
+   "checked_at": "2027-01-01 23:28 UTC",
    "stale": false,
    "history": [
     {
@@ -889,13 +847,13 @@
    "alert": false,
    "diagnostics": {
     "raw_price": 476.16,
-    "geo_text": "Deliver to United States Deliver to United States",
+    "geo_text": "Deliver to Italy Deliver to Italy",
     "vat_signal": "explicit_included",
     "seller_name": "Amazon",
     "used_proxy": false
    },
    "url": "https://www.amazon.fr/dp/B0HKWS36BD",
-   "checked_at": "2027-01-01 21:39 UTC",
+   "checked_at": "2027-01-01 23:28 UTC",
    "stale": false,
    "history": [
     {
@@ -928,13 +886,13 @@
    "alert": false,
    "diagnostics": {
     "raw_price": 513.89,
-    "geo_text": "Il tuo indirizzo di consegna: Stati Uniti Il tuo indirizzo di consegna: Stati Uniti",
+    "geo_text": "Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌",
     "vat_signal": "explicit_included",
     "seller_name": "Amazon",
     "used_proxy": false
    },
    "url": "https://www.amazon.it/dp/B0HN295JR9",
-   "checked_at": "2027-01-01 21:39 UTC",
+   "checked_at": "2027-01-01 23:28 UTC",
    "stale": false,
    "history": [
     {
@@ -975,13 +933,13 @@
    "alert": false,
    "diagnostics": {
     "raw_price": 549.89,
-    "geo_text": "Il tuo indirizzo di consegna: Stati Uniti Il tuo indirizzo di consegna: Stati Uniti",
+    "geo_text": "Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌",
     "vat_signal": "explicit_included",
     "seller_name": "Amazon",
     "used_proxy": false
    },
    "url": "https://www.amazon.it/dp/B0HKZGTQTH",
-   "checked_at": "2027-01-01 21:39 UTC",
+   "checked_at": "2027-01-01 23:29 UTC",
    "stale": false,
    "history": [
     {
@@ -1022,13 +980,13 @@
    "alert": false,
    "diagnostics": {
     "raw_price": 495.0,
-    "geo_text": "Delivering to Milan 20121 Update location Delivering to Milan 20121 – Update location",
+    "geo_text": "Il tuo indirizzo di consegna: 20100‌ Il tuo indirizzo di consegna: 20100‌",
     "vat_signal": "explicit_included",
     "seller_name": "techboom",
-    "used_proxy": true
+    "used_proxy": false
    },
    "url": "https://www.amazon.it/dp/B0F3GWXLTS",
-   "checked_at": "2027-01-01 21:39 UTC",
+   "checked_at": "2027-01-01 23:29 UTC",
    "stale": false,
    "history": [
     {
@@ -1042,201 +1000,71 @@
    ]
   },
   {
-   "product": "ps5",
+   "product": "switch",
    "store": "ES",
    "flag": "🇪🇸",
-   "asin": "B09GVLRJVS",
-   "title": "Sony Gran Turismo 7 Standard Anglais PlayStation 5",
-   "price": null,
-   "price_status": "unavailable",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2",
+   "price": 469.0,
+   "price_status": "estimated",
    "net_price": null,
    "vat_excluded": false,
    "vat_rate": 21,
-   "target": 800,
+   "target": 450,
    "variant": "base",
    "bundle": false,
    "condition": "unknown",
    "seller_type": "unknown",
    "seller_name": null,
-   "tags": {},
-   "verified": false,
-   "alert": false,
-   "diagnostics": {
-    "raw_price": null,
-    "geo_text": "Deliver to United States Deliver to United States",
-    "vat_signal": "none",
-    "seller_name": null,
-    "used_proxy": false
-   },
-   "url": "https://www.amazon.es/dp/B09GVLRJVS",
-   "checked_at": "2027-01-01 21:39 UTC",
-   "stale": false,
-   "history": []
-  },
-  {
-   "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0HKWYPTFK",
-   "title": "Nintendo Switch 2 Console + Pokemon Pokopia - Switch 2",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 21,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "seller_name": null,
    "tags": {
-    "batteria": "n.d."
+    "batteria": "probabile"
    },
    "verified": false,
    "alert": false,
    "diagnostics": {
     "raw_price": null,
-    "geo_text": "Deliver to United States Deliver to United States",
+    "geo_text": "Deliver to Italy Deliver to Italy",
     "vat_signal": "none",
     "seller_name": null,
     "used_proxy": false
    },
-   "url": "https://www.amazon.es/dp/B0HKWYPTFK",
-   "checked_at": "2027-01-01 21:39 UTC",
-   "stale": false,
-   "history": []
-  },
-  {
-   "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0HKWQ2YRK",
-   "title": "Nintendo Switch 2 Console + Donkey Kong Bananza- Switch 2",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 21,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "seller_name": null,
-   "tags": {
-    "batteria": "n.d."
-   },
-   "verified": false,
-   "alert": false,
-   "diagnostics": {
-    "raw_price": null,
-    "geo_text": "Deliver to United States Deliver to United States",
-    "vat_signal": "none",
-    "seller_name": null,
-    "used_proxy": false
-   },
-   "url": "https://www.amazon.es/dp/B0HKWQ2YRK",
-   "checked_at": "2027-01-01 21:40 UTC",
-   "stale": false,
-   "history": []
-  },
-  {
-   "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0HN2D1G9M",
-   "title": "Nintendo Switch 2 Console + EA Sports FC 27 Standard Edition",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 21,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "seller_name": null,
-   "tags": {
-    "batteria": "n.d."
-   },
-   "verified": false,
-   "alert": false,
-   "diagnostics": {
-    "raw_price": null,
-    "geo_text": "Deliver to United States Deliver to United States",
-    "vat_signal": "none",
-    "seller_name": null,
-    "used_proxy": false
-   },
-   "url": "https://www.amazon.es/dp/B0HN2D1G9M",
-   "checked_at": "2027-01-01 21:40 UTC",
-   "stale": false,
-   "history": []
-  },
-  {
-   "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0CLTBHXWQ",
-   "title": "Playstation 5 Console Edizione Digital Slim",
-   "price": 918.5,
-   "price_status": "estimated",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 850,
-   "variant": "base",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "seller_name": null,
-   "tags": {},
-   "verified": false,
-   "alert": false,
-   "diagnostics": {
-    "raw_price": null,
-    "geo_text": "Delivering to Milan 20121 Update location Delivering to Milan 20121 – Update location",
-    "vat_signal": "none",
-    "seller_name": null,
-    "used_proxy": true
-   },
-   "url": "https://www.amazon.it/dp/B0CLTBHXWQ",
-   "checked_at": "2027-01-01 21:40 UTC",
+   "url": "https://www.amazon.es/dp/B0HCPTNRZJ",
+   "checked_at": "2027-01-01 23:29 UTC",
    "stale": false,
    "history": [],
    "price_source": "keepa_ocr"
   },
   {
-   "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0BN48Z569",
-   "title": "SONY Console PlayStation 5 Edition Digital",
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HKWVM3MY",
+   "title": "Nintendo Switch 2 Console + Mario Kart World Switch 2",
    "price": null,
    "price_status": "unavailable",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 850,
+   "vat_rate": 21,
+   "target": 470,
    "variant": "base",
    "bundle": true,
    "condition": "unknown",
    "seller_type": "unknown",
    "seller_name": null,
-   "tags": {},
+   "tags": {
+    "batteria": "n.d."
+   },
    "verified": false,
    "alert": false,
    "diagnostics": {
     "raw_price": null,
-    "geo_text": "Il tuo indirizzo di consegna: Stati Uniti Il tuo indirizzo di consegna: Stati Uniti",
+    "geo_text": "Deliver to Italy Deliver to Italy",
     "vat_signal": "none",
     "seller_name": null,
     "used_proxy": false
    },
-   "url": "https://www.amazon.it/dp/B0BN48Z569",
-   "checked_at": "2027-01-01 21:40 UTC",
+   "url": "https://www.amazon.es/dp/B0HKWVM3MY",
+   "checked_at": "2027-01-01 23:30 UTC",
    "stale": false,
    "history": []
   }
@@ -1308,14 +1136,14 @@
   "IT": {
    "status": "ok",
    "geo_ok": true,
-   "pages": 19,
+   "pages": 18,
    "read": 17,
    "priced": 15,
    "blocks": 0,
    "paused_asins": 3,
-   "requests": 19,
-   "proxy_requests": 12,
-   "ok_200": 19,
+   "requests": 18,
+   "proxy_requests": 0,
+   "ok_200": 18,
    "not_found": 0,
    "http_403": 0,
    "http_429": 0,
@@ -1346,36 +1174,36 @@
    "last_error": null
   },
   "DE": {
-   "status": "blocked",
+   "status": "ok",
    "geo_ok": false,
    "pages": 2,
    "read": 0,
    "priced": 0,
-   "blocks": 2,
+   "blocks": 0,
    "paused_asins": 6,
-   "requests": 6,
+   "requests": 2,
    "proxy_requests": 0,
-   "ok_200": 0,
+   "ok_200": 2,
    "not_found": 0,
    "http_403": 0,
    "http_429": 0,
    "http_503": 0,
-   "waf_blocks": 6,
+   "waf_blocks": 0,
    "net_errors": 0,
-   "retries": 4,
-   "last_error": "WAF_BLOCK"
+   "retries": 0,
+   "last_error": "GEO_DNSError"
   },
   "ES": {
    "status": "ok",
    "geo_ok": true,
-   "pages": 6,
-   "read": 5,
+   "pages": 7,
+   "read": 7,
    "priced": 1,
    "blocks": 0,
    "paused_asins": 7,
-   "requests": 6,
+   "requests": 7,
    "proxy_requests": 0,
-   "ok_200": 6,
+   "ok_200": 7,
    "not_found": 0,
    "http_403": 0,
    "http_429": 0,
