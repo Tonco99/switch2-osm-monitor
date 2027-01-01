@@ -3,6 +3,8 @@ const FULL_SCAN_COOLDOWN_MS = 225 * 60 * 1000;
 const MAX_ASINS_IT = 8;
 const MAX_ASINS_OTHER = 4;
 const PROXY_MONTHLY_LIMIT = 1000;
+const GH_TIMEOUT_MS = 15000;
+const RECENT_UPDATES = new Map();
 
 const BASE_FILTERS = {
   venditore: ["amazon", "fba", "tutti"],
@@ -189,15 +191,32 @@ function authorizedChats(env) {
 }
 
 async function isDuplicateUpdate(updateId) {
-  if (!updateId || typeof caches === "undefined") return false;
-  const cache = caches.default;
-  const key = new Request(`https://dedup.internal/tg-update/${updateId}`);
-  const hit = await cache.match(key);
-  if (hit) return true;
-  await cache.put(
-    key,
-    new Response("1", { headers: { "Cache-Control": "max-age=300" } })
-  );
+  if (!updateId) return false;
+  const idKey = String(updateId);
+  const now = Date.now();
+  for (const [k, exp] of RECENT_UPDATES.entries()) {
+    if (exp <= now) RECENT_UPDATES.delete(k);
+  }
+  if (RECENT_UPDATES.has(idKey)) return true;
+  RECENT_UPDATES.set(idKey, now + 300000);
+  if (RECENT_UPDATES.size > 500) {
+    const oldestKey = RECENT_UPDATES.keys().next().value;
+    if (oldestKey) RECENT_UPDATES.delete(oldestKey);
+  }
+
+  if (typeof caches === "undefined") return false;
+  try {
+    const cache = caches.default;
+    const key = new Request(`https://dedup.internal/tg-update/${idKey}`);
+    const hit = await cache.match(key);
+    if (hit) return true;
+    await cache.put(
+      key,
+      new Response("1", { headers: { "Cache-Control": "max-age=300" } })
+    );
+  } catch {
+    // Fallback su RECENT_UPDATES già registrato sopra
+  }
   return false;
 }
 
@@ -224,8 +243,15 @@ function ghHeaders(env) {
   };
 }
 
+function ghFetch(url, opts = {}) {
+  return fetch(url, {
+    ...opts,
+    signal: opts.signal || AbortSignal.timeout(GH_TIMEOUT_MS),
+  });
+}
+
 async function ghGetJson(env, path) {
-  const res = await fetch(
+  const res = await ghFetch(
     `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`,
     { headers: ghHeaders(env), cache: "no-store" }
   );
@@ -235,7 +261,7 @@ async function ghGetJson(env, path) {
   if (body && typeof body.content === "string" && body.content.length > 0) {
     return { json: JSON.parse(b64DecodeUtf8(body.content)), sha: body.sha };
   }
-  const rawRes = await fetch(
+  const rawRes = await ghFetch(
     `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`,
     {
       headers: {
@@ -253,7 +279,7 @@ async function ghPutJson(env, path, obj, sha, message) {
   const content = b64EncodeUtf8(JSON.stringify(obj, null, 1) + "\n");
   const payload = { message, content };
   if (sha) payload.sha = sha;
-  const res = await fetch(
+  const res = await ghFetch(
     `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`,
     {
       method: "PUT",
@@ -294,7 +320,7 @@ async function mutateProductsWithRetry(env, mutatorFn, commitMsg, maxRetries = 3
 }
 
 async function ghDispatch(env, payload) {
-  const res = await fetch(
+  const res = await ghFetch(
     `https://api.github.com/repos/${env.GITHUB_REPO}/dispatches`,
     {
       method: "POST",
@@ -310,7 +336,7 @@ async function ghDispatch(env, payload) {
 
 async function ghLatestRunStatus(env) {
   try {
-    const res = await fetch(
+    const res = await ghFetch(
       `https://api.github.com/repos/${env.GITHUB_REPO}/actions/runs?per_page=1`,
       { headers: ghHeaders(env), cache: "no-store" }
     );
@@ -358,9 +384,24 @@ function splitHtmlBlocks(text, maxLen = 3800) {
     const candidate = cur ? `${cur}\n\n${block}` : block;
     if (candidate.length <= maxLen) {
       cur = candidate;
-    } else {
-      if (cur) chunks.push(cur);
-      cur = block.slice(0, maxLen);
+      continue;
+    }
+    if (cur) {
+      chunks.push(cur);
+      cur = "";
+    }
+    if (block.length <= maxLen) {
+      cur = block;
+      continue;
+    }
+    for (const line of block.split("\n")) {
+      const lineCand = cur ? `${cur}\n${line}` : line;
+      if (lineCand.length <= maxLen) {
+        cur = lineCand;
+      } else {
+        if (cur) chunks.push(cur);
+        cur = line.slice(0, maxLen);
+      }
     }
   }
   if (cur) chunks.push(cur);
@@ -646,6 +687,16 @@ function formatCatalogMessage(cfg) {
   return `${header}\n\n${cards.join("\n\n")}`;
 }
 
+function formatSellerDisplay(x) {
+  const sellers = { amazon: "Amazon", fba: "FBA (Sped. Amazon)", third: "Terzi", unknown: "n.d." };
+  const baseLbl = sellers[x.seller_type] || x.seller_type || "n.d.";
+  const rawName = String(x.seller_name || "").trim();
+  if (rawName && rawName.toLowerCase() !== baseLbl.toLowerCase()) {
+    return `${baseLbl} (${rawName})`;
+  }
+  return baseLbl;
+}
+
 function formatOfferHtml(x, prod) {
   const head = x.price_status === "confirmed" ? "★ <b>OFFERTA CONFERMATA</b>" : "⚠️ <b>PREZZO STIMATO</b>";
   const flag = x.flag || STORE_FLAGS[x.store] || "";
@@ -666,10 +717,10 @@ function formatOfferHtml(x, prod) {
   }
   const condMap = { new: "Nuovo", used: "Usato", unknown: "n.d." };
   const condLbl = condMap[x.condition] || "n.d.";
-  const sellers = { amazon: "Amazon", fba: "FBA (Sped. Amazon)", third: "Terzi", unknown: "n.d." };
+  const sellerLbl = formatSellerDisplay(x);
   const metaLines = [
     `Formato: <b>${x.bundle ? "Bundle" : "Singolo"}</b> · Condizione: <b>${escHtml(condLbl)}</b>`,
-    `Venditore: <b>${escHtml(sellers[x.seller_type] || x.seller_type)}</b>`,
+    `Venditore: <b>${escHtml(sellerLbl)}</b>`,
   ];
   const ruleLabels = prod?.labels?.rules || {};
   for (const [k, v] of Object.entries(x.tags || {})) {
@@ -708,7 +759,7 @@ function slugifyId(name, existingIds) {
 function extractAddKeywords(name) {
   const rawTokens = name.toLowerCase().match(/[a-z0-9àèéìòù]+/g) || [];
   const filtered = rawTokens.filter(
-    (w) => w.length >= 2 && !GENERIC_ADD_STOPWORDS.has(w)
+    (w) => (w.length >= 2 || /^\d+$/.test(w)) && !GENERIC_ADD_STOPWORDS.has(w)
   );
   const chosen = filtered.length ? filtered : rawTokens.filter((w) => w.length >= 2);
   return [...new Set(chosen)].slice(0, 4);
@@ -756,10 +807,16 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     }
     const parts = argStr.split("|").map((s) => s.trim());
     const name = parts[0] || "";
-    const solo = Number(parts[1]);
-    const bundle = parts[2] ? Number(parts[2]) : solo;
+    const solo = Number(String(parts[1] || "").replace(",", "."));
+    const bundle = parts[2] ? Number(String(parts[2]).replace(",", ".")) : solo;
     const words = extractAddKeywords(name);
-    if (!words.length || !Number.isFinite(solo) || solo <= 0 || !Number.isFinite(bundle) || bundle <= 0) {
+    if (
+      !words.length ||
+      !Number.isFinite(solo) ||
+      solo <= 0 ||
+      !Number.isFinite(bundle) ||
+      bundle <= 0
+    ) {
       return { ok: false, reply: "Uso: <code>/aggiungi Nome | soglia | soglia bundle</code>" };
     }
     const pid = slugifyId(name, new Set(products.map((x) => x.id)));
@@ -821,7 +878,7 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
   }
   if (cmd === "/min") {
     if (args.length < 2) return { ok: false, reply: "Uso: <code>/min ID valore</code>" };
-    const val = Number(args[1]);
+    const val = Number(String(args[1]).replace(",", "."));
     if (!Number.isFinite(val) || val < 0) return { ok: false, reply: "Valore minimo non valido" };
     p.min = val;
     p.min_manual = true;
@@ -884,15 +941,30 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     if (targetStore && !pStores.includes(targetStore)) {
       return { ok: false, reply: `Store non attivo per <b>${escHtml(p.id)}</b>. Validi: <code>${pStores.join(",")}</code>` };
     }
-    const pinnedCur = (p.pinned_asins || []).map((a) => String(a).toUpperCase());
-    if (!pinnedCur.includes(asin) && pinnedCur.length >= MAX_ASINS_OTHER) {
-      return { ok: false, reply: `Limite di ${MAX_ASINS_OTHER} ASIN fissati raggiunto: usa prima /sfissa` };
-    }
+
     p.ignored_asins = (p.ignored_asins || []).filter((a) => String(a).toUpperCase() !== asin);
-    p.pinned_asins = [...new Set([...pinnedCur, asin])];
     enforceAsinCap(p, cfg.settings, storesMap);
     const byStore = p.asins_by_store || {};
-    const targetStores = targetStore ? [targetStore] : Object.keys(byStore);
+    const existingStores = pStores.filter((st) => (byStore[st] || []).includes(asin));
+    const targetStores = targetStore
+      ? [targetStore]
+      : existingStores.length
+        ? existingStores
+        : pStores;
+
+    for (const st of targetStores) {
+      const cap = storeCap(st, cfg.settings);
+      const stPinned = storePinnedAsins(p, st, pStores);
+      if (!stPinned.includes(asin) && stPinned.length >= cap) {
+        return {
+          ok: false,
+          reply: `Limite di ${cap} ASIN fissati raggiunto su <b>${st}</b>: usa prima /sfissa`,
+        };
+      }
+    }
+
+    const pinnedCur = (p.pinned_asins || []).map((a) => String(a).toUpperCase());
+    p.pinned_asins = [...new Set([...pinnedCur, asin])];
     for (const st of targetStores) {
       if (Object.hasOwn(byStore, st) && !byStore[st].includes(asin)) {
         byStore[st] = [...byStore[st], asin];
@@ -988,15 +1060,23 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     const nums = [];
     const nonNums = [];
     for (const tok of rest) {
-      const n = Number(tok);
-      if (Number.isFinite(n)) nums.push(n);
-      else nonNums.push(tok);
+      const normalized = tok.replace(",", ".");
+      if (/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(normalized)) {
+        const n = Number(normalized);
+        if (Number.isFinite(n)) nums.push(n);
+        else nonNums.push(tok);
+      } else {
+        nonNums.push(tok);
+      }
     }
     if (nonNums.length > 1 || nums.length < 1 || nums.length > 2) {
       return { ok: false, reply: "Uso: <code>/soglia ID [variante] solo [bundle]</code>" };
     }
     if (nonNums.length === 1) {
-      variant = nonNums[0].toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 20) || "base";
+      variant = nonNums[0].toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 20);
+      if (!variant || /^\d+$/.test(variant)) {
+        return { ok: false, reply: "Nome variante non valido" };
+      }
     }
     if (nums[0] <= 0 || (nums[1] !== undefined && nums[1] <= 0)) {
       return { ok: false, reply: "Soglie non valide" };
@@ -1218,7 +1298,7 @@ async function runScheduledScan(env) {
   if (!env.GITHUB_REPO || !env.GITHUB_TOKEN) return;
 
   try {
-    const runsRes = await fetch(
+    const runsRes = await ghFetch(
       `https://api.github.com/repos/${env.GITHUB_REPO}/actions/runs?per_page=5`,
       { headers: ghHeaders(env), cache: "no-store" }
     );
@@ -1233,7 +1313,7 @@ async function runScheduledScan(env) {
       const latest = runs[0];
       const lastFailed = latest && latest.conclusion === "failure";
       if (!lastFailed) {
-        const docRes = await fetch(
+        const docRes = await ghFetch(
           `https://api.github.com/repos/${env.GITHUB_REPO}/contents/docs/data.json`,
           {
             headers: {

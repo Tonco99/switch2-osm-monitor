@@ -2,6 +2,7 @@ import io
 import logging
 import os
 import re
+from typing import Callable
 import requests
 import raccolta as r
 
@@ -14,10 +15,13 @@ BOT_MARKERS = r.BOT_MARKERS
 NOT_FOUND_MARKERS = r.NOT_FOUND_MARKERS
 ITALY_MARKERS = r.ITALY_MARKERS
 NON_ITALY_MARKERS = r.NON_ITALY_MARKERS
+VAT_CONTAINER_SELECTORS = r.VAT_CONTAINER_SELECTORS
 VAT_EXCLUDED_MARKERS = r.VAT_EXCLUDED_MARKERS
 VAT_INCLUDED_MARKERS = r.VAT_INCLUDED_MARKERS
 USED_MARKERS = r.USED_MARKERS
 FBA_MARKERS = r.FBA_MARKERS
+AMAZON_SELLER_ALLOWLIST = r.AMAZON_SELLER_ALLOWLIST
+SELLER_ROW_LABELS = r.SELLER_ROW_LABELS
 SPONSORED_SELECTORS = r.SPONSORED_SELECTORS
 SECONDARY_USED_SELECTORS = r.SECONDARY_USED_SELECTORS
 
@@ -26,6 +30,7 @@ is_proxy_configured = r.is_proxy_configured
 new_telemetry = r.new_telemetry
 get_store_telemetry = r.get_store_telemetry
 is_bot_blocked = r.is_bot_blocked
+extract_delivery_geo_text = r.extract_delivery_geo_text
 is_italian_delivery = r.is_italian_delivery
 is_foreign_delivery = r.is_foreign_delivery
 has_explicit_vat_excluded = r.has_explicit_vat_excluded
@@ -56,9 +61,17 @@ def fetch_page(
     referer: str | None = None,
     retries: int = 3,
     use_proxy: bool = False,
+    on_proxy_attempt: Callable[[], bool] | None = None,
 ) -> r.FetchResult:
     _sync_hooks()
-    return r.fetch_page(sess, url, referer=referer, retries=retries, use_proxy=use_proxy)
+    return r.fetch_page(
+        sess,
+        url,
+        referer=referer,
+        retries=retries,
+        use_proxy=use_proxy,
+        on_proxy_attempt=on_proxy_attempt,
+    )
 
 
 def fetch_html_with_retry(
@@ -99,6 +112,7 @@ def search_esito(
     query: str | None = None,
     default_excludes: list[str] | None = None,
     use_proxy: bool = False,
+    on_proxy_attempt: Callable[[], bool] | None = None,
 ) -> r.EsitoSearch:
     _sync_hooks()
     return r.search_esito(
@@ -108,6 +122,7 @@ def search_esito(
         query=query,
         default_excludes=default_excludes,
         use_proxy=use_proxy,
+        on_proxy_attempt=on_proxy_attempt,
     )
 
 
@@ -120,6 +135,7 @@ def check_esito(
     defaults: dict | None = None,
     referer: str | None = None,
     use_proxy: bool = False,
+    on_proxy_attempt: Callable[[], bool] | None = None,
 ) -> r.EsitoCheck:
     _sync_hooks()
     return r.check_esito(
@@ -131,6 +147,7 @@ def check_esito(
         defaults=defaults,
         referer=referer,
         use_proxy=use_proxy,
+        on_proxy_attempt=on_proxy_attempt,
     )
 
 

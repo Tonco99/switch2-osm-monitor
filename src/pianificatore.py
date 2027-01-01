@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Callable
 
-COOLDOWN_NO_PRICE_SEC = 3 * 24 * 3600  # 3 giorni (259.200 s) dopo 2 tentativi vuoti
+COOLDOWN_NO_PRICE_SEC = 6 * 3600  # 6 ore (21.600 s) dopo 2 tentativi vuoti
 DISCOVERY_INTERVAL_SEC = 23 * 3600  # 23 ore su IP USA / EU (gratis)
 PROXY_DISCOVERY_INTERVAL_SEC = 48 * 3600  # 48 ore su proxy IP Italiano (se IT < 8 ASIN)
 
@@ -158,8 +158,31 @@ def record_proxy_call(state: dict, now_ts: float, calls: int = 1) -> int:
     return new_count
 
 
+def try_consume_proxy_call(
+    state: dict,
+    now_ts: float,
+    is_manual: bool = False,
+    calls: int = 1,
+) -> bool:
+    """Verifica il tetto mensile e consuma atomicamente le chiamate prima della richiesta HTTP."""
+    step = int(calls)
+    if step <= 0:
+        return True
+    cur_month = month_key(now_ts)
+    usage = state.get("proxy_usage") if isinstance(state.get("proxy_usage"), dict) else {}
+    prev_count = int(usage.get("count") or 0) if usage.get("month") == cur_month else 0
+    hard_cap = PROXY_MONTHLY_LIMIT if is_manual else PROXY_AUTO_CAP
+    if prev_count + step > hard_cap:
+        return False
+    state["proxy_usage"] = {
+        "month": cur_month,
+        "count": prev_count + step,
+    }
+    return True
+
+
 def pause_duration_sec(no_price_count: int, is_pinned: bool = False) -> int:
-    """Restituisce la durata della pausa in secondi (3 giorni dopo 2 vuoti; 0 se fissato)."""
+    """Restituisce la durata della pausa in secondi (6 ore dopo 2 vuoti; 0 se fissato)."""
     if is_pinned or no_price_count < 2:
         return 0
     return COOLDOWN_NO_PRICE_SEC
@@ -400,7 +423,7 @@ def build_plan(
             store_checks: list[Job] = []
             for asin in ranked:
                 entry = asin_stats.get(stat_key(pid, st, asin))
-                # Al rientro dal cooldown di 3 giorni (no_price >= 2), riprova prima da IP USA gratuito
+                # Al rientro dal cooldown di 6 ore (no_price >= 2), riprova prima da IP USA gratuito
                 was_in_cooldown = isinstance(entry, dict) and int(entry.get("no_price") or 0) >= 2
                 wants_proxy = (
                     st == "IT"

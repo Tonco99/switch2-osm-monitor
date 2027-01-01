@@ -820,7 +820,7 @@
           </div>
           <div class="field">
             <label for="search">Cerca titolo / ASIN</label>
-            <input type="search" id="search" placeholder="Titolo o ASIN…">
+            <input type="search" id="search" placeholder="Titolo, ASIN o venditore…">
           </div>
           <div class="field">
             <label for="store">Store Amazon</label>
@@ -1274,9 +1274,19 @@
       });
     }
 
+    function formatSellerDisplay(item) {
+      const base = SELLERS[item.seller_type] || item.seller_type || 'n.d.';
+      const rawName = String(item.seller_name || '').trim();
+      if (rawName && rawName.toLowerCase() !== base.toLowerCase()) {
+        return `${base} (${rawName})`;
+      }
+      return base;
+    }
+
     function renderSpecsGrid(item, pmeta, formatBadge) {
+      const sellerDisplay = formatSellerDisplay(item);
       const specs = [
-        { k: 'Venditore', v: SELLERS[item.seller_type] || item.seller_type || 'n.d.', cls: item.seller_type === 'amazon' ? 'info' : '' },
+        { k: 'Venditore', v: sellerDisplay, cls: item.seller_type === 'amazon' ? 'info' : '' },
         { k: 'Formato', v: formatBadge, cls: '' },
       ];
       if (item.variant && item.variant !== 'base') {
@@ -1289,7 +1299,7 @@
         specs.push({ k: cap(key), v: customText || val, cls });
       }
       return `<div class="specs-grid">${specs.map(s =>
-        `<div class="spec-item"><span class="spec-k">${esc(s.k)}</span><span class="spec-v ${s.cls}">${esc(s.v)}</span></div>`
+        `<div class="spec-item"><span class="spec-k">${esc(s.k)}</span><span class="spec-v ${s.cls}" title="${esc(s.v)}">${esc(s.v)}</span></div>`
       ).join('')}</div>`;
     }
 
@@ -1334,7 +1344,7 @@
     }
 
     function exportCsv() {
-      const headers = ['product', 'store', 'asin', 'title', 'price', 'price_status', 'target', 'alert', 'condition', 'seller_type', 'bundle', 'verified', 'stale', 'url', 'checked_at'];
+      const headers = ['product', 'store', 'asin', 'title', 'price', 'price_status', 'target', 'alert', 'condition', 'seller_type', 'seller_name', 'bundle', 'verified', 'stale', 'url', 'checked_at'];
       const lines = [headers.join(',')];
       for (const r of lastRenderedRows) {
         const vals = headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`);
@@ -1345,6 +1355,7 @@
       a.href = URL.createObjectURL(blob);
       a.download = `pricetracker-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
 
     function draw() {
@@ -1370,7 +1381,12 @@
       const filtered = data.items.filter(x => {
         const ocrRef = isOcrOnlyRef(x);
         if (selectedProduct && x.product !== selectedProduct) return false;
-        if (searchQuery && !String(x.title || '').toLowerCase().includes(searchQuery) && !String(x.asin || '').toLowerCase().includes(searchQuery)) return false;
+        if (
+          searchQuery &&
+          !String(x.title || '').toLowerCase().includes(searchQuery) &&
+          !String(x.asin || '').toLowerCase().includes(searchQuery) &&
+          !String(x.seller_name || '').toLowerCase().includes(searchQuery)
+        ) return false;
         if ($('store').value && x.store !== $('store').value) return false;
         if (condFilter === 'new' && x.condition !== 'new' && x.price !== null && !ocrRef) return false;
         if (condFilter === 'used' && x.condition !== 'used') return false;

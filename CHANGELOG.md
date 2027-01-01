@@ -2,6 +2,22 @@
 
 Tutte le modifiche rilevanti al progetto **PriceTracker** (`switch2-osm-monitor`) sono documentate in questo file.
 
+## [2.7.0] - 2027-01-01
+
+### Added
+- **Estrazione varianti Twister a costo zero (`src/raccolta.py`):** aggiunta `extract_twister_asins()` per raccogliere automaticamente gli ASIN delle varianti dal JSON interno (`dimensionValuesDisplayData`, `asinToDimensionIndexMap`) e dai nodi `#twister` delle schede `/dp/`.
+- **Budget mensile proxy e routing ibrido IT (`src/pianificatore.py`, `src/raccolta.py`, `src/monitor.py`):** tracciamento mensile delle richieste proxy con primo tentativo diretto gratuito su `amazon.it` e fallback via proxy in assenza di buybox, supportato dalle dataclass tipizzate `FetchResult`, `EsitoCheck` ed `EsitoSearch`.
+- **Pre-processing immagini Keepa OCR (`src/raccolta.py`):** aggiunta `preprocess_keepa_image()` (scala di grigi, `autocontrast`, upscale 3x e binarizzazione) con lettura mirata dei ritagli prezzo in `fetch_keepa_ocr_price()`.
+- **Suite di test estesa a 33 test (`tests/test_monitor.py`):** aggiunta copertura per estrazione `seller_name` (`amazon`, `fba`, `third`), priority variante `pro` e bundle, cooldown ASIN a 6 ore, anti-flap buybox a 2 letture, budget mensile proxy, routing ibrido IT, varianti twister e integrità DOM/JS di `docs/index.html`.
+
+### Changed
+- **Cooldown ASIN a 6 ore e anti-flap buybox (`src/pianificatore.py`, `src/monitor.py`):** portata la pausa degli ASIN senza offerta a 6 ore (`COOLDOWN_NO_PRICE_SEC`) dopo 2 letture vuote consecutive (con immunità per `pinned_asins`), evitando falsi reset su singola lettura vuota e saltando l'OCR su ASIN in pausa.
+- **Estrazione dedicata del nome venditore (`src/raccolta.py`):** introdotta `_extract_dedicated_seller_name()` con precedenza ai selettori dedicati (`#sellerProfileTriggerId`, `#tabular-buybox`, `#merchant-info`) prima del fallback testuale.
+
+### Fixed
+- **Calcolo IVA basato esclusivamente sulla consegna (`src/raccolta.py`):** riordinata `_evaluate_vat()` dando priorità alle diciture esplicite IVA esclusa/inclusa e alla destinazione di consegna (Italia vs estero/USA) ed eliminando euristiche legate al tipo di venditore.
+- **Telemetria `waf_blocks` in `fetch_page()` (`src/raccolta.py`):** ripulito l'aggiornamento del contatore `waf_blocks` in caso di blocco WAF o HTML corto.
+
 ## [2.6.2] - 2026-12-27
 
 ### Added

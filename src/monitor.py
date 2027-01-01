@@ -1,5 +1,6 @@
 import html as html_lib
 import json
+import logging
 import os
 import random
 import re
@@ -18,6 +19,8 @@ import raccolta as r
 
 if c is None:
     c = r
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_STORES = r.DEFAULT_STORES
 
@@ -160,7 +163,6 @@ def _ensure_product_store_asins(p: dict, stores_map: dict, settings: dict) -> di
         normalized[st] = st_pinned + (others[-rem_slots:] if rem_slots > 0 else [])
 
     p["asins_by_store"] = normalized
-    # Mantiene asins come unione ordinata per retrocompatibilità con eventuali lettori esterni
     union_asins: list[str] = []
     for st in p_stores:
         for a in normalized.get(st, []):
@@ -216,10 +218,21 @@ def _split_html_blocks(text: str, max_len: int = 3800) -> list[str]:
         cand = f"{cur}\n\n{block}" if cur else block
         if len(cand) <= max_len:
             cur = cand
-        else:
-            if cur:
-                chunks.append(cur)
-            cur = block[:max_len]
+            continue
+        if cur:
+            chunks.append(cur)
+            cur = ""
+        if len(block) <= max_len:
+            cur = block
+            continue
+        for line in block.split("\n"):
+            line_cand = f"{cur}\n{line}" if cur else line
+            if len(line_cand) <= max_len:
+                cur = line_cand
+            else:
+                if cur:
+                    chunks.append(cur)
+                cur = line[:max_len]
     if cur:
         chunks.append(cur)
     return chunks
@@ -278,6 +291,15 @@ def _format_rule_status(p: dict, rname: str, status: str) -> str:
     return rule_labels.get(status, status)
 
 
+def _format_seller_display(x: dict) -> str:
+    seller_map = {"amazon": "Amazon", "fba": "FBA (Sped. Amazon)", "third": "Terzi", "unknown": "n.d."}
+    base_lbl = seller_map.get(x.get("seller_type", ""), x.get("seller_type", "") or "n.d.")
+    raw_name = (x.get("seller_name") or "").strip()
+    if raw_name and raw_name.lower() != base_lbl.lower():
+        return f"{base_lbl} ({raw_name})"
+    return base_lbl
+
+
 def format_offer_html(x: dict, p: dict | None = None) -> str:
     esc = html_lib.escape
     head = (
@@ -308,8 +330,7 @@ def format_offer_html(x: dict, p: dict | None = None) -> str:
             price_line += f" (soglia {target_str})"
     cond_map = {"new": "Nuovo", "used": "Usato", "unknown": "n.d."}
     cond_lbl = cond_map.get(x.get("condition", ""), "n.d.")
-    seller_map = {"amazon": "Amazon", "fba": "FBA (Sped. Amazon)", "third": "Terzi", "unknown": "n.d."}
-    seller_lbl = seller_map.get(x.get("seller_type", ""), x.get("seller_type", ""))
+    seller_lbl = _format_seller_display(x)
     meta_lines = [
         f"Formato: <b>{'Bundle' if x.get('bundle') else 'Singolo'}</b> · Condizione: <b>{esc(cond_lbl)}</b>",
         f"Venditore: <b>{esc(seller_lbl)}</b>",
@@ -339,8 +360,7 @@ def format_discovered_asin_html(x: dict, p: dict | None = None) -> str:
     title = esc(x.get("title", ""))
     price = x.get("price")
     price_str = f"{price:.2f} €" if isinstance(price, (int, float)) else "Non disponibile"
-    seller_map = {"amazon": "Amazon", "fba": "FBA", "third": "Terzi", "unknown": "n.d."}
-    seller_lbl = seller_map.get(x.get("seller_type", ""), "n.d.")
+    seller_lbl = _format_seller_display(x)
     prod_name = esc((p or {}).get("name") or x.get("product", ""))
     meta = [
         f"Prodotto: <b>{prod_name}</b> · Variante: <b>{esc(x.get('variant', 'base'))}</b>",
@@ -574,6 +594,7 @@ def _normalize_stale_item(
         )
     if clean.get("price") is None:
         clean["condition"] = "unknown"
+    clean.setdefault("seller_name", None)
     sinfo = stores_map.get(clean.get("store", ""), {})
     clean.setdefault("flag", sinfo.get("flag", ""))
     clean.setdefault("vat_rate", round((float(sinfo.get("vat", 1.22)) - 1) * 100))
@@ -603,6 +624,7 @@ def _placeholder_ocr_item(
         "bundle": bundle,
         "condition": "unknown",
         "seller_type": "unknown",
+        "seller_name": None,
         "tags": {},
         "verified": False,
         "alert": False,
@@ -618,7 +640,6 @@ def _update_item_history(item: dict, prev_item: dict | None) -> None:
     price = item.get("price")
     net_price = item.get("net_price")
     if isinstance(price, (int, float)) and item.get("price_status") == "confirmed":
-        # Evita falsi rincari se il punto precedente in history era stato salvato al netto dell'IVA
         if (
             hist
             and item.get("vat_excluded")
@@ -672,7 +693,7 @@ def _sync_products_on_disk(
         if clear_pending_scan and latest_settings.get("pending_scan"):
             latest_settings.pop("pending_scan", None)
         if latest_settings.get("pending_discover"):
-            if clear_pending_discover is None or latest_settings.get("pending_discover") == clear_discover:
+            if clear_pending_discover is None or latest_settings.get("pending_discover") == clear_pending_discover:
                 latest_settings.pop("pending_discover", None)
 
     stats = asin_stats or {}
@@ -691,7 +712,6 @@ def _sync_products_on_disk(
                 if asin in ignored or asin in expelled or asin in updated:
                     continue
                 if len(updated) >= cap:
-                    # Libera uno slot occupato da ASIN non fissato senza buybox (no_price >= 2)
                     dead_candidates = [
                         a for a in updated
                         if a not in pinned_set
@@ -879,14 +899,95 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             return False
         if proxy_calls_in_run + calls > proxy_budget.run_limit:
             return False
+        cur_m = plan.month_key(started_ts)
+        u = state.get("proxy_usage") if isinstance(state.get("proxy_usage"), dict) else {}
+        cur_cnt = int(u.get("count") or 0) if u.get("month") == cur_m else 0
         hard_cap = plan.PROXY_MONTHLY_LIMIT if is_manual_run else plan.PROXY_AUTO_CAP
-        return (proxy_budget.monthly_count + proxy_calls_in_run + calls) <= hard_cap
+        return (cur_cnt + calls) <= hard_cap
 
-    def _spend_proxy(calls: int) -> None:
+    def _consume_proxy_calls(calls: int) -> bool:
         nonlocal proxy_calls_in_run
-        if calls > 0:
-            proxy_calls_in_run += calls
-            plan.record_proxy_call(state, started_ts, calls=calls)
+        step = int(calls)
+        if step <= 0:
+            return True
+        if not _can_spend_proxy(step):
+            return False
+        if not plan.try_consume_proxy_call(state, started_ts, is_manual=is_manual_run, calls=step):
+            return False
+        proxy_calls_in_run += step
+        return True
+
+    def _run_search(sess, domain: str, p: dict, query: str, use_proxy: bool):
+        consumed = 0
+
+        def _on_attempt() -> bool:
+            nonlocal consumed
+            if _consume_proxy_calls(1):
+                consumed += 1
+                return True
+            return False
+
+        try:
+            esito_s = c.search_esito(
+                sess,
+                domain,
+                p,
+                query,
+                default_excludes,
+                use_proxy=use_proxy,
+                on_proxy_attempt=_on_attempt,
+            )
+        except TypeError:
+            esito_s = c.search_esito(
+                sess,
+                domain,
+                p,
+                query,
+                default_excludes,
+                use_proxy=use_proxy,
+            )
+        extra = getattr(esito_s, "proxy_calls", 0) - consumed
+        if extra > 0:
+            _consume_proxy_calls(extra)
+        return esito_s
+
+    def _run_check(sess, store: str, p: dict, asin: str, referer: str | None, use_proxy: bool):
+        consumed = 0
+
+        def _on_attempt() -> bool:
+            nonlocal consumed
+            if _consume_proxy_calls(1):
+                consumed += 1
+                return True
+            return False
+
+        try:
+            esito_c = c.check_esito(
+                sess,
+                store,
+                p,
+                asin,
+                stores_map,
+                defaults,
+                referer=referer,
+                use_proxy=use_proxy,
+                on_proxy_attempt=_on_attempt,
+            )
+        except TypeError:
+            esito_c = c.check_esito(
+                sess,
+                store,
+                p,
+                asin,
+                stores_map,
+                defaults,
+                referer=referer,
+                use_proxy=use_proxy,
+            )
+        extra = getattr(esito_c, "proxy_calls", 0) - consumed
+        if extra > 0:
+            _consume_proxy_calls(extra)
+        return esito_c
 
     active_store_codes = [
         sc for sc in stores_map if any(sc in (p.get("stores") or []) for p in active)
@@ -983,15 +1084,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             pages += 1
             store_pages[store] = store_pages.get(store, 0) + 1
             chosen_query = r.clean_query(job.query or p["name"])
-            esito_s = c.search_esito(
-                sess,
-                domain,
-                p,
-                chosen_query,
-                default_excludes,
-                use_proxy=use_proxy_search,
-            )
-            _spend_proxy(getattr(esito_s, "proxy_calls", 0))
+            esito_s = _run_search(sess, domain, p, chosen_query, use_proxy=use_proxy_search)
 
             if esito_s.kind == r.ESITO_BLOCKED:
                 _register_block(store)
@@ -1000,7 +1093,6 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
                 time.sleep(random.uniform(1.5, 3.0))
                 return
 
-            # Aggiorna last_discovery solo su esito "ok"
             last_disc_map[f"{pid}_{store}"] = started_ts
             if use_proxy_search:
                 last_proxy_disc_map[pid] = started_ts
@@ -1027,46 +1119,38 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         ref = search_referers.get(ckey)
 
         initial_proxy = bool(job.use_proxy and store == "IT" and _can_spend_proxy(1))
-        esito = c.check_esito(
-            sess,
-            store,
-            p,
-            asin,
-            stores_map,
-            defaults,
-            referer=ref,
-            use_proxy=initial_proxy,
-        )
-        _spend_proxy(getattr(esito, "proxy_calls", 0))
+        esito = _run_check(sess, store, p, asin, referer=ref, use_proxy=initial_proxy)
         resolved_use_proxy = initial_proxy
 
-        # Routing ibrido su IT: se IP USA legge una scheda valida senza buybox, verifica 1 volta col proxy IT
+        # Verifica proxy su IT: (1) scheda valida senza buybox, oppure (2) prezzo diretto sotto soglia pre-alert
+        direct_candidate = esito.item if (esito.kind == r.ESITO_PRICED and isinstance(esito.item, dict)) else None
+        needs_proxy_deal_check = bool(
+            direct_candidate
+            and (
+                direct_candidate.get("alert")
+                or (
+                    isinstance(direct_candidate.get("price"), (int, float))
+                    and isinstance(direct_candidate.get("target"), (int, float))
+                    and direct_candidate["target"] > 0
+                    and direct_candidate["price"] <= direct_candidate["target"]
+                )
+            )
+        )
         if (
             store == "IT"
             and not initial_proxy
-            and esito.kind == r.ESITO_NO_OFFER
+            and (esito.kind == r.ESITO_NO_OFFER or needs_proxy_deal_check)
             and _can_spend_proxy(1)
             and (max_pages <= 0 or pages < max_pages)
         ):
             pages += 1
             store_pages[store] = store_pages.get(store, 0) + 1
-            esito_proxy = c.check_esito(
-                sess,
-                store,
-                p,
-                asin,
-                stores_map,
-                defaults,
-                referer=ref,
-                use_proxy=True,
-            )
-            _spend_proxy(getattr(esito_proxy, "proxy_calls", 0))
-            if esito_proxy.kind == r.ESITO_PRICED:
+            esito_proxy = _run_check(sess, store, p, asin, referer=ref, use_proxy=True)
+            if esito_proxy.kind in (r.ESITO_PRICED, r.ESITO_NO_OFFER, r.ESITO_NOT_FOUND, r.ESITO_FILTERED):
                 esito = esito_proxy
                 resolved_use_proxy = True
-            elif esito_proxy.kind == r.ESITO_NOT_FOUND:
-                esito = esito_proxy
-                resolved_use_proxy = False
+            elif needs_proxy_deal_check and isinstance(esito.item, dict):
+                esito.item["alert"] = False
 
         if esito.kind == r.ESITO_NOT_FOUND:
             if not is_pinned:
@@ -1128,7 +1212,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         has_price = esito.kind == r.ESITO_PRICED and res.get("price") is not None
         if has_price:
             store_priced[store] = store_priced.get(store, 0) + 1
-        plan.record_attempt(
+        stat_entry = plan.record_attempt(
             asin_stats,
             pid,
             store,
@@ -1138,11 +1222,12 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             use_proxy=resolved_use_proxy if has_price else False,
         )
         if plan.is_in_cooldown(
-            asin_stats.get(plan.stat_key(pid, store, asin)),
+            stat_entry,
             started_ts,
             is_pinned=is_pinned,
         ):
-            prev_prices[f"{pid}_{store}_{asin}"] = None
+            if int(stat_entry.get("no_price") or 0) >= 2:
+                prev_prices[f"{pid}_{store}_{asin}"] = None
             time.sleep(random.uniform(4, 7))
             return
 
@@ -1162,11 +1247,18 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         time.sleep(random.uniform(4, 7))
 
     for job in plan_res.jobs:
-        execute_job(job)
+        try:
+            execute_job(job)
+        except Exception as exc:
+            logger.exception("Errore durante elaborazione job %s: %s", job, exc)
 
     idx_dyn = 0
     while idx_dyn < len(dynamic_jobs):
-        execute_job(dynamic_jobs[idx_dyn])
+        dyn_job = dynamic_jobs[idx_dyn]
+        try:
+            execute_job(dyn_job)
+        except Exception as exc:
+            logger.exception("Errore durante elaborazione job dinamico %s: %s", dyn_job, exc)
         idx_dyn += 1
 
     # Conserva schede entro 12h o placeholder esclusivamente per gli ASIN attivi dello store non tentati
@@ -1331,7 +1423,7 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
             if rec:
                 items.append(rec)
 
-    # Registra prev_prices sulle pagine reali lette (None se senza buybox, ignorando OCR)
+    # Registra prev_prices sulle pagine reali lette (azzerando solo dopo >= 2 letture vuote consecutive)
     was_unavailable_by_key: dict[str, bool] = {}
     for x in items:
         if x.get("stale"):
@@ -1339,7 +1431,12 @@ def scan(cfg: dict, state: dict, data: dict) -> None:
         key = f"{x['product']}_{x['store']}_{x['asin']}"
         real_price = None if x.get("price_source") == "keepa_ocr" else x.get("price")
         was_unavailable_by_key[key] = key in prev_prices and prev_prices[key] is None
-        prev_prices[key] = real_price
+        if real_price is None:
+            st_entry = asin_stats.get(plan.stat_key(x["product"], x["store"], x["asin"])) or {}
+            if int(st_entry.get("no_price") or 0) >= 2:
+                prev_prices[key] = None
+        else:
+            prev_prices[key] = real_price
 
     # Mantiene tutte le schede (incluse quelle "Non disponibile" con price=None)
     deduped: dict[tuple[str, str, str], dict] = {}

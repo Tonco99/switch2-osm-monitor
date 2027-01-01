@@ -1,6 +1,7 @@
 import copy
 import os
 import pathlib
+import re
 import sys
 import tempfile
 import time
@@ -158,29 +159,33 @@ class MonitorTest(unittest.TestCase):
         self.assertTrue(res["alert"])
 
     def test_us_ip_italian_delivery_amazon_vs_third_party_vat(self):
-        # IP USA con consegna Italia ma senza dicitura IVA: listino Amazon è netto -> aggiunge IVA 22%
-        res_amz = self._run_check(
-            geo="<div id=glow-ingress-block>Italia</div>",
+        # Consegna USA senza dicitura IVA: il prezzo esposto è netto -> aggiunge IVA 22%
+        res_us = self._run_check(
+            geo="<div id=glow-ingress-block>Deliver to United States</div>",
             price='<span class="a-price"><span class=a-offscreen>392,62 €</span></span>',
             seller="<a id=sellerProfileTriggerId>Amazon</a>",
             store="IT",
         )
-        self.assertEqual(res_amz["price"], 479.0)
-        self.assertEqual(res_amz["net_price"], 392.62)
-        self.assertTrue(res_amz["vat_excluded"])
-        self.assertFalse(res_amz["alert"])
+        self.assertEqual(res_us["price"], 479.0)
+        self.assertEqual(res_us["net_price"], 392.62)
+        self.assertTrue(res_us["vat_excluded"])
+        self.assertFalse(res_us["alert"])
 
-        # Venditore terzo con consegna Italia: il prezzo esposto è già lordo -> resta invariato
-        res_third = self._run_check(
-            geo="<div id=glow-ingress-block>Italia</div>",
-            price='<span class="a-price"><span class=a-offscreen>449,00 €</span></span>',
-            seller="<a id=sellerProfileTriggerId>Negozio Terzo</a>",
-            store="IT",
-        )
-        self.assertEqual(res_third["price"], 449.0)
-        self.assertIsNone(res_third["net_price"])
-        self.assertFalse(res_third["vat_excluded"])
-        self.assertTrue(res_third["alert"])
+        # Consegna Italia: il prezzo esposto è già lordo sia per Amazon sia per venditori terzi
+        for seller_html in (
+            "<a id=sellerProfileTriggerId>Amazon</a>",
+            "<a id=sellerProfileTriggerId>Negozio Terzo</a>",
+        ):
+            res_it = self._run_check(
+                geo="<div id=glow-ingress-block>Italia</div>",
+                price='<span class="a-price"><span class=a-offscreen>449,00 €</span></span>',
+                seller=seller_html,
+                store="IT",
+            )
+            self.assertEqual(res_it["price"], 449.0)
+            self.assertIsNone(res_it["net_price"])
+            self.assertFalse(res_it["vat_excluded"])
+            self.assertTrue(res_it["alert"])
 
     def test_explicit_vat_included_prevents_double_vat(self):
         res = self._run_check(
@@ -223,6 +228,28 @@ class MonitorTest(unittest.TestCase):
         )
         self.assertEqual(res["condition"], "used")
         self.assertFalse(res["alert"])
+
+    def test_seller_name_extracted_for_third_party_fba_and_amazon(self):
+        res_amz = self._run_check(
+            seller="<a id=sellerProfileTriggerId>Amazon</a>",
+        )
+        self.assertEqual(res_amz["seller_type"], "amazon")
+        self.assertEqual(res_amz.get("seller_name"), "Amazon")
+
+        res_fba = self._run_check(
+            seller=(
+                '<div id="merchant-info">Spedito da Amazon e venduto da '
+                '<a id="sellerProfileTriggerId">GameLife Store</a>.</div>'
+            ),
+        )
+        self.assertEqual(res_fba["seller_type"], "fba")
+        self.assertEqual(res_fba.get("seller_name"), "GameLife Store")
+
+        res_third = self._run_check(
+            seller="<a id=sellerProfileTriggerId>Negozio Terzo</a>",
+        )
+        self.assertEqual(res_third["seller_type"], "third")
+        self.assertEqual(res_third.get("seller_name"), "Negozio Terzo")
 
     def test_store_caps_8_it_and_4_other(self):
         self.assertEqual(plan.store_cap("IT"), 8)
@@ -325,6 +352,40 @@ class MonitorTest(unittest.TestCase):
             self.assertEqual(len(by_store["IT"]), 8)
             self.assertEqual(by_store["FR"], [])
             self.assertFalse(any("amazon.fr" in u and "B0NEWVALID" in u for u in checked_urls))
+
+    def test_scan_persists_seller_name_in_data_json(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            prod_path = os.path.join(tmpdir, "products.json")
+            m.PRODUCTS = prod_path
+            p = copy.deepcopy(PRODUCT)
+            p["stores"] = ["IT"]
+            p["asins_by_store"] = {"IT": ["B0HCPTNRZJ"]}
+            cfg = {"settings": {"proxy_enabled": False, "summary": False}, "products": [p]}
+            m.save(prod_path, cfg)
+            state = {"last_discovery": {"switch_IT": 9999999999.0}}
+            data = {}
+
+            m.c.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
+            m.c.fetch_html_with_retry = lambda s, u, referer=None, use_proxy=False: PAGE.format(
+                title="Nintendo Switch 2",
+                geo="<div id=glow-ingress-block>Italia</div>",
+                price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>' + VAT_INCL_TAG,
+                details="",
+                seller=(
+                    '<div id="merchant-info">Spedito da Amazon e venduto da '
+                    '<a id="sellerProfileTriggerId">MarioShop IT</a>.</div>'
+                ),
+                buybox="<input id=add-to-cart-button>",
+            )
+            m.c.fetch_keepa_prices = lambda asins, kid: {}
+            m.c.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: None
+            m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: True
+            m.time.sleep = lambda sec: None
+
+            m.scan(cfg, state, data)
+            self.assertEqual(len(data["items"]), 1)
+            self.assertEqual(data["items"][0]["seller_type"], "fba")
+            self.assertEqual(data["items"][0].get("seller_name"), "MarioShop IT")
 
     def test_gc_state_purges_evicted_asin_and_history_avoids_vat_spike(self):
         # 1. Evita falso rincaro in history quando passa da prezzo netto a prezzo ivato
@@ -563,7 +624,7 @@ class MonitorTest(unittest.TestCase):
             m.save(prod_path, cfg)
 
             now_ts = time.time()
-            # 2 letture senza offerta su entrambi: B000000001 va in pausa 3 giorni, B0PINNED01 no
+            # 2 letture senza offerta su entrambi: B000000001 va in pausa 6 ore, B0PINNED01 no
             state = {
                 "last_discovery": {"ps5_DE": 9999999999.0},
                 "asin_stats": {
@@ -618,13 +679,13 @@ class MonitorTest(unittest.TestCase):
             self.assertIn("B0PINNED01", by_asin)
             self.assertEqual(state["asin_stats"]["ps5_DE_B0PINNED01"]["no_price"], 3)
 
-            # Verifica durata cooldown unica a 3 giorni (259.200 s) dopo 2 vuoti
+            # Verifica durata cooldown unica a 6 ore (21.600 s) dopo 2 vuoti
             e1 = {"last_attempt": 1000.0, "no_price": 1}
             self.assertFalse(plan.is_in_cooldown(e1, 1000.0 + 60))
 
             e2 = {"last_attempt": 1000.0, "no_price": 2}
-            self.assertTrue(plan.is_in_cooldown(e2, 1000.0 + 2 * 86400))
-            self.assertFalse(plan.is_in_cooldown(e2, 1000.0 + 3 * 86400 + 1))
+            self.assertTrue(plan.is_in_cooldown(e2, 1000.0 + 5 * 3600))
+            self.assertFalse(plan.is_in_cooldown(e2, 1000.0 + plan.COOLDOWN_NO_PRICE_SEC + 1))
             self.assertFalse(plan.is_in_cooldown(e2, 1000.0 + 60, is_pinned=True))
 
     def test_second_empty_read_hides_asin_and_skips_ocr(self):
@@ -663,7 +724,7 @@ class MonitorTest(unittest.TestCase):
             self.assertEqual(ocr_calls, ["B000000001"])
             self.assertEqual(data["store_metrics"]["DE"]["paused_asins"], 0)
 
-            # 2ª lettura vuota consecutiva: entra in pausa 3 giorni, sparisce da items e non chiama OCR
+            # 2ª lettura vuota consecutiva: entra in pausa 6 ore, sparisce da items e non chiama OCR
             ocr_calls.clear()
             m.scan(cfg, state, data)
             self.assertEqual(state["asin_stats"]["ps5_DE_B000000001"]["no_price"], 2)
@@ -672,7 +733,7 @@ class MonitorTest(unittest.TestCase):
             self.assertIsNone(state["prev_prices"]["ps5_DE_B000000001"])
             self.assertEqual(data["store_metrics"]["DE"]["paused_asins"], 1)
 
-            # 3° giro durante i 3 giorni di pausa: resta nascosto e non genera placeholder
+            # 3° giro durante le 6 ore di pausa: resta nascosto e non genera placeholder
             m.scan(cfg, state, data)
             self.assertEqual(data["items"], [])
             self.assertEqual(ocr_calls, [])
@@ -866,6 +927,26 @@ class MonitorTest(unittest.TestCase):
         self.assertFalse(bundle)
         self.assertEqual(target, 850)
 
+    def test_variant_matching_and_bundle_detection(self):
+        self.assertFalse(m.title_ok("PlayStation 5 Disc Drive", PS5_PRODUCT))
+        self.assertFalse(m.title_ok("Pacchetto Videogiochi PS5", PS5_PRODUCT))
+
+        var_dig, bundle_dig, target_dig = m.match_variant_and_bundle(
+            PS5_PRODUCT, "PlayStation 5 Digital Edition Console"
+        )
+        self.assertEqual(var_dig, "digital")
+        self.assertFalse(bundle_dig)
+        self.assertEqual(target_dig, 450)
+
+        var_sw, bundle_sw, target_sw = m.match_variant_and_bundle(
+            PRODUCT,
+            "Nintendo Switch 2 + Mario Kart World",
+            bundle_keywords=["mario kart", "zelda"],
+        )
+        self.assertEqual(var_sw, "base")
+        self.assertTrue(bundle_sw)
+        self.assertEqual(target_sw, 470)
+
     def test_find_everything_discovery_ignores_high_price_and_third_party(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             prod_path = os.path.join(tmpdir, "products.json")
@@ -1046,7 +1127,11 @@ class MonitorTest(unittest.TestCase):
             p["asins_by_store"] = {"IT": ["B0HCPTNRZJ"]}
             cfg = {"settings": {"proxy_enabled": False, "summary": False}, "products": [p]}
             m.save(prod_path, cfg)
-            state = {"prev_prices": {"switch_IT_B0HCPTNRZJ": 449.99}, "alerted": {"switch_IT_B0HCPTNRZJ": 449.99}}
+            state = {
+                "last_discovery": {"switch_IT": 9999999999.0},
+                "prev_prices": {"switch_IT_B0HCPTNRZJ": 449.99},
+                "alerted": {"switch_IT_B0HCPTNRZJ": 449.99},
+            }
             data = {}
             sent = []
 
@@ -1056,7 +1141,7 @@ class MonitorTest(unittest.TestCase):
             m.telegram = lambda text, silent=False, parse_mode="HTML", reply_markup=None: sent.append(text) or True
             m.time.sleep = lambda sec: None
 
-            m.c.fetch_html_with_retry = lambda s, u, referer=None, use_proxy=False: PAGE.format(
+            no_offer_html = PAGE.format(
                 title="Nintendo Switch 2",
                 geo="<div id=glow-ingress-block>Italia</div>",
                 price="",
@@ -1064,9 +1149,22 @@ class MonitorTest(unittest.TestCase):
                 seller="",
                 buybox="",
             )
+            m.c.fetch_html_with_retry = lambda s, u, referer=None, use_proxy=False: no_offer_html
+
+            # 1ª lettura vuota: non azzera ancora prev_prices (anti-flap) e OCR non genera alert
+            m.scan(cfg, state, data)
+            self.assertEqual(state["prev_prices"]["switch_IT_B0HCPTNRZJ"], 449.99)
+            self.assertEqual(len(sent), 0)
+
+            # 2ª lettura vuota consecutiva: conferma indisponibilità (prev_prices -> None) ed entra in cooldown 6h
             m.scan(cfg, state, data)
             self.assertIsNone(state["prev_prices"]["switch_IT_B0HCPTNRZJ"])
             self.assertEqual(len(sent), 0)
+
+            # Simula la scadenza del cooldown di 6 ore prima del rientro in stock
+            state["asin_stats"]["switch_IT_B0HCPTNRZJ"]["last_attempt"] -= (
+                plan.COOLDOWN_NO_PRICE_SEC + 10
+            )
 
             m.c.fetch_html_with_retry = lambda s, u, referer=None, use_proxy=False: PAGE.format(
                 title="Nintendo Switch 2",
@@ -1103,6 +1201,23 @@ class MonitorTest(unittest.TestCase):
                 self.assertEqual(len(scanned), 1)
                 self.assertEqual(scanned[0]["discover"], "ps5")
                 self.assertTrue(scanned[0]["manual_scan"])
+
+    def test_docs_index_html_integrity_and_seller_name_wiring(self):
+        index_path = pathlib.Path(__file__).parents[1] / "docs" / "index.html"
+        if not index_path.exists():
+            self.skipTest("docs/index.html non presente nel workspace")
+        html = index_path.read_text(encoding="utf-8")
+        soup = BeautifulSoup(html, "html.parser")
+        dom_ids = {el.get("id") for el in soup.find_all(id=True)}
+
+        referenced_ids = set(re.findall(r"\$\(\s*['\"]([a-zA-Z0-9_-]+)['\"]\s*\)", html))
+        self.assertTrue(referenced_ids, "Nessun selettore $(id) trovato in docs/index.html")
+        missing_ids = referenced_ids - dom_ids
+        self.assertEqual(missing_ids, set(), f"ID mancanti nel DOM di docs/index.html: {missing_ids}")
+
+        self.assertIn("formatSellerDisplay", html)
+        self.assertIn("seller_name", html)
+        self.assertIn("URL.revokeObjectURL", html)
 
 
 if __name__ == "__main__":
