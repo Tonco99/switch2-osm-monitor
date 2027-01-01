@@ -1,5 +1,5 @@
 {
- "updated_at": "2027-01-01 10:25 UTC",
+ "updated_at": "2027-01-01 14:24 UTC",
  "read": 25,
  "pages": 32,
  "store_status": {
@@ -32,6 +32,39 @@
  },
  "items": [
   {
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B08H93ZRK9",
+   "title": "Sony PlayStation 5",
+   "price": 1089.99,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 800,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "third",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B08H93ZRK9",
+   "checked_at": "2027-01-01 14:21 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-26 02:04 UTC",
+     "p": 1099.99
+    },
+    {
+     "t": "2026-12-27 05:34 UTC",
+     "p": 1089.99
+    }
+   ]
+  },
+  {
    "product": "ricevitore-tivusat-humax",
    "store": "IT",
    "flag": "🇮🇹",
@@ -51,78 +84,12 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B09M76KMSH",
-   "checked_at": "2027-01-01 10:21 UTC",
+   "checked_at": "2027-01-01 14:21 UTC",
    "stale": false,
    "history": [
     {
      "t": "2026-12-26 21:34 UTC",
      "p": 99.9
-    }
-   ]
-  },
-  {
-   "product": "ricevitore-tivusat-humax",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B08HJ2HK8Y",
-   "title": "Humax HD Satellite Receiver with S2 HD-3600S2 Coding + Tivùsat Card",
-   "price": 99.9,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 85,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "third",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B08HJ2HK8Y",
-   "checked_at": "2027-01-01 10:21 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-26 21:35 UTC",
-     "p": 99.9
-    }
-   ]
-  },
-  {
-   "product": "ricevitore-tivusat-humax",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B09996CZ7Q",
-   "title": "Humax – Ricevitore Satellitare HD con codifica S2 HD-3601S2 + scheda Tivùsat",
-   "price": 100.29,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 85,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B09996CZ7Q",
-   "checked_at": "2027-01-01 10:21 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-31 10:25 UTC",
-     "p": 100.29
-    },
-    {
-     "t": "2027-01-01 06:22 UTC",
-     "p": 126.59
-    },
-    {
-     "t": "2027-01-01 10:21 UTC",
-     "p": 100.29
     }
    ]
   },
@@ -148,7 +115,7 @@
    "verified": true,
    "alert": true,
    "url": "https://www.amazon.es/dp/B0HCPTNRZJ",
-   "checked_at": "2027-01-01 10:22 UTC",
+   "checked_at": "2027-01-01 14:21 UTC",
    "stale": false,
    "history": [
     {
@@ -158,6 +125,35 @@
     {
      "t": "2026-12-31 22:22 UTC",
      "p": 387.6
+    }
+   ]
+  },
+  {
+   "product": "ricevitore-tivusat-humax",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B08HJ2HK8Y",
+   "title": "Humax HD Satellite Receiver with S2 HD-3600S2 Coding + Tivùsat Card",
+   "price": 99.9,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 85,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "third",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B08HJ2HK8Y",
+   "checked_at": "2027-01-01 14:21 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-26 21:35 UTC",
+     "p": 99.9
     }
    ]
   },
@@ -183,7 +179,7 @@
    "verified": true,
    "alert": true,
    "url": "https://www.amazon.it/dp/B0HCPTNRZJ",
-   "checked_at": "2027-01-01 10:22 UTC",
+   "checked_at": "2027-01-01 14:22 UTC",
    "stale": false,
    "history": [
     {
@@ -237,35 +233,39 @@
    ]
   },
   {
-   "product": "ps5",
+   "product": "ricevitore-tivusat-humax",
    "store": "IT",
    "flag": "🇮🇹",
-   "asin": "B08H93ZRK9",
-   "title": "Sony PlayStation 5",
-   "price": 1089.99,
+   "asin": "B09996CZ7Q",
+   "title": "Humax – Ricevitore Satellitare HD con codifica S2 HD-3601S2 + scheda Tivùsat",
+   "price": 100.29,
    "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
    "vat_rate": 22,
-   "target": 800,
+   "target": 85,
    "variant": "base",
-   "bundle": false,
+   "bundle": true,
    "condition": "new",
-   "seller_type": "third",
+   "seller_type": "amazon",
    "tags": {},
    "verified": true,
    "alert": false,
-   "url": "https://www.amazon.it/dp/B08H93ZRK9",
-   "checked_at": "2027-01-01 10:22 UTC",
+   "url": "https://www.amazon.it/dp/B09996CZ7Q",
+   "checked_at": "2027-01-01 14:22 UTC",
    "stale": false,
    "history": [
     {
-     "t": "2026-12-26 02:04 UTC",
-     "p": 1099.99
+     "t": "2026-12-31 10:25 UTC",
+     "p": 100.29
     },
     {
-     "t": "2026-12-27 05:34 UTC",
-     "p": 1089.99
+     "t": "2027-01-01 06:22 UTC",
+     "p": 126.59
+    },
+    {
+     "t": "2027-01-01 10:21 UTC",
+     "p": 100.29
     }
    ]
   },
@@ -291,7 +291,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.fr/dp/B0HNSLY5D4",
-   "checked_at": "2027-01-01 10:22 UTC",
+   "checked_at": "2027-01-01 14:22 UTC",
    "stale": false,
    "history": [
     {
@@ -305,6 +305,35 @@
     {
      "t": "2026-12-27 18:45 UTC",
      "p": 491.99
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B08H97NYGP",
+   "title": "Sony PlayStation 5",
+   "price": 1089.99,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 800,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "third",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B08H97NYGP",
+   "checked_at": "2027-01-01 14:22 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-30 10:25 UTC",
+     "p": 1089.99
     }
    ]
   },
@@ -330,12 +359,45 @@
    "verified": true,
    "alert": true,
    "url": "https://www.amazon.es/dp/B0HNPC5QQ3",
-   "checked_at": "2027-01-01 10:22 UTC",
+   "checked_at": "2027-01-01 14:22 UTC",
    "stale": false,
    "history": [
     {
      "t": "2026-12-31 14:23 UTC",
      "p": 404.13
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0CNKDMHPD",
+   "title": "PlayStation 5 Standard Edition Slim (Nordic)",
+   "price": 1199.99,
+   "price_status": "confirmed",
+   "net_price": null,
+   "vat_excluded": false,
+   "vat_rate": 22,
+   "target": 850,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "third",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0CNKDMHPD",
+   "checked_at": "2027-01-01 14:23 UTC",
+   "stale": false,
+   "history": [
+    {
+     "t": "2026-12-31 22:25 UTC",
+     "p": 1187.0
+    },
+    {
+     "t": "2027-01-01 10:23 UTC",
+     "p": 1199.99
     }
    ]
   },
@@ -361,7 +423,7 @@
    "verified": true,
    "alert": true,
    "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
-   "checked_at": "2027-01-01 10:23 UTC",
+   "checked_at": "2027-01-01 14:23 UTC",
    "stale": false,
    "history": [
     {
@@ -383,41 +445,12 @@
    ]
   },
   {
-   "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B08H97NYGP",
-   "title": "Sony PlayStation 5",
-   "price": 1089.99,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 800,
-   "variant": "base",
-   "bundle": false,
-   "condition": "new",
-   "seller_type": "third",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B08H97NYGP",
-   "checked_at": "2027-01-01 10:23 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-30 10:25 UTC",
-     "p": 1089.99
-    }
-   ]
-  },
-  {
    "product": "switch",
    "store": "FR",
    "flag": "🇫🇷",
    "asin": "B0HNSPVHZZ",
    "title": "Nintendo Switch 2 (batterie remplaçable par l'utilisateur) + Support de recharge Joy-Con 2",
-   "price": 460.7,
+   "price": 460.62,
    "price_status": "confirmed",
    "net_price": null,
    "vat_excluded": false,
@@ -433,7 +466,7 @@
    "verified": true,
    "alert": true,
    "url": "https://www.amazon.fr/dp/B0HNSPVHZZ",
-   "checked_at": "2027-01-01 10:23 UTC",
+   "checked_at": "2027-01-01 14:23 UTC",
    "stale": false,
    "history": [
     {
@@ -463,39 +496,10 @@
     {
      "t": "2026-12-31 10:23 UTC",
      "p": 460.7
-    }
-   ]
-  },
-  {
-   "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0CNKDMHPD",
-   "title": "PlayStation 5 Standard Edition Slim (Nordic)",
-   "price": 1199.99,
-   "price_status": "confirmed",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 22,
-   "target": 850,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "third",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0CNKDMHPD",
-   "checked_at": "2027-01-01 10:23 UTC",
-   "stale": false,
-   "history": [
-    {
-     "t": "2026-12-31 22:25 UTC",
-     "p": 1187.0
     },
     {
-     "t": "2027-01-01 10:23 UTC",
-     "p": 1199.99
+     "t": "2027-01-01 14:23 UTC",
+     "p": 460.62
     }
    ]
   },
@@ -521,7 +525,7 @@
    "verified": true,
    "alert": true,
    "url": "https://www.amazon.es/dp/B0HVQ5QYVL",
-   "checked_at": "2027-01-01 10:23 UTC",
+   "checked_at": "2027-01-01 14:23 UTC",
    "stale": false,
    "history": [
     {
@@ -552,7 +556,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HK2C5R1M",
-   "checked_at": "2027-01-01 10:23 UTC",
+   "checked_at": "2027-01-01 14:23 UTC",
    "stale": false,
    "history": [
     {
@@ -607,7 +611,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.fr/dp/B0HKWPTDZT",
-   "checked_at": "2027-01-01 10:23 UTC",
+   "checked_at": "2027-01-01 14:23 UTC",
    "stale": false,
    "history": [
     {
@@ -638,7 +642,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HKZK1HF5",
-   "checked_at": "2027-01-01 10:24 UTC",
+   "checked_at": "2027-01-01 14:24 UTC",
    "stale": false,
    "history": [
     {
@@ -677,7 +681,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.fr/dp/B0HKWS36BD",
-   "checked_at": "2027-01-01 10:24 UTC",
+   "checked_at": "2027-01-01 14:24 UTC",
    "stale": false,
    "history": [
     {
@@ -708,7 +712,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HN295JR9",
-   "checked_at": "2027-01-01 10:24 UTC",
+   "checked_at": "2027-01-01 14:24 UTC",
    "stale": false,
    "history": [
     {
@@ -747,7 +751,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HKZGTQTH",
-   "checked_at": "2027-01-01 10:24 UTC",
+   "checked_at": "2027-01-01 14:24 UTC",
    "stale": false,
    "history": [
     {
@@ -786,7 +790,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0F3GWXLTS",
-   "checked_at": "2027-01-01 10:24 UTC",
+   "checked_at": "2027-01-01 14:24 UTC",
    "stale": false,
    "history": [
     {
@@ -801,15 +805,15 @@
   },
   {
    "product": "ps5",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0B5DM6254",
-   "title": "Sony PS5 Digital Edition 825GB with Horizon Forbidden West EU White",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0H4FB1WQP",
+   "title": "PS5 Slim Disc Edition Faceplate with Air Vents Hard ABS Anti-Scratch Dustproof Side Panels Protective Faceplate Accessories for PlayStation ",
    "price": null,
    "price_status": "unavailable",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 20,
+   "vat_rate": 21,
    "target": 850,
    "variant": "base",
    "bundle": true,
@@ -818,56 +822,34 @@
    "tags": {},
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.fr/dp/B0B5DM6254",
-   "checked_at": "2027-01-01 10:24 UTC",
+   "url": "https://www.amazon.es/dp/B0H4FB1WQP",
+   "checked_at": "2027-01-01 14:24 UTC",
    "stale": false,
    "history": []
   },
   {
-   "product": "ps5",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0H3TQNS4Z",
-   "title": "Sony, Marvel's Wolverine, Édition Standard, Version Physique avec CD, En Français, Un joueur, Pour PlayStation 5 et PS5 PRO",
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HKWVM3MY",
+   "title": "Nintendo Switch 2 Console + Mario Kart World Switch 2",
    "price": null,
    "price_status": "unavailable",
    "net_price": null,
    "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 850,
+   "vat_rate": 21,
+   "target": 470,
    "variant": "base",
    "bundle": true,
    "condition": "unknown",
    "seller_type": "unknown",
-   "tags": {},
+   "tags": {
+    "batteria": "n.d."
+   },
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.fr/dp/B0H3TQNS4Z",
-   "checked_at": "2027-01-01 10:24 UTC",
-   "stale": false,
-   "history": []
-  },
-  {
-   "product": "ps5",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0H6M28M2R",
-   "title": "SANDISK Optimus GX PRO 850P SSD for PS5 1TB, read up to 7300MB/s",
-   "price": null,
-   "price_status": "unavailable",
-   "net_price": null,
-   "vat_excluded": false,
-   "vat_rate": 20,
-   "target": 800,
-   "variant": "base",
-   "bundle": false,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "tags": {},
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0H6M28M2R",
-   "checked_at": "2027-01-01 10:25 UTC",
+   "url": "https://www.amazon.es/dp/B0HKWVM3MY",
+   "checked_at": "2027-01-01 14:24 UTC",
    "stale": false,
    "history": []
   }
@@ -939,14 +921,14 @@
   "IT": {
    "status": "ok",
    "geo_ok": true,
-   "pages": 13,
+   "pages": 15,
    "read": 13,
    "priced": 13,
    "blocks": 0,
    "paused_asins": 5,
-   "requests": 13,
+   "requests": 15,
    "proxy_requests": 7,
-   "ok_200": 13,
+   "ok_200": 15,
    "not_found": 0,
    "http_403": 0,
    "http_429": 0,
@@ -959,14 +941,14 @@
   "FR": {
    "status": "ok",
    "geo_ok": true,
-   "pages": 9,
+   "pages": 8,
    "read": 7,
    "priced": 4,
    "blocks": 0,
    "paused_asins": 3,
-   "requests": 9,
+   "requests": 8,
    "proxy_requests": 0,
-   "ok_200": 9,
+   "ok_200": 8,
    "not_found": 0,
    "http_403": 0,
    "http_429": 0,
@@ -979,28 +961,28 @@
   "DE": {
    "status": "partial",
    "geo_ok": false,
-   "pages": 4,
-   "read": 1,
+   "pages": 3,
+   "read": 0,
    "priced": 0,
    "blocks": 1,
    "paused_asins": 6,
    "requests": 6,
    "proxy_requests": 0,
-   "ok_200": 3,
+   "ok_200": 2,
    "not_found": 0,
    "http_403": 0,
    "http_429": 0,
    "http_503": 3,
-   "waf_blocks": 0,
+   "waf_blocks": 1,
    "net_errors": 0,
-   "retries": 2,
-   "last_error": "HTTP_503"
+   "retries": 3,
+   "last_error": "WAF_BLOCK"
   },
   "ES": {
    "status": "ok",
    "geo_ok": true,
    "pages": 6,
-   "read": 4,
+   "read": 5,
    "priced": 3,
    "blocks": 0,
    "paused_asins": 5,
