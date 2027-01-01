@@ -82,12 +82,13 @@ def read_pending_flags() -> tuple[bool, str, str]:
         log.warning("Impossibile leggere products.json: %s", exc)
         return False, "", ""
 
-    pending_discover = data.get("pending_discover")
+    settings = data.get("settings") or {}
+    pending_discover = settings.get("pending_discover") or data.get("pending_discover")
     if pending_discover:
         pid = pending_discover if isinstance(pending_discover, str) else ""
         return True, "discover", pid
 
-    if data.get("pending_scan"):
+    if settings.get("pending_scan") or data.get("pending_scan"):
         return True, "scan", ""
 
     return False, "", ""

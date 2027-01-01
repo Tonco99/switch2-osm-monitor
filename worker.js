@@ -4,6 +4,7 @@ const MAX_ASINS_IT = 8;
 const MAX_ASINS_OTHER = 4;
 const PROXY_MONTHLY_LIMIT = 1000;
 const GH_TIMEOUT_MS = 15000;
+const DEFAULT_BRANCH = "self-hosted";
 const RECENT_UPDATES = new Map();
 
 const BASE_FILTERS = {
@@ -49,6 +50,14 @@ const BOT_COMMANDS_MENU = [
   { command: "rimuovi", description: "Rimuovi prodotto (ID)" },
   { command: "aiuto", description: "Guida completa ai comandi" },
 ];
+
+function ghBranch(env) {
+  return String(env?.GITHUB_BRANCH || DEFAULT_BRANCH).trim() || DEFAULT_BRANCH;
+}
+
+function isSelfHosted(env) {
+  return ghBranch(env) !== "main";
+}
 
 function escHtml(s) {
   return String(s ?? "")
@@ -259,26 +268,22 @@ function ghFetch(url, opts = {}) {
  * @param {string} path
  */
 async function ghGetJson(env, path) {
-  const res = await ghFetch(
-    `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`,
-    { headers: ghHeaders(env), cache: "no-store" }
-  );
+  const branch = encodeURIComponent(ghBranch(env));
+  const url = `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}?ref=${branch}`;
+  const res = await ghFetch(url, { headers: ghHeaders(env), cache: "no-store" });
   if (res.status === 404) return { json: null, sha: null };
   if (!res.ok) throw new Error(`GitHub GET ${path}: ${res.status}`);
   const body = await res.json();
   if (body && typeof body.content === "string" && body.content.length > 0) {
     return { json: JSON.parse(b64DecodeUtf8(body.content)), sha: body.sha };
   }
-  const rawRes = await ghFetch(
-    `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`,
-    {
-      headers: {
-        ...ghHeaders(env),
-        Accept: "application/vnd.github.raw+json",
-      },
-      cache: "no-store",
-    }
-  );
+  const rawRes = await ghFetch(url, {
+    headers: {
+      ...ghHeaders(env),
+      Accept: "application/vnd.github.raw+json",
+    },
+    cache: "no-store",
+  });
   if (!rawRes.ok) throw new Error(`GitHub RAW GET ${path}: ${rawRes.status}`);
   return { json: await rawRes.json(), sha: body?.sha || null };
 }
@@ -292,8 +297,8 @@ async function ghGetJson(env, path) {
  */
 async function ghPutJson(env, path, obj, sha, message) {
   const content = b64EncodeUtf8(JSON.stringify(obj, null, 1) + "\n");
-  /** @type {{ message: string, content: string, sha?: string }} */
-  const payload = { message, content };
+  /** @type {{ message: string, content: string, branch: string, sha?: string }} */
+  const payload = { message, content, branch: ghBranch(env) };
   if (sha) payload.sha = sha;
   const res = await ghFetch(
     `https://api.github.com/repos/${env.GITHUB_REPO}/contents/${path}`,
@@ -329,11 +334,15 @@ async function mutateJsonWithRetry(env, path, mutatorFn, commitMsg, createDefaul
 
 async function mutateProductsWithRetry(env, mutatorFn, commitMsg, maxRetries = 3) {
   const res = await mutateJsonWithRetry(env, "data/products.json", mutatorFn, commitMsg, null, maxRetries);
-  if (!res.obj) throw new Error("Impossibile leggere data/products.json su GitHub");
+  if (!res.obj) throw new Error(`Impossibile leggere data/products.json su branch ${ghBranch(env)}`);
   return { ...res, cfg: res.obj };
 }
 
 async function ghDispatch(env, payload) {
+  if (isSelfHosted(env)) {
+    // Su branch self-hosted il runner locale legge pending_scan / pending_discover da products.json
+    return;
+  }
   const res = await ghFetch(
     `https://api.github.com/repos/${env.GITHUB_REPO}/dispatches`,
     {
@@ -349,6 +358,9 @@ async function ghDispatch(env, payload) {
 }
 
 async function ghLatestRunStatus(env) {
+  if (isSelfHosted(env)) {
+    return `🖥️ Server locale (${ghBranch(env)})`;
+  }
   try {
     const res = await ghFetch(
       `https://api.github.com/repos/${env.GITHUB_REPO}/actions/runs?per_page=1`,
@@ -794,7 +806,7 @@ function extractAddKeywords(name) {
   return [...new Set(chosen)].slice(0, 4);
 }
 
-function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
+function applyEdgeConfigCommand(cmd, args, argStr, cfg, selfHostedMode = false) {
   const products = (cfg.products = cfg.products || []);
   cfg.settings = cfg.settings || {};
   const maxProducts = Number(cfg.settings?.max_products ?? 0);
@@ -820,14 +832,19 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
       proxyEnabled: cfg.settings.proxy_enabled,
       reply:
         val === "on"
-          ? "🌐 Proxy italiano: <b>ATTIVO</b> (routing ibrido USA → IT entro budget mensile)"
-          : "🚫 Proxy italiano: <b>SPENTO</b> (0 chiamate proxy garantite, solo IP USA/EU)",
+          ? "🌐 Proxy italiano: <b>ATTIVO</b> (routing ibrido entro budget mensile)"
+          : "🚫 Proxy italiano: <b>SPENTO</b> (0 chiamate proxy garantite, solo connessione diretta)",
     };
   }
 
   if (cmd === "/scansiona") {
     cfg.settings.pending_scan = true;
-    return { ok: true, reply: "⏳ Scansione Amazon avviata su GitHub Actions..." };
+    return {
+      ok: true,
+      reply: selfHostedMode
+        ? "⏳ Scansione Amazon accodata per il server locale (avvio entro 30s)..."
+        : "⏳ Scansione Amazon avviata su GitHub Actions...",
+    };
   }
 
   if (cmd === "/aggiungi") {
@@ -874,7 +891,7 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
       dispatchDiscover: pid,
       reply:
         `✅ Aggiunto <b>${escHtml(pid)}</b>: ${escHtml(name.slice(0, 80))} (<code>${solo} / ${bundle} €</code>)\n` +
-        `🔎 Ricerca nuovi ASIN avviata in background...`,
+        `🔎 Ricerca nuovi ASIN accodata...`,
     };
   }
 
@@ -888,7 +905,7 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     return {
       ok: true,
       pid: p.id,
-      reply: `⏳ Ricerca nuovi ASIN avviata per <b>${escHtml(p.id)}</b>...`,
+      reply: `⏳ Ricerca nuovi ASIN accodata per <b>${escHtml(p.id)}</b>...`,
     };
   }
 
@@ -1134,7 +1151,7 @@ function getMonthlyProxyCount(state) {
 function buildStatusView(env, cfg, data, state, runnerLine) {
   const products = cfg?.products || [];
   const summaryOn = cfg?.settings?.summary ?? true;
-  const proxyOn = cfg?.settings?.proxy_enabled ?? true;
+  const proxyOn = cfg?.settings?.proxy_enabled ?? false;
   const proxyCount = getMonthlyProxyCount(state);
   const proxyLabel = proxyOn
     ? `🟢 ON (<code>${proxyCount}/${PROXY_MONTHLY_LIMIT}</code> questo mese)`
@@ -1146,8 +1163,7 @@ function buildStatusView(env, cfg, data, state, runnerLine) {
   const totalItAsins = products.reduce((acc, p) => acc + getStoreAsins(p, "IT").length, 0);
   const totalAsins = products.reduce((acc, p) => acc + (p.asins || []).length, 0);
   const hasPending = Boolean(cfg?.settings?.pending_scan || cfg?.settings?.pending_discover);
-  const effectiveRunner =
-    runnerLine === "🟢 Runner pronto" && hasPending ? "🔄 Scansione in coda" : runnerLine;
+  const effectiveRunner = hasPending ? "🔄 Scansione in coda" : runnerLine;
   const runnerRow = effectiveRunner ? `\n• Runner: ${escHtml(effectiveRunner)}` : "";
   const storeBadges = formatStoreBadges(data?.store_status, cfg?.stores, data?.store_metrics);
   const storeRow = storeBadges ? `\n• Store: ${storeBadges}` : "";
@@ -1262,7 +1278,7 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
   if (edgeWriteCommands.has(cmd)) {
     const res = await mutateProductsWithRetry(
       env,
-      (cfg) => applyEdgeConfigCommand(cmd, args, argStr, cfg),
+      (cfg) => applyEdgeConfigCommand(cmd, args, argStr, cfg, isSelfHosted(env)),
       `Aggiorna configurazione (${cmd})`
     );
     if (!res.ok) {
@@ -1324,6 +1340,10 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
 }
 
 async function runScheduledScan(env) {
+  if (isSelfHosted(env)) {
+    // Su branch self-hosted le scansioni periodiche sono gestite direttamente da local_runner.py
+    return;
+  }
   if (!env.GITHUB_REPO || !env.GITHUB_TOKEN) return;
 
   try {
@@ -1342,8 +1362,9 @@ async function runScheduledScan(env) {
       const latest = runs[0];
       const lastFailed = latest && latest.conclusion === "failure";
       if (!lastFailed) {
+        const branch = encodeURIComponent(ghBranch(env));
         const docRes = await ghFetch(
-          `https://api.github.com/repos/${env.GITHUB_REPO}/contents/docs/data.json`,
+          `https://api.github.com/repos/${env.GITHUB_REPO}/contents/docs/data.json?ref=${branch}`,
           {
             headers: {
               ...ghHeaders(env),
