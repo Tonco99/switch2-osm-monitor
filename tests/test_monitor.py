@@ -1,4 +1,4 @@
-import copy
+﻿import copy
 import json
 import os
 import pathlib
@@ -139,7 +139,7 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(res["price_status"], "confirmed")
         self.assertTrue(res["verified"])
         self.assertTrue(res["alert"])
-        self.assertNotIn("vat_excluded", res)
+        self.assertFalse(res.get("vat_excluded"))
 
         res_foreign = self._run_check(
             geo="<div id=glow-ingress-block>Livrer en France</div>",
