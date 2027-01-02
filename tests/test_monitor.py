@@ -1021,7 +1021,7 @@ class MonitorTest(unittest.TestCase):
                  patch.object(runner, "git_pull_latest", return_value=True), \
                  patch.object(runner, "git_push_results", side_effect=lambda products_changed: push_calls.append(products_changed)), \
                  patch.object(runner, "TrackerDB", lambda: TrackerDB(db_path)), \
-                 patch.object(m, "scan", side_effect=fake_scan):
+                 patch.object(m, "scan", new=fake_scan):
 
                 # 1. Watchdog IP attivo senza comandi pendenti -> salta scansione
                 with TrackerDB(db_path) as db:
@@ -1055,6 +1055,32 @@ class MonitorTest(unittest.TestCase):
         self.assertIn("formatSellerDisplay", html)
         self.assertIn("seller_name", html)
         self.assertIn("URL.revokeObjectURL", html)
+
+    def test_docs_index_html_csv_formula_protection_and_clean_price_labels(self):
+        index_path = pathlib.Path(__file__).parents[1] / "docs" / "index.html"
+        if not index_path.exists():
+            self.skipTest("docs/index.html non presente nel workspace")
+        html = index_path.read_text(encoding="utf-8")
+
+        self.assertIn("function csvCell", html)
+        self.assertIn("/^[=+\\-@\\t\\r]/", html)
+        self.assertIn("Prezzo stimato", html)
+        self.assertIn("Prezzo da verificare", html)
+        self.assertNotIn("IVA non verificata", html)
+        self.assertNotIn("IVA calcolata", html)
+        self.assertNotIn("vat_excluded", html)
+
+    def test_worker_js_grouping_and_delivery_dedup_wiring(self):
+        worker_path = pathlib.Path(__file__).parents[1] / "worker.js"
+        if not worker_path.exists():
+            self.skipTest("worker.js non presente nel workspace")
+        js = worker_path.read_text(encoding="utf-8")
+
+        self.assertIn("MAX_INDIVIDUAL_CARDS = 3", js)
+        self.assertIn("formatGroupedOffersHtml", js)
+        self.assertIn("formatGroupedDiscoveriesHtml", js)
+        self.assertIn("hasDuplicateKey", js)
+        self.assertIn("markDuplicateKey", js)
 
 
 if __name__ == "__main__":

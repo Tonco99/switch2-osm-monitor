@@ -1,28 +1,11 @@
 from __future__ import annotations
 
 import json
-import os
 import sqlite3
 from pathlib import Path
 
 DB_PATH = Path("data/tracker.db")
 MAX_DB_HISTORY_PER_ASIN = 200
-
-
-def load_dotenv(path: str | Path = ".env") -> None:
-    """Carica variabili da .env senza sovrascrivere quelle già presenti nell'ambiente."""
-    env_file = Path(path)
-    if not env_file.exists():
-        return
-    for raw_line in env_file.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, _, val = line.partition("=")
-        key = key.strip()
-        val = val.strip().strip("\"'")
-        if key and key not in os.environ:
-            os.environ[key] = val
 
 
 class TrackerDB:

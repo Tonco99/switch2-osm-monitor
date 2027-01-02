@@ -44,28 +44,24 @@ DEFAULT_STORES = {
         "domain": "amazon.it",
         "keepa_id": 8,
         "lang": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
-        "vat": 1.22,
         "flag": "🇮🇹",
     },
     "FR": {
         "domain": "amazon.fr",
         "keepa_id": 4,
         "lang": "fr-FR,fr;q=0.9,it;q=0.8,en;q=0.7",
-        "vat": 1.20,
         "flag": "🇫🇷",
     },
     "DE": {
         "domain": "amazon.de",
         "keepa_id": 3,
         "lang": "de-DE,de;q=0.9,it;q=0.8,en;q=0.7",
-        "vat": 1.19,
         "flag": "🇩🇪",
     },
     "ES": {
         "domain": "amazon.es",
         "keepa_id": 9,
         "lang": "es-ES,es;q=0.9,it;q=0.8,en;q=0.7",
-        "vat": 1.21,
         "flag": "🇪🇸",
     },
 }
@@ -498,7 +494,7 @@ def _parse_num(raw: str) -> float | None:
 
 
 def extract_fallback_price(
-    soup: BeautifulSoup, html: str, expected_asin: str | None = None
+    soup: BeautifulSoup, html: str = "", expected_asin: str | None = None
 ) -> float | None:
     clean_soup = BeautifulSoup(str(soup), "html.parser")
     for sel in SPONSORED_SELECTORS:
@@ -586,7 +582,7 @@ def price_of(soup: BeautifulSoup, html: str = "", asin: str | None = None) -> fl
                 val = _parse_num(el.get_text())
                 if val is not None:
                     return val
-    fb = extract_fallback_price(soup, html, expected_asin=asin) if html else None
+    fb = extract_fallback_price(soup, html, expected_asin=asin)
     if fb is not None:
         return fb
     return extract_buying_choices_price(soup)
@@ -988,7 +984,6 @@ def check_esito(
         "title": title[:140],
         "price": price,
         "price_status": price_status,
-        "vat_excluded": False,
         "target": target,
         "variant": variant,
         "bundle": bundle,

@@ -6,17 +6,11 @@ from typing import Callable
 
 from storage import TrackerDB
 
-COOLDOWN_NO_PRICE_SEC = 6 * 3600  # 6 ore di pausa dopo 2 tentativi senza offerta
-DISCOVERY_INTERVAL_SEC = 23 * 3600  # 1 ricerca discovery al giorno per store
+COOLDOWN_NO_PRICE_SEC = 6 * 3600     # 6 ore di pausa dopo 2 tentativi senza offerta
+DISCOVERY_INTERVAL_SEC = 23 * 3600   # 1 ricerca discovery al giorno per store
 
 MAX_ASINS_IT = 8
 MAX_ASINS_OTHER = 4
-MAX_ASINS_PER_STORE: dict[str, int] = {
-    "IT": MAX_ASINS_IT,
-    "FR": MAX_ASINS_OTHER,
-    "DE": MAX_ASINS_OTHER,
-    "ES": MAX_ASINS_OTHER,
-}
 
 FMT = "%Y-%m-%d %H:%M UTC"
 
@@ -33,11 +27,10 @@ class Job:
 @dataclass(frozen=True)
 class PlanResult:
     jobs: list[Job]
-    paused_by_store: dict[str, int]
 
 
 def store_cap(store: str, settings: dict | None = None) -> int:
-    """Restituisce il tetto ASIN per singolo store (8 su IT, 4 su FR/DE/ES)."""
+    """Restituisce il tetto ASIN per singolo store (8 su IT, 4 sugli altri)."""
     st = store.upper()
     if isinstance(settings, dict):
         custom_map = settings.get("max_asins_by_store")
@@ -47,7 +40,7 @@ def store_cap(store: str, settings: dict | None = None) -> int:
             return max(1, int(settings["max_asins_it"]))
         if st != "IT" and "max_asins_other" in settings:
             return max(1, int(settings["max_asins_other"]))
-    return MAX_ASINS_PER_STORE.get(st, MAX_ASINS_OTHER)
+    return MAX_ASINS_IT if st == "IT" else MAX_ASINS_OTHER
 
 
 def get_store_asins(product: dict, store: str) -> list[str]:
@@ -146,13 +139,9 @@ def build_plan(
     rotated_stores = store_codes[rot_s:] + store_codes[:rot_s]
     db.set_meta("store_rot", (rot_s + 1) % max(1, len(store_codes)))
 
-    if len(active) > 1:
-        rot_p = int(db.get_meta("prod_rot", "0") or 0) % len(active)
-        rotated_products = active[rot_p:] + active[:rot_p]
-        db.set_meta("prod_rot", (rot_p + 1) % len(active))
-    else:
-        rotated_products = list(active)
-        db.set_meta("prod_rot", 0)
+    rot_p = int(db.get_meta("prod_rot", "0") or 0) % max(1, len(active))
+    rotated_products = active[rot_p:] + active[:rot_p]
+    db.set_meta("prod_rot", (rot_p + 1) % max(1, len(active)))
 
     stats_map = db.get_all_asin_stats()
     q_fn = discovery_queries_fn or default_queries
@@ -231,5 +220,4 @@ def build_plan(
             per_product_queues.append(prod_queue)
 
     jobs = _interleave(per_product_queues)
-    paused_by_store = count_paused_asins(active, stats_map, now_ts)
-    return PlanResult(jobs=jobs, paused_by_store=paused_by_store)
+    return PlanResult(jobs=jobs)

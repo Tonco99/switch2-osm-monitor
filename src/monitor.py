@@ -4,14 +4,13 @@ import json
 import logging
 import os
 import random
-import sys
 import time
 from datetime import datetime, timezone
 from urllib.parse import quote_plus
 
 import pianificatore as plan
 import raccolta as r
-from storage import TrackerDB, load_dotenv
+from storage import TrackerDB
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +18,6 @@ PRODUCTS_FILE = "data/products.json"
 DATA_FILE = "docs/data.json"
 
 DEFAULT_SETTINGS = {
-    "max_products": 0,
     "max_asins_it": plan.MAX_ASINS_IT,
     "max_asins_other": plan.MAX_ASINS_OTHER,
     "max_pages_per_run": 32,
@@ -60,7 +58,6 @@ def get_stores(cfg: dict | None) -> dict:
                 "domain": val["domain"],
                 "keepa_id": val.get("keepa_id", 8),
                 "lang": val.get("lang", r.DEFAULT_STORE_LANGS.get(code, "")),
-                "vat": float(val.get("vat", 1.22)),
                 "flag": val.get("flag", ""),
             }
     return out or r.DEFAULT_STORES
@@ -244,7 +241,7 @@ def _sync_products_on_disk(
     stores_map: dict,
     settings: dict,
     stats_map: dict[tuple[str, str, str], dict],
-    clear_pending: bool = True,
+    consumed_pending: dict | None = None,
 ) -> tuple[dict[tuple[str, str], set[str]], bool]:
     """Aggiorna data/products.json solo se esistono variazioni reali o flag pending da rimuovere."""
     added_by_pid_store: dict[tuple[str, str], set[str]] = {}
@@ -254,9 +251,21 @@ def _sync_products_on_disk(
 
     before_dump = json.dumps(latest_cfg, sort_keys=True)
     latest_settings = latest_cfg.get("settings")
-    if clear_pending and isinstance(latest_settings, dict):
-        latest_settings.pop("pending_scan", None)
-        latest_settings.pop("pending_discover", None)
+    if isinstance(latest_settings, dict):
+        if consumed_pending is None:
+            latest_settings.pop("pending_scan", None)
+            latest_settings.pop("pending_discover", None)
+        else:
+            if (
+                consumed_pending.get("pending_scan")
+                and latest_settings.get("pending_scan") == consumed_pending.get("pending_scan")
+            ):
+                latest_settings.pop("pending_scan", None)
+            if (
+                consumed_pending.get("pending_discover")
+                and latest_settings.get("pending_discover") == consumed_pending.get("pending_discover")
+            ):
+                latest_settings.pop("pending_discover", None)
 
     for p in latest_cfg["products"]:
         pid = p.get("id")
@@ -302,7 +311,11 @@ def _sync_products_on_disk(
 
 
 def scan(
-    cfg: dict, db: TrackerDB, data: dict, force_discover_pid: str | None = None
+    cfg: dict,
+    db: TrackerDB,
+    data: dict,
+    force_discover_pid: str | None = None,
+    consumed_pending: dict | None = None,
 ) -> bool:
     started_ts = time.time()
     stores_map = get_stores(cfg)
@@ -419,6 +432,10 @@ def scan(
             plan.Job(kind="check", store=st, product_id=pid, asin=code)
         )
 
+    def _planned_total() -> int:
+        raw_total = len(plan_res.jobs) + len(dynamic_jobs)
+        return min(max_pages, raw_total) if max_pages > 0 else raw_total
+
     def execute_job(job: plan.Job) -> None:
         nonlocal pages, read
         store = job.store.upper()
@@ -440,6 +457,7 @@ def scan(
             pages += 1
             store_pages[store] = store_pages.get(store, 0) + 1
             chosen_query = r.clean_query(job.query or p["name"])
+            logger.info("[%d/%d] %s search '%s'", pages, _planned_total(), store, chosen_query)
             esito_s = r.search_esito(sess, domain, p, chosen_query, default_excludes)
             if esito_s.kind == r.ESITO_BLOCKED:
                 _register_block(store)
@@ -466,6 +484,7 @@ def scan(
         sess, _ = get_session(store)
         pages += 1
         store_pages[store] = store_pages.get(store, 0) + 1
+        logger.info("[%d/%d] %s %s", pages, _planned_total(), store, asin)
         esito = r.check_esito(
             sess,
             store,
@@ -685,7 +704,7 @@ def scan(
         stores_map,
         settings,
         stats_cache,
-        clear_pending=True,
+        consumed_pending=consumed_pending,
     )
 
     confirmed_discoveries: list[dict] = []
@@ -749,7 +768,7 @@ def scan(
     db.set_meta("last_scan", now.timestamp())
 
     export_stores = {
-        code: {"domain": s["domain"], "vat": s["vat"], "flag": s.get("flag", "")}
+        code: {"domain": s["domain"], "flag": s.get("flag", "")}
         for code, s in stores_map.items()
     }
     export_products = [
@@ -783,45 +802,3 @@ def scan(
     )
     save_json(DATA_FILE, data)
     return products_changed
-
-
-def main() -> None:
-    load_dotenv()
-    logging.basicConfig(
-        level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s"
-    )
-    with TrackerDB() as db:
-        cfg = load_json(PRODUCTS_FILE, {"products": []})
-        data = load_json(DATA_FILE, {})
-        if "products" not in data:
-            data = {}
-
-        settings = get_settings(cfg)
-        action = os.environ.get("ACTION", "").strip().lower()
-        target_pid = os.environ.get("TARGET_PID", "").strip().lower()
-        pending_discover = settings.get("pending_discover")
-
-        force_pid = (
-            target_pid
-            if action == "discover" and target_pid
-            else (pending_discover if isinstance(pending_discover, str) else None)
-        )
-        is_manual = (
-            action in ("scan", "discover")
-            or bool(settings.get("pending_scan"))
-            or bool(pending_discover)
-            or "--scan" in sys.argv
-        )
-
-        block_until = float(db.get_meta("global_block_until", "0") or 0)
-        if not is_manual and time.time() < block_until:
-            logger.info(
-                "Watchdog IP attivo fino a %s: salto scansione automatica.", block_until
-            )
-            return
-
-        scan(cfg, db, data, force_discover_pid=force_pid)
-
-
-if __name__ == "__main__":
-    main()

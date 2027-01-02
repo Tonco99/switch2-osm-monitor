@@ -2,6 +2,20 @@
 
 Tutte le modifiche rilevanti al progetto **PriceTracker** (`switch2-osm-monitor`) sono documentate in questo file.
 
+## [2.8.0] - 2027-01-02
+
+### Added
+- **Raggruppamento dinamico notifiche e offerte (`worker.js`):** inviati fino a 3 elementi come schede singole con pulsanti inline e raggruppati automaticamente in un elenco compatto con link diretti oltre i 3 elementi (`formatGroupedOffersHtml()`, `formatGroupedDiscoveriesHtml()`), eliminando il taglio a 6 elementi su `/offerte`, `freshAlerts` e `discovered_asins`.
+- **Test di regressione dashboard e CSV (`tests/test_monitor.py`):** estesa la suite a 34 test con verifica della protezione contro CSV formula injection (`csvCell`) e dell'assenza delle vecchie etichette IVA in `docs/index.html`.
+
+### Changed
+- **Deduplica `scan_id` subordinata al recapito Telegram (`worker.js`):** separati `hasDuplicateKey()` e `markDuplicateKey()` affinché lo `scan_id` venga marcato come elaborato solo dopo la conferma di invio (`sendReply` / `broadcastToAllChats`), evitando la perdita di notifiche in caso di errori temporanei delle API Telegram.
+- **Pulizia etichette prezzo e deduplica UI (`docs/index.html`, `worker.js`, `README.md`):** rimossi i riferimenti obsoleti al calcolo IVA (`vat`, `vat_rate`, `vat_excluded`) dalla dashboard sostituendoli con `Prezzo stimato` e `Prezzo da verificare`, estratti gli helper `getConfirmedDeals()` e `csvCell()`, deduplicato `enforceAsinCap()` su `/ignora` e `/sfissa` e allineata la documentazione dei comandi.
+
+### Fixed
+- **Protezione da CSV Formula Injection (`docs/index.html`):** sanitizzate le celle testuali esportate in CSV anteponendo `'` ai valori che iniziano con `=`, `+`, `-`, `@`, `\t` o `\r`.
+- **Messaggio coda `/scansiona` (`worker.js`):** allineata la stima di avvio al polling ogni 60 secondi del runner locale (`avvio entro ~1 min`).
+
 ## [2.7.0] - 2027-01-01
 
 ### Added

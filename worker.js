@@ -1,6 +1,7 @@
 const MAX_UPDATE_AGE_SEC = 180;
 const MAX_ASINS_IT = 8;
 const MAX_ASINS_OTHER = 4;
+const MAX_INDIVIDUAL_CARDS = 3;
 const GH_TIMEOUT_MS = 15000;
 const DEFAULT_BRANCH = "self-hosted";
 const RECENT_UPDATES = new Map();
@@ -63,6 +64,12 @@ function escHtml(s) {
 
 function canonicalUrl(storeCode, asin) {
   return `https://www.amazon.${String(storeCode || "it").toLowerCase()}/dp/${String(asin || "").toUpperCase()}`;
+}
+
+function getConfirmedDeals(data) {
+  return (data?.items || []).filter(
+    (x) => x.alert && x.price_status === "confirmed" && !x.stale
+  );
 }
 
 function storeCap(store, settings = {}) {
@@ -210,7 +217,7 @@ function authorizedChats(env) {
   );
 }
 
-async function isDuplicateKey(memMap, cacheNamespace, rawId, ttlSec = 300) {
+async function hasDuplicateKey(memMap, cacheNamespace, rawId) {
   if (!rawId) return false;
   const idKey = String(rawId);
   const now = Date.now();
@@ -218,18 +225,31 @@ async function isDuplicateKey(memMap, cacheNamespace, rawId, ttlSec = 300) {
     if (exp <= now) memMap.delete(k);
   }
   if (memMap.has(idKey)) return true;
-  memMap.set(idKey, now + ttlSec * 1000);
-  if (memMap.size > 500) {
-    const oldestKey = memMap.keys().next().value;
-    if (oldestKey) memMap.delete(oldestKey);
-  }
 
   if (typeof caches === "undefined") return false;
   try {
     const cache = caches.default;
     const req = new Request(`https://dedup.internal/${cacheNamespace}/${idKey}`);
     const hit = await cache.match(req);
-    if (hit) return true;
+    return Boolean(hit);
+  } catch {
+    return false;
+  }
+}
+
+async function markDuplicateKey(memMap, cacheNamespace, rawId, ttlSec = 300) {
+  if (!rawId) return;
+  const idKey = String(rawId);
+  memMap.set(idKey, Date.now() + ttlSec * 1000);
+  if (memMap.size > 500) {
+    const oldestKey = memMap.keys().next().value;
+    if (oldestKey) memMap.delete(oldestKey);
+  }
+
+  if (typeof caches === "undefined") return;
+  try {
+    const cache = caches.default;
+    const req = new Request(`https://dedup.internal/${cacheNamespace}/${idKey}`);
     await cache.put(
       req,
       new Response("1", { headers: { "Cache-Control": `max-age=${ttlSec}` } })
@@ -237,6 +257,11 @@ async function isDuplicateKey(memMap, cacheNamespace, rawId, ttlSec = 300) {
   } catch {
     // Fallback su memMap già registrato sopra
   }
+}
+
+async function isDuplicateKey(memMap, cacheNamespace, rawId, ttlSec = 300) {
+  if (await hasDuplicateKey(memMap, cacheNamespace, rawId)) return true;
+  await markDuplicateKey(memMap, cacheNamespace, rawId, ttlSec);
   return false;
 }
 
@@ -404,6 +429,7 @@ function splitHtmlBlocks(text, maxLen = 3800) {
 
 async function sendReply(env, chatId, text, replyMarkup = null, silent = false) {
   const chunks = splitHtmlBlocks(text);
+  let allOk = true;
   for (let i = 0; i < chunks.length; i++) {
     const isLast = i === chunks.length - 1;
     /** @type {Record<string, any>} */
@@ -415,14 +441,21 @@ async function sendReply(env, chatId, text, replyMarkup = null, silent = false) 
       disable_web_page_preview: true,
     };
     if (replyMarkup && isLast) payload.reply_markup = replyMarkup;
-    await tgCall(env, "sendMessage", payload);
+    const res = await tgCall(env, "sendMessage", payload);
+    if (!res || !res.ok) allOk = false;
   }
+  return allOk;
 }
 
 async function broadcastToAllChats(env, text, replyMarkup = null, silent = false) {
-  for (const chatId of authorizedChats(env)) {
-    await sendReply(env, chatId, text, replyMarkup, silent);
+  const chats = [...authorizedChats(env)];
+  if (!chats.length) return true;
+  let allOk = true;
+  for (const chatId of chats) {
+    const ok = await sendReply(env, chatId, text, replyMarkup, silent);
+    if (!ok) allOk = false;
   }
+  return allOk;
 }
 
 async function editOrSendReply(env, chatId, messageId, text, replyMarkup = null) {
@@ -744,6 +777,27 @@ function formatOfferHtml(x, prod) {
   );
 }
 
+function formatGroupedOffersHtml(offers, prodById) {
+  const header = `★ <b>${offers.length} OFFERTE CONFERMATE SOTTO SOGLIA</b>`;
+  const blocks = offers.map((x, idx) => {
+    const flag = x.flag || STORE_FLAGS[x.store] || "";
+    const storeCode = String(x.store || "it").toLowerCase();
+    const url = escHtml(x.url || canonicalUrl(storeCode, x.asin));
+    const pname = escHtml(prodById[x.product]?.name || x.product || "");
+    const priceStr = typeof x.price === "number" ? `${x.price.toFixed(2)} €` : "n.d.";
+    const targetStr = typeof x.target === "number" ? `${x.target.toFixed(2)} €` : "n.d.";
+    const diff = Number(x.target || 0) - Number(x.price || 0);
+    const diffTxt = diff >= 0 ? ` (-${diff.toFixed(2)} €)` : "";
+    const sellerLbl = escHtml(formatSellerDisplay(x));
+    return (
+      `${idx + 1}. ${flag} <b>${pname}</b> · <b>${priceStr}</b> <s>${targetStr}</s>${diffTxt}\n` +
+      `   <a href="${url}">${escHtml(x.title || x.asin)}</a>\n` +
+      `   <code>${escHtml(String(x.asin || "").toUpperCase())}</code> · ${x.bundle ? "Bundle" : "Singolo"} · ${sellerLbl}`
+    );
+  });
+  return `${header}\n\n${blocks.join("\n\n")}`;
+}
+
 function formatDiscoveredAsinHtml(d) {
   const flag = d.flag || STORE_FLAGS[d.store] || "";
   const storeCode = String(d.store || "").toLowerCase();
@@ -761,6 +815,23 @@ function formatDiscoveredAsinHtml(d) {
   );
 }
 
+function formatGroupedDiscoveriesHtml(discovered) {
+  const header = `🆕 <b>${discovered.length} nuovi ASIN tracciati</b>`;
+  const blocks = discovered.map((d, idx) => {
+    const flag = d.flag || STORE_FLAGS[d.store] || "";
+    const storeCode = String(d.store || "it").toLowerCase();
+    const url = escHtml(d.url || canonicalUrl(storeCode, d.asin));
+    const priceStr = typeof d.price === "number" ? `${d.price.toFixed(2)} €` : "n.d.";
+    const prodName = escHtml(d.product_name || d.product || "");
+    return (
+      `${idx + 1}. ${flag} <b>${prodName}</b> · <b>${priceStr}</b>\n` +
+      `   <a href="${url}">${escHtml(d.title || d.asin)}</a>\n` +
+      `   <code>${escHtml(String(d.asin || "").toUpperCase())}</code> · ${escHtml(formatSellerDisplay(d))}`
+    );
+  });
+  return `${header}\n\n${blocks.join("\n\n")}`;
+}
+
 function formatScanRecapHtml(data, cfg) {
   const timeMatch = String(data?.updated_at || "").match(/(\d{2}:\d{2})\s*UTC/);
   const timeStr = timeMatch ? `${timeMatch[1]} UTC` : escHtml(data?.updated_at || "");
@@ -776,9 +847,7 @@ function formatScanRecapHtml(data, cfg) {
     return lines.join("\n");
   }
 
-  const activeDeals = (data?.items || []).filter(
-    (x) => x.alert && x.price_status === "confirmed" && !x.stale
-  );
+  const activeDeals = getConfirmedDeals(data);
   const prodById = Object.fromEntries((cfg?.products || []).map((p) => [p.id, p]));
   const lines = [
     `📊 <b>Recap scansione</b> · ${timeStr}${elapsedTxt}`,
@@ -844,7 +913,7 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     cfg.settings.pending_scan = true;
     return {
       ok: true,
-      reply: "⏳ Scansione Amazon accodata per il server locale (avvio entro 15s)...",
+      reply: "⏳ Scansione Amazon accodata per il server locale (avvio entro ~1 min)...",
     };
   }
 
@@ -1027,6 +1096,7 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
     }
     const asin = args[1].toUpperCase();
     p.pinned_asins = (p.pinned_asins || []).filter((a) => String(a).toUpperCase() !== asin);
+    enforceAsinCap(p, cfg.settings, storesMap);
     return { ok: true, reply: `🔓 ASIN <code>${asin}</code> rimosso dai fissati su <b>${escHtml(p.id)}</b>` };
   }
   if (cmd === "/ignora") {
@@ -1034,16 +1104,8 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
       return { ok: false, reply: "Uso: <code>/ignora ID ASIN</code>" };
     }
     const asin = args[1].toUpperCase();
-    p.asins = (p.asins || []).filter((a) => String(a).toUpperCase() !== asin);
-    if (p.asins_by_store && typeof p.asins_by_store === "object") {
-      for (const st of Object.keys(p.asins_by_store)) {
-        p.asins_by_store[st] = (p.asins_by_store[st] || []).filter(
-          (a) => String(a).toUpperCase() !== asin
-        );
-      }
-    }
-    p.pinned_asins = (p.pinned_asins || []).filter((a) => String(a).toUpperCase() !== asin);
     p.ignored_asins = [...new Set([...(p.ignored_asins || []), asin])];
+    enforceAsinCap(p, cfg.settings, storesMap);
     return { ok: true, pid: p.id, asin, reply: `🚫 ASIN <code>${asin}</code> ignorato su <b>${escHtml(p.id)}</b>` };
   }
   if (cmd === "/filtro") {
@@ -1144,9 +1206,7 @@ function buildStatusView(env, cfg, data) {
   const summaryOn = cfg?.settings?.summary ?? true;
   const upd = escHtml(data?.updated_at || "mai eseguita");
   const ageTxt = formatScanAge(data?.updated_at);
-  const deals = (data?.items || []).filter(
-    (x) => x.alert && x.price_status === "confirmed" && !x.stale
-  ).length;
+  const deals = getConfirmedDeals(data).length;
   const activeCount = products.filter((p) => !p.paused).length;
   const totalItAsins = products.reduce((acc, p) => acc + getStoreAsins(p, "IT").length, 0);
   const totalAsins = products.reduce((acc, p) => acc + (p.asins || []).length, 0);
@@ -1250,15 +1310,17 @@ async function handleCommand(env, chatId, text, inlineMessageId = null) {
     }
     if (cmd === "/offerte") {
       const prodById = Object.fromEntries(products.map((p) => [p.id, p]));
-      const alerts = (data?.items || []).filter(
-        (x) => x.alert && x.price_status === "confirmed" && !x.stale
-      );
+      const alerts = getConfirmedDeals(data);
       if (!alerts.length) {
         await sendReply(env, chatId, "Nessuna offerta sotto soglia nell'ultima ricerca.", listKeyboard(products));
         return;
       }
-      for (const x of alerts.slice(0, 6)) {
-        await sendReply(env, chatId, formatOfferHtml(x, prodById[x.product]), offerKeyboard(x));
+      if (alerts.length <= MAX_INDIVIDUAL_CARDS) {
+        for (const x of alerts) {
+          await sendReply(env, chatId, formatOfferHtml(x, prodById[x.product]), offerKeyboard(x));
+        }
+      } else {
+        await sendReply(env, chatId, formatGroupedOffersHtml(alerts, prodById), listKeyboard(products));
       }
       return;
     }
@@ -1326,55 +1388,77 @@ async function handleGitHubPush(env, payload) {
     return;
   }
 
-  if (await isDuplicateKey(RECENT_SCANS, "gh-scan", data.scan_id, 86400)) {
+  if (await hasDuplicateKey(RECENT_SCANS, "gh-scan", data.scan_id)) {
     return;
   }
 
   const products = cfg?.products || [];
   const prodById = Object.fromEntries(products.map((p) => [p.id, p]));
+  let deliveryOk = true;
 
-  // 1. Nuovi ASIN scoperti automaticamente
+  // 1. Nuovi ASIN scoperti automaticamente (nessun taglio a 6: raggruppa se > 3)
   const discovered = Array.isArray(data.discovered_asins) ? data.discovered_asins : [];
-  for (const d of discovered.slice(0, 6)) {
-    await broadcastToAllChats(
+  if (discovered.length > 0 && discovered.length <= MAX_INDIVIDUAL_CARDS) {
+    for (const d of discovered) {
+      const ok = await broadcastToAllChats(
+        env,
+        formatDiscoveredAsinHtml(d),
+        offerKeyboard(d),
+        true
+      );
+      if (!ok) deliveryOk = false;
+    }
+  } else if (discovered.length > MAX_INDIVIDUAL_CARDS) {
+    const ok = await broadcastToAllChats(
       env,
-      formatDiscoveredAsinHtml(d),
-      offerKeyboard(d),
+      formatGroupedDiscoveriesHtml(discovered),
+      listKeyboard(products),
       true
     );
+    if (!ok) deliveryOk = false;
   }
 
   // 2. Offerte confermate sotto soglia (solo novità, rientro in stock o cali >= 5.0 €)
-  const freshAlerts = (data.items || []).filter((x) => {
-    if (x.stale || !x.alert || x.price_status !== "confirmed" || typeof x.price !== "number") {
-      return false;
-    }
-    if (x.was_unavailable || typeof x.prev_price !== "number") {
-      return true;
-    }
-    if (x.prev_price > Number(x.target || 0)) {
-      return true;
-    }
+  const freshAlerts = getConfirmedDeals(data).filter((x) => {
+    if (typeof x.price !== "number") return false;
+    if (x.was_unavailable || typeof x.prev_price !== "number") return true;
+    if (x.prev_price > Number(x.target || 0)) return true;
     return x.prev_price - x.price >= 5.0;
   });
 
-  for (const x of freshAlerts.slice(0, 6)) {
-    await broadcastToAllChats(
+  if (freshAlerts.length > 0 && freshAlerts.length <= MAX_INDIVIDUAL_CARDS) {
+    for (const x of freshAlerts) {
+      const ok = await broadcastToAllChats(
+        env,
+        formatOfferHtml(x, prodById[x.product]),
+        offerKeyboard(x),
+        false
+      );
+      if (!ok) deliveryOk = false;
+    }
+  } else if (freshAlerts.length > MAX_INDIVIDUAL_CARDS) {
+    const ok = await broadcastToAllChats(
       env,
-      formatOfferHtml(x, prodById[x.product]),
-      offerKeyboard(x),
+      formatGroupedOffersHtml(freshAlerts, prodById),
+      listKeyboard(products),
       false
     );
+    if (!ok) deliveryOk = false;
   }
 
   // 3. Recap scansione silenzioso (o avviso Watchdog IP)
   if (data.summary_enabled !== false || data.watchdog_active) {
-    await broadcastToAllChats(
+    const ok = await broadcastToAllChats(
       env,
       formatScanRecapHtml(data, cfg),
       listKeyboard(products),
       true
     );
+    if (!ok) deliveryOk = false;
+  }
+
+  if (deliveryOk) {
+    await markDuplicateKey(RECENT_SCANS, "gh-scan", data.scan_id, 86400);
   }
 }
 

@@ -6,10 +6,10 @@ Monitoraggio automatico dei prezzi su **Amazon Italia, Francia, Germania e Spagn
 
 ## Come funziona
 
-* **Controllo automatico programmato:** il cron su Cloudflare Worker (con backup schedulato su GitHub Actions) verifica disponibilità, venditore, condizione e prezzo dei prodotti monitorati sui quattro negozi europei (`IT`, `FR`, `DE`, `ES`), con proxy opzionale dedicato ad `amazon.it` e fallback **Keepa Chart OCR** in RAM quando la buybox diretta non è esposta.
+* **Controllo automatico programmato:** il runner locale (`local_runner.py`) verifica periodicamente disponibilità, venditore, condizione e prezzo dei prodotti monitorati sui quattro negozi europei (`IT`, `FR`, `DE`, `ES`), con routing ibrido diretto/proxy su `amazon.it` e fallback **Keepa Chart OCR** in RAM quando la buybox diretta non è esposta.
 * **Catalogo per singolo store (`asins_by_store`):** ogni negozio mantiene il proprio elenco dedicato di codici ASIN (fino a **8** su `IT` e **4** su `FR`/`DE`/`ES` di default), evitando incroci inutili tra mercati diversi.
-* **Comandi Telegram reattivi su Edge:** ogni comando inviato in chat (o tramite pulsanti inline) viene elaborato immediatamente tramite Cloudflare Worker + GitHub Actions.
-* **Notifiche mirate senza falsi positivi:** ricevi un avviso solo quando un prodotto rispetta i filtri attivi (`nuovo` di default), scende sotto soglia con consegna italiana confermata, torna disponibile o cala di almeno **5 €** rispetto all'ultimo alert.
+* **Comandi Telegram reattivi su Edge:** ogni comando inviato in chat (o tramite pulsanti inline) viene elaborato immediatamente dal Cloudflare Worker su `data/products.json` e preso in carico dal runner locale.
+* **Notifiche mirate senza falsi positivi:** ricevi un avviso solo quando un prodotto rispetta i filtri attivi (`nuovo` di default), scende sotto soglia con consegna italiana confermata, torna disponibile o cala di almeno **5 €** rispetto all'ultimo alert (fino a 3 schede singole con pulsanti rapidi, oppure elenco raggruppato con link diretti oltre i 3 elementi).
 * **Dashboard web e app smartphone:**
   * Mostra di default gli articoli disponibili con mini-griglia specifiche a 2 colonne, barra delle **Soglie attive** per variante, selettore **Prodotto / Categoria** sincronizzato con le tab, stato **Live** con polling silenzioso ogni 60s, telemetria salute store (`paused_asins` inclusi) e cassetto separato per i riferimenti **Keepa OCR** senza buybox.
   * **Android (Chrome):** apri la dashboard → menu `⋮` → **Installa app** (o *Aggiungi a schermata Home*).
@@ -24,10 +24,9 @@ Monitoraggio automatico dei prezzi su **Amazon Italia, Francia, Germania e Spagn
 * **`/lista`** — Catalogo prodotti con soglie, store, ASIN seguiti, filtri e pulsanti rapidi (`Info`, `Offerte`, `Scansiona`, `Pausa`/`Riprendi`).
 * **`/info ID`** — Scheda dettagliata di un prodotto (ASIN seguiti per store, ASIN ignorati, keyword incluse/escluse e regole).
 * **`/offerte`** — Elenca le offerte confermate attualmente sotto soglia con link diretto e pulsante `🚫 Ignora ASIN`.
-* **`/stato`** — Mostra ultima scansione, stato runner, utilizzo proxy IT, pagine lette e salute dei singoli store (`IT`, `FR`, `DE`, `ES`).
-* **`/scansiona`** — Forza subito una scansione completa senza attendere il giro programmato.
+* **`/stato`** — Mostra ultima scansione, stato del runner locale, pagine lette, prodotti attivi e salute dei singoli store (`IT`, `FR`, `DE`, `ES`).
+* **`/scansiona`** — Accoda subito una scansione completa sul runner locale senza attendere il giro programmato.
 * **`/scopri ID`** — Avvia una ricerca mirata di nuovi codici ASIN su Amazon per il prodotto indicato.
-* **`/proxy on|off`** — Attiva o disattiva il proxy italiano per le richieste su `amazon.it`.
 * **`/aiuto`** (o `/help`, `/start`) — Mostra la guida in chat con tutti i comandi cliccabili.
 * **`/syncmenu`** — Aggiorna il menu nativo `/` nella barra dei messaggi di Telegram.
 
@@ -42,7 +41,7 @@ Sintassi: `/soglia ID [variante] solo [bundle]`
   * `/soglia ps5 digital 450 480` → crea o aggiorna le soglie per le inserzioni *Digital*.
   * `/soglia ps5 digital del` → elimina una variante secondaria.
 * **Soglia minima anti-accessori:**
-  * `/min ps5 300` oppure `/min ps5 auto` (calcolo automatico alla metà della soglia minima).
+  * `/min ps5 300` — Imposta il pavimento minimo di prezzo (in euro) sotto il quale le inserzioni vengono scartate.
 
 ### 3. Gestire catalogo, negozi e codici ASIN
 
