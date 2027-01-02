@@ -7,8 +7,7 @@
   "max_pages_per_run": 60,
   "dead_scan_limit": 15,
   "proxy_enabled": false,
-  "summary": true,
-  "pending_scan": true
+  "summary": true
  },
  "stores": {
   "IT": {
@@ -188,9 +187,26 @@
     }
    },
    "asins_by_store": {
-    "IT": [],
-    "FR": [],
-    "DE": [],
+    "IT": [
+     "B0HCPTNRZJ",
+     "B0HNPC5QQ3",
+     "B0HK2C5R1M",
+     "B0HKZK1HF5",
+     "B0HN295JR9",
+     "B0HKZGTQTH"
+    ],
+    "FR": [
+     "B0HCPTNRZJ",
+     "B0HKWS36BD",
+     "B0H4R2RNBY",
+     "B0HNSLY5D4"
+    ],
+    "DE": [
+     "B0HCPTNRZJ",
+     "B0HHF882NL",
+     "B0HKSWT76L",
+     "B0HN2D9ZD8"
+    ],
     "ES": []
    },
    "ignored_asins": [],
@@ -198,7 +214,20 @@
     "condizione": "nuovo"
    },
    "pinned_asins": [],
-   "asins": []
+   "asins": [
+    "B0HCPTNRZJ",
+    "B0HNPC5QQ3",
+    "B0HK2C5R1M",
+    "B0HKZK1HF5",
+    "B0HN295JR9",
+    "B0HKZGTQTH",
+    "B0HKWS36BD",
+    "B0H4R2RNBY",
+    "B0HNSLY5D4",
+    "B0HHF882NL",
+    "B0HKSWT76L",
+    "B0HN2D9ZD8"
+   ]
   },
   {
    "id": "ps5",
@@ -268,9 +297,26 @@
    },
    "regole": {},
    "asins_by_store": {
-    "IT": [],
-    "FR": [],
-    "DE": [],
+    "IT": [
+     "B0FX33LHHD",
+     "B08H93ZRK9",
+     "B0FX2VBNMF",
+     "B0CNKDMHPD",
+     "B08H97NYGP",
+     "B08H95Y452"
+    ],
+    "FR": [
+     "B0CQPMYTVM",
+     "B0DM8SFRJV",
+     "B08LM3KW18",
+     "B0CLT54ZNZ"
+    ],
+    "DE": [
+     "B08H98GVK8",
+     "B08H93ZRK9",
+     "B0FRYBZR91",
+     "B0FX2VBNMF"
+    ],
     "ES": []
    },
    "ignored_asins": [
@@ -288,7 +334,20 @@
     "condizione": "nuovo"
    },
    "pinned_asins": [],
-   "asins": []
+   "asins": [
+    "B0FX33LHHD",
+    "B08H93ZRK9",
+    "B0FX2VBNMF",
+    "B0CNKDMHPD",
+    "B08H97NYGP",
+    "B08H95Y452",
+    "B0CQPMYTVM",
+    "B0DM8SFRJV",
+    "B08LM3KW18",
+    "B0CLT54ZNZ",
+    "B08H98GVK8",
+    "B0FRYBZR91"
+   ]
   },
   {
    "id": "ricevitore-tivusat-humax",
@@ -315,14 +374,24 @@
    "min_manual": true,
    "regole": {},
    "asins_by_store": {
-    "IT": []
+    "IT": [
+     "B09M76KMSH",
+     "B08HJ2HK8Y",
+     "B09996CZ7Q",
+     "B08J7N93DL"
+    ]
    },
    "pinned_asins": [
     "B09M76KMSH",
     "B08HJ2HK8Y"
    ],
    "ignored_asins": [],
-   "asins": []
+   "asins": [
+    "B09M76KMSH",
+    "B08HJ2HK8Y",
+    "B09996CZ7Q",
+    "B08J7N93DL"
+   ]
   }
  ]
 }
