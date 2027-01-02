@@ -73,31 +73,34 @@ PS5_PRODUCT = {
 }
 
 
+class DummySess:
+    def __init__(self):
+        self.telemetry = r.new_telemetry()
+        self.headers = {"User-Agent": "ChromeImpersonated/131"}
+        self.cookies = {}
+
+
 class MonitorTest(unittest.TestCase):
     def setUp(self):
-        self._orig_fetch = r.fetch_html_with_retry
+        self._orig_fetch = r.fetch_page
         self._orig_sess = r.create_italian_shipping_session
         self._orig_new_sess = r._new_http_session
-        self._orig_keepa = r.fetch_keepa_prices
-        self._orig_ocr = r.fetch_keepa_chart_ocr
+        self._orig_ocr = r.fetch_keepa_ocr_price
         self._orig_sleep = m.time.sleep
         self._orig_shuffle = m.random.shuffle
         self._orig_products = m.PRODUCTS_FILE
         self._orig_data = m.DATA_FILE
         m.random.shuffle = lambda seq: None
-        r.reset_keepa_ocr_breaker()
 
     def tearDown(self):
-        r.fetch_html_with_retry = self._orig_fetch
+        r.fetch_page = self._orig_fetch
         r.create_italian_shipping_session = self._orig_sess
         r._new_http_session = self._orig_new_sess
-        r.fetch_keepa_prices = self._orig_keepa
-        r.fetch_keepa_chart_ocr = self._orig_ocr
+        r.fetch_keepa_ocr_price = self._orig_ocr
         m.time.sleep = self._orig_sleep
         m.random.shuffle = self._orig_shuffle
         m.PRODUCTS_FILE = self._orig_products
         m.DATA_FILE = self._orig_data
-        r.reset_keepa_ocr_breaker()
 
     def _new_db(self, tmpdir: str) -> TrackerDB:
         return TrackerDB(os.path.join(tmpdir, "tracker.db"))
@@ -113,18 +116,22 @@ class MonitorTest(unittest.TestCase):
         prod=None,
         asin="B0HCPTNRZJ",
         store="IT",
-    ):
+    ) -> dict:
         html = PAGE.format(
             title=title, geo=geo, price=price, details=details, seller=seller, buybox=buybox
         )
-        r.fetch_html_with_retry = lambda s, u, referer=None: html
-        return m.check(
-            None,
+        r.fetch_page = lambda sess, url, referer=None, retries=3: r.FetchResult(status="ok", html=html)
+        esito = r.check_esito(
+            DummySess(),
             store,
             prod or copy.deepcopy(PRODUCT),
             asin,
+            stores_map=m.DEFAULT_STORES,
             defaults={"bundle_keywords": ["mario kart", "sports", "zelda"]},
         )
+        self.assertEqual(esito.kind, r.ESITO_PRICED)
+        self.assertIsNotNone(esito.item)
+        return esito.item
 
     def test_italian_price_alerts_without_vat_alteration(self):
         res = self._run_check()
@@ -196,7 +203,7 @@ class MonitorTest(unittest.TestCase):
             "DE": [f"B0DE00000{i}" for i in range(6)],
             "ES": [f"B0ES00000{i}" for i in range(5)],
         }
-        norm = m._ensure_product_store_asins(p, m.DEFAULT_STORES, m.DEFAULT_SETTINGS)
+        norm = m.ensure_product_store_asins(p, m.DEFAULT_STORES, m.DEFAULT_SETTINGS)
         self.assertEqual(len(norm["IT"]), 8)
         self.assertEqual(len(norm["FR"]), 4)
         self.assertEqual(len(norm["DE"]), 4)
@@ -214,39 +221,33 @@ class MonitorTest(unittest.TestCase):
             "DE": ["B0DE000001"],
             "ES": ["B0ES000001"],
         }
-        norm = m._ensure_product_store_asins(p, m.DEFAULT_STORES, m.DEFAULT_SETTINGS)
+        norm = m.ensure_product_store_asins(p, m.DEFAULT_STORES, m.DEFAULT_SETTINGS)
         self.assertIn("B0ONLYIT01", norm["IT"])
         self.assertNotIn("B0ONLYIT01", norm["FR"])
         self.assertNotIn("B0ONLYIT01", norm["DE"])
         self.assertNotIn("B0ONLYIT01", norm["ES"])
 
-    def test_sqlite_storage_migration_and_gc_orphans(self):
+    def test_sqlite_storage_attempts_history_cookies_and_gc(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            legacy_path = os.path.join(tmpdir, "bot_state.json")
-            with open(legacy_path, "w", encoding="utf-8") as f:
-                json.dump(
-                    {
-                        "prev_prices": {"switch_IT_B0HCPTNRZJ": 449.99, "switch_IT_B0EVICTED1": 430.0},
-                        "asin_stats": {
-                            "switch_IT_B0HCPTNRZJ": {"last_attempt": 100.0, "no_price": 0},
-                            "switch_IT_B0EVICTED1": {"last_attempt": 100.0, "no_price": 2},
-                        },
-                        "last_discovery": {"switch_IT": 500.0, "old_IT": 400.0},
-                    },
-                    f,
-                )
-
             with self._new_db(tmpdir) as db:
-                db.migrate_from_legacy_json(legacy_path)
-                self.assertEqual(db.get_prev_price("switch_IT_B0HCPTNRZJ"), 449.99)
-                self.assertEqual(db.get_prev_price("switch_IT_B0EVICTED1"), 430.0)
-                self.assertEqual(db.get_last_discovery("switch_IT"), 500.0)
+                db.record_attempt("switch", "IT", "B0HCPTNRZJ", 100.0, 449.99)
+                db.record_attempt("switch", "IT", "B0EVICTED1", 100.0, None)
+                db.record_attempt("switch", "IT", "B0EVICTED1", 200.0, None)
+                db.set_last_discovery("switch", "IT", 500.0)
+                db.set_last_discovery("old", "IT", 400.0)
+                db.append_price("switch", "IT", "B0HCPTNRZJ", "2027-01-01 10:00 UTC", 449.99)
+                db.save_cookies("IT", {"session-id": "abc123"}, 1000.0)
 
-                db.gc_orphans({"switch_IT_B0HCPTNRZJ"}, {"switch_IT"})
-                self.assertEqual(db.get_prev_price("switch_IT_B0HCPTNRZJ"), 449.99)
-                self.assertIsNone(db.get_prev_price("switch_IT_B0EVICTED1"))
-                self.assertNotIn("switch_IT_B0EVICTED1", db.get_all_asin_stats())
-                self.assertEqual(db.get_last_discovery("old_IT"), 0.0)
+                self.assertEqual(db.get_asin_stat("switch", "IT", "B0HCPTNRZJ")["no_price"], 0)
+                self.assertEqual(db.get_asin_stat("switch", "IT", "B0EVICTED1")["no_price"], 2)
+                self.assertEqual(db.get_last_discovery("switch", "IT"), 500.0)
+                self.assertEqual(len(db.get_recent_history("switch", "IT", "B0HCPTNRZJ")), 1)
+                self.assertEqual(db.load_cookies("IT", max_age_sec=3600, now_ts=1100.0), {"session-id": "abc123"})
+
+                db.gc({"switch"}, {("switch", "IT", "B0HCPTNRZJ")})
+                self.assertIsNotNone(db.get_asin_stat("switch", "IT", "B0HCPTNRZJ"))
+                self.assertIsNone(db.get_asin_stat("switch", "IT", "B0EVICTED1"))
+                self.assertEqual(db.get_last_discovery("old", "IT"), 0.0)
 
     def test_discovery_store_isolation_and_dead_slot_replacement(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -266,9 +267,10 @@ class MonitorTest(unittest.TestCase):
 
             now_ts = time.time()
             with self._new_db(tmpdir) as db:
-                db.set_last_discovery("ps5_FR", 9999999999.0)
+                db.set_last_discovery("ps5", "FR", 9999999999.0)
                 for i in range(8):
-                    db.upsert_asin_stat(f"ps5_IT_B0ITDEAD0{i}", now_ts - 60, 2)
+                    db.record_attempt("ps5", "IT", f"B0ITDEAD0{i}", now_ts - 60, None)
+                    db.record_attempt("ps5", "IT", f"B0ITDEAD0{i}", now_ts - 30, None)
 
                 data = {}
                 checked_urls = []
@@ -279,13 +281,13 @@ class MonitorTest(unittest.TestCase):
                 </div>
                 """
 
-                def fake_fetch(s, u, referer=None):
+                def fake_fetch(sess, u, referer=None, retries=3):
                     checked_urls.append(u)
                     if "/s?" in u:
                         if "amazon.it" in u:
-                            return search_html
-                        return "<html><body>" + ("x" * 4500) + "</body></html>"
-                    return PAGE.format(
+                            return r.FetchResult(status="ok", html=search_html)
+                        return r.FetchResult(status="ok", html="<html><body>" + ("x" * 4500) + "</body></html>")
+                    html = PAGE.format(
                         title="Sony PlayStation 5 Console",
                         geo="<div id=glow-ingress-block>Italia</div>",
                         price='<span class="a-price"><span class=a-offscreen>499,00 €</span></span>',
@@ -293,11 +295,11 @@ class MonitorTest(unittest.TestCase):
                         seller="<a id=sellerProfileTriggerId>Amazon</a>",
                         buybox="<input id=add-to-cart-button>",
                     )
+                    return r.FetchResult(status="ok", html=html)
 
-                r.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
-                r.fetch_html_with_retry = fake_fetch
-                r.fetch_keepa_prices = lambda asins, kid: {}
-                r.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: None
+                r.create_italian_shipping_session = lambda *a, **kw: (DummySess(), True)
+                r.fetch_page = fake_fetch
+                r.fetch_keepa_ocr_price = lambda *a, **kw: (None, "no_price")
                 m.time.sleep = lambda sec: None
 
                 changed = m.scan(cfg, db, data)
@@ -325,11 +327,10 @@ class MonitorTest(unittest.TestCase):
             m.save_json(prod_path, cfg)
 
             with self._new_db(tmpdir) as db:
-                db.set_last_discovery("switch_IT", 9999999999.0)
+                db.set_last_discovery("switch", "IT", 9999999999.0)
                 data = {}
 
-                r.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
-                r.fetch_html_with_retry = lambda s, u, referer=None: PAGE.format(
+                html = PAGE.format(
                     title="Nintendo Switch 2",
                     geo="<div id=glow-ingress-block>Italia</div>",
                     price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>',
@@ -340,8 +341,9 @@ class MonitorTest(unittest.TestCase):
                     ),
                     buybox="<input id=add-to-cart-button>",
                 )
-                r.fetch_keepa_prices = lambda asins, kid: {}
-                r.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: None
+                r.create_italian_shipping_session = lambda *a, **kw: (DummySess(), True)
+                r.fetch_page = lambda sess, u, referer=None, retries=3: r.FetchResult(status="ok", html=html)
+                r.fetch_keepa_ocr_price = lambda *a, **kw: (None, "no_price")
                 m.time.sleep = lambda sec: None
 
                 m.scan(cfg, db, data)
@@ -353,16 +355,13 @@ class MonitorTest(unittest.TestCase):
                 self.assertFalse(data.get("watchdog_active"))
 
     def test_net_error_classification_in_raccolta(self):
-        class BrokenSess:
-            def __init__(self):
-                self.telemetry = r.new_telemetry()
-
-            def get(self, url, headers=None, timeout=None):
-                raise r.requests.Timeout("timeout simulato")
-
-        with patch.object(r.time, "sleep", lambda sec: None):
+        with patch.object(
+            r,
+            "fetch_page",
+            lambda sess, url, referer=None, retries=3: r.FetchResult(status="net_error", reason="timeout"),
+        ):
             esito_err = r.check_esito(
-                BrokenSess(),
+                DummySess(),
                 "DE",
                 copy.deepcopy(PRODUCT),
                 "B0HCPTNRZJ",
@@ -407,51 +406,59 @@ class MonitorTest(unittest.TestCase):
             m.save_json(prod_path, cfg)
 
             with self._new_db(tmpdir) as db:
-                for k in ("ps5_IT", "switch_IT", "switch_DE", "switch_FR"):
-                    db.set_last_discovery(k, 9999999999.0)
+                for pid, st in (("ps5", "IT"), ("switch", "IT"), ("switch", "DE"), ("switch", "FR")):
+                    db.set_last_discovery(pid, st, 9999999999.0)
                 data = {}
                 calls = []
 
-                def fake_session(store, domain, lang=None):
-                    return (None, store in ("IT", "DE"))
+                def fake_session(store, domain, *a, **kw):
+                    return (DummySess(), store in ("IT", "DE"))
 
-                def fake_fetch(s, u, referer=None):
+                def fake_fetch(sess, u, referer=None, retries=3):
                     calls.append(u)
                     if "amazon.fr" in u:
-                        return None
+                        return r.FetchResult(status="blocked", reason="waf")
                     if "amazon.de" in u:
-                        return PAGE.format(
-                            title="Nintendo Switch 2",
+                        return r.FetchResult(
+                            status="ok",
+                            html=PAGE.format(
+                                title="Nintendo Switch 2",
+                                geo="<div id=glow-ingress-block>Italia</div>",
+                                price="",
+                                details="",
+                                seller="",
+                                buybox="",
+                            ),
+                        )
+                    if "/s?" in u:
+                        return r.FetchResult(status="ok", html="<html><body>" + ("x" * 4500) + "</body></html>")
+                    if "B0HCPTNRZJ" in u:
+                        return r.FetchResult(
+                            status="ok",
+                            html=PAGE.format(
+                                title="Nintendo Switch 2",
+                                geo="<div id=glow-ingress-block>Italia</div>",
+                                price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>',
+                                details="",
+                                seller="<a id=sellerProfileTriggerId>Amazon</a>",
+                                buybox="<input id=add-to-cart-button>",
+                            ),
+                        )
+                    return r.FetchResult(
+                        status="ok",
+                        html=PAGE.format(
+                            title="PlayStation 5",
                             geo="<div id=glow-ingress-block>Italia</div>",
                             price="",
                             details="",
                             seller="",
                             buybox="",
-                        )
-                    if "/s?" in u:
-                        return "<html><body>" + ("x" * 4500) + "</body></html>"
-                    if "B0HCPTNRZJ" in u:
-                        return PAGE.format(
-                            title="Nintendo Switch 2",
-                            geo="<div id=glow-ingress-block>Italia</div>",
-                            price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>',
-                            details="",
-                            seller="<a id=sellerProfileTriggerId>Amazon</a>",
-                            buybox="<input id=add-to-cart-button>",
-                        )
-                    return PAGE.format(
-                        title="PlayStation 5",
-                        geo="<div id=glow-ingress-block>Italia</div>",
-                        price="",
-                        details="",
-                        seller="",
-                        buybox="",
+                        ),
                     )
 
                 r.create_italian_shipping_session = fake_session
-                r.fetch_html_with_retry = fake_fetch
-                r.fetch_keepa_prices = lambda asins, kid: {}
-                r.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: None
+                r.fetch_page = fake_fetch
+                r.fetch_keepa_ocr_price = lambda *a, **kw: (None, "no_price")
                 m.time.sleep = lambda sec: None
 
                 m.scan(cfg, db, data)
@@ -478,25 +485,27 @@ class MonitorTest(unittest.TestCase):
             m.save_json(prod_path, cfg)
 
             with self._new_db(tmpdir) as db:
-                db.set_last_discovery("ps5_IT", 9999999999.0)
+                db.set_last_discovery("ps5", "IT", 9999999999.0)
                 data = {}
 
-                def fake_fetch(s, u, referer=None):
+                def fake_fetch(sess, u, referer=None, retries=3):
                     if "B000000001" in u:
-                        return PAGE.format(
-                            title="PlayStation 5",
-                            geo="<div id=glow-ingress-block>Italia</div>",
-                            price='<span class="a-price"><span class=a-offscreen>499,00 €</span></span>',
-                            details="",
-                            seller="<a id=sellerProfileTriggerId>Amazon</a>",
-                            buybox="<input id=add-to-cart-button>",
+                        return r.FetchResult(
+                            status="ok",
+                            html=PAGE.format(
+                                title="PlayStation 5",
+                                geo="<div id=glow-ingress-block>Italia</div>",
+                                price='<span class="a-price"><span class=a-offscreen>499,00 €</span></span>',
+                                details="",
+                                seller="<a id=sellerProfileTriggerId>Amazon</a>",
+                                buybox="<input id=add-to-cart-button>",
+                            ),
                         )
-                    return None
+                    return r.FetchResult(status="blocked", reason="captcha")
 
-                r.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
-                r.fetch_html_with_retry = fake_fetch
-                r.fetch_keepa_prices = lambda asins, kid: {}
-                r.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: None
+                r.create_italian_shipping_session = lambda *a, **kw: (DummySess(), True)
+                r.fetch_page = fake_fetch
+                r.fetch_keepa_ocr_price = lambda *a, **kw: (None, "no_price")
                 m.time.sleep = lambda sec: None
 
                 m.scan(cfg, db, data)
@@ -519,14 +528,13 @@ class MonitorTest(unittest.TestCase):
             m.save_json(prod_path, cfg)
 
             with self._new_db(tmpdir) as db:
-                db.set_last_discovery("switch_IT", 9999999999.0)
-                db.set_last_discovery("switch_DE", 9999999999.0)
+                db.set_last_discovery("switch", "IT", 9999999999.0)
+                db.set_last_discovery("switch", "DE", 9999999999.0)
                 data = {}
 
-                r.create_italian_shipping_session = lambda store, domain, lang=None: (None, False)
-                r.fetch_html_with_retry = lambda s, u, referer=None: None
-                r.fetch_keepa_prices = lambda asins, kid: {}
-                r.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: None
+                r.create_italian_shipping_session = lambda *a, **kw: (DummySess(), False)
+                r.fetch_page = lambda sess, u, referer=None, retries=3: r.FetchResult(status="blocked", reason="waf")
+                r.fetch_keepa_ocr_price = lambda *a, **kw: (None, "no_price")
                 m.time.sleep = lambda sec: None
 
                 m.scan(cfg, db, data)
@@ -550,9 +558,10 @@ class MonitorTest(unittest.TestCase):
 
             now_ts = time.time()
             with self._new_db(tmpdir) as db:
-                db.set_last_discovery("ps5_DE", 9999999999.0)
-                db.upsert_asin_stat("ps5_DE_B000000001", now_ts - 60, 2)
-                db.upsert_asin_stat("ps5_DE_B0PINNED01", now_ts - 60, 2)
+                db.set_last_discovery("ps5", "DE", 9999999999.0)
+                for asin in ("B000000001", "B0PINNED01"):
+                    db.record_attempt("ps5", "DE", asin, now_ts - 90, None)
+                    db.record_attempt("ps5", "DE", asin, now_ts - 60, None)
 
                 data = {
                     "items": [
@@ -572,21 +581,23 @@ class MonitorTest(unittest.TestCase):
                 }
                 calls = []
 
-                def fake_fetch(s, u, referer=None):
+                def fake_fetch(sess, u, referer=None, retries=3):
                     calls.append(u)
-                    return PAGE.format(
-                        title="PlayStation 5",
-                        geo="<div id=glow-ingress-block>Italia</div>",
-                        price="",
-                        details="",
-                        seller="",
-                        buybox="",
+                    return r.FetchResult(
+                        status="ok",
+                        html=PAGE.format(
+                            title="PlayStation 5",
+                            geo="<div id=glow-ingress-block>Italia</div>",
+                            price="",
+                            details="",
+                            seller="",
+                            buybox="",
+                        ),
                     )
 
-                r.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
-                r.fetch_html_with_retry = fake_fetch
-                r.fetch_keepa_prices = lambda asins, kid: {}
-                r.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: None
+                r.create_italian_shipping_session = lambda *a, **kw: (DummySess(), True)
+                r.fetch_page = fake_fetch
+                r.fetch_keepa_ocr_price = lambda *a, **kw: (None, "no_price")
                 m.time.sleep = lambda sec: None
 
                 m.scan(cfg, db, data)
@@ -598,7 +609,7 @@ class MonitorTest(unittest.TestCase):
                 by_asin = {x["asin"]: x for x in data["items"]}
                 self.assertNotIn("B000000001", by_asin)
                 self.assertIn("B0PINNED01", by_asin)
-                self.assertEqual(db.get_all_asin_stats()["ps5_DE_B0PINNED01"]["no_price"], 3)
+                self.assertEqual(db.get_asin_stat("ps5", "DE", "B0PINNED01")["no_price"], 3)
 
             e1 = {"last_attempt": 1000.0, "no_price": 1}
             self.assertFalse(plan.is_in_cooldown(e1, 1000.0 + 60))
@@ -622,26 +633,28 @@ class MonitorTest(unittest.TestCase):
             m.save_json(prod_path, cfg)
 
             with self._new_db(tmpdir) as db:
-                db.set_last_discovery("ps5_DE", 9999999999.0)
+                db.set_last_discovery("ps5", "DE", 9999999999.0)
                 data = {}
                 ocr_calls = []
 
-                r.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
-                r.fetch_html_with_retry = lambda s, u, referer=None: PAGE.format(
-                    title="PlayStation 5",
-                    geo="<div id=glow-ingress-block>Italia</div>",
-                    price="",
-                    details="",
-                    seller="",
-                    buybox="",
+                r.create_italian_shipping_session = lambda *a, **kw: (DummySess(), True)
+                r.fetch_page = lambda sess, u, referer=None, retries=3: r.FetchResult(
+                    status="ok",
+                    html=PAGE.format(
+                        title="PlayStation 5",
+                        geo="<div id=glow-ingress-block>Italia</div>",
+                        price="",
+                        details="",
+                        seller="",
+                        buybox="",
+                    ),
                 )
-                r.fetch_keepa_prices = lambda asins, kid: {}
-                r.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: ocr_calls.append(asin) or 499.0
+                r.fetch_keepa_ocr_price = lambda sess, store, asin, stores_map=None: ocr_calls.append(asin) or (499.0, "ok")
                 m.time.sleep = lambda sec: None
 
                 # 1ª lettura vuota: resta visibile (con riferimento OCR) e no_price=1
                 m.scan(cfg, db, data)
-                self.assertEqual(db.get_all_asin_stats()["ps5_DE_B000000001"]["no_price"], 1)
+                self.assertEqual(db.get_asin_stat("ps5", "DE", "B000000001")["no_price"], 1)
                 self.assertEqual(len(data["items"]), 1)
                 self.assertEqual(ocr_calls, ["B000000001"])
                 self.assertEqual(data["store_metrics"]["DE"]["paused_asins"], 0)
@@ -649,10 +662,9 @@ class MonitorTest(unittest.TestCase):
                 # 2ª lettura vuota consecutiva: entra in pausa 6 ore, sparisce da items e non chiama OCR
                 ocr_calls.clear()
                 m.scan(cfg, db, data)
-                self.assertEqual(db.get_all_asin_stats()["ps5_DE_B000000001"]["no_price"], 2)
+                self.assertEqual(db.get_asin_stat("ps5", "DE", "B000000001")["no_price"], 2)
                 self.assertEqual(data["items"], [])
                 self.assertEqual(ocr_calls, [])
-                self.assertIsNone(db.get_prev_price("ps5_DE_B000000001"))
                 self.assertEqual(data["store_metrics"]["DE"]["paused_asins"], 1)
 
                 # 3° giro durante le 6 ore di pausa: resta nascosto e non genera placeholder
@@ -662,47 +674,49 @@ class MonitorTest(unittest.TestCase):
                 self.assertEqual(data["store_metrics"]["DE"]["paused_asins"], 1)
 
     def test_pianificatore_round_robin_and_oldest_attempt_first(self):
-        p1 = {
-            "id": "ps5",
-            "name": "PlayStation 5",
-            "stores": ["IT"],
-            "asins_by_store": {"IT": ["B0OLDEST01", "B0NEWEST02", "B0PINNED03"]},
-            "pinned_asins": ["B0PINNED03"],
-            "ignored_asins": [],
-        }
-        p2 = {
-            "id": "switch",
-            "name": "Nintendo Switch 2",
-            "stores": ["IT"],
-            "asins_by_store": {"IT": ["B0SWITCH01"]},
-            "pinned_asins": [],
-            "ignored_asins": [],
-        }
-        asin_stats = {
-            "ps5_IT_B0OLDEST01": {"last_attempt": 100.0, "no_price": 0},
-            "ps5_IT_B0NEWEST02": {"last_attempt": 500.0, "no_price": 0},
-            "ps5_IT_B0PINNED03": {"last_attempt": 900.0, "no_price": 0},
-            "switch_IT_B0SWITCH01": {"last_attempt": 200.0, "no_price": 0},
-        }
-        last_disc = {"ps5_IT": 9999999999.0, "switch_IT": 9999999999.0}
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with self._new_db(tmpdir) as db:
+                p1 = {
+                    "id": "ps5",
+                    "name": "PlayStation 5",
+                    "stores": ["IT"],
+                    "asins_by_store": {"IT": ["B0OLDEST01", "B0NEWEST02", "B0PINNED03"]},
+                    "pinned_asins": ["B0PINNED03"],
+                    "ignored_asins": [],
+                }
+                p2 = {
+                    "id": "switch",
+                    "name": "Nintendo Switch 2",
+                    "stores": ["IT"],
+                    "asins_by_store": {"IT": ["B0SWITCH01"]},
+                    "pinned_asins": [],
+                    "ignored_asins": [],
+                }
+                db.record_attempt("ps5", "IT", "B0OLDEST01", 100.0, 499.0)
+                db.record_attempt("ps5", "IT", "B0NEWEST02", 500.0, 499.0)
+                db.record_attempt("ps5", "IT", "B0PINNED03", 900.0, 499.0)
+                db.record_attempt("switch", "IT", "B0SWITCH01", 200.0, 449.0)
+                db.set_last_discovery("ps5", "IT", 9999999999.0)
+                db.set_last_discovery("switch", "IT", 9999999999.0)
 
-        res = plan.build_plan(
-            [p1, p2],
-            {"IT": {"domain": "amazon.it"}},
-            asin_stats,
-            last_disc,
-            now_ts=1000.0,
-        )
-        seq = [(j.product_id, j.asin) for j in res.jobs]
-        self.assertEqual(
-            seq,
-            [
-                ("ps5", "B0PINNED03"),
-                ("switch", "B0SWITCH01"),
-                ("ps5", "B0OLDEST01"),
-                ("ps5", "B0NEWEST02"),
-            ],
-        )
+                res = plan.build_plan(
+                    [p1, p2],
+                    {"IT": {"domain": "amazon.it"}},
+                    db,
+                    {},
+                    m.DEFAULT_SETTINGS,
+                    now_ts=1000.0,
+                )
+                seq = [(j.product_id, j.asin) for j in res.jobs]
+                self.assertEqual(
+                    seq,
+                    [
+                        ("ps5", "B0PINNED03"),
+                        ("switch", "B0SWITCH01"),
+                        ("ps5", "B0OLDEST01"),
+                        ("ps5", "B0NEWEST02"),
+                    ],
+                )
 
     def test_twister_variant_asins_extraction_and_enqueue(self):
         twister_html = (
@@ -732,27 +746,29 @@ class MonitorTest(unittest.TestCase):
             m.save_json(prod_path, cfg)
 
             with self._new_db(tmpdir) as db:
-                db.set_last_discovery("ps5_IT", 9999999999.0)
+                db.set_last_discovery("ps5", "IT", 9999999999.0)
                 data = {}
                 checked_urls = []
 
-                def fake_fetch(s, u, referer=None):
+                def fake_fetch(sess, u, referer=None, retries=3):
                     checked_urls.append(u)
                     if "B0CLTBHXWQ" in u:
-                        return twister_html
-                    return PAGE.format(
-                        title="PlayStation 5 Digital Edition",
-                        geo="<div id=glow-ingress-block>Italia</div>",
-                        price='<span class="a-price"><span class=a-offscreen>449,00 €</span></span>',
-                        details="",
-                        seller="<a id=sellerProfileTriggerId>Amazon</a>",
-                        buybox="<input id=add-to-cart-button>",
+                        return r.FetchResult(status="ok", html=twister_html)
+                    return r.FetchResult(
+                        status="ok",
+                        html=PAGE.format(
+                            title="PlayStation 5 Digital Edition",
+                            geo="<div id=glow-ingress-block>Italia</div>",
+                            price='<span class="a-price"><span class=a-offscreen>449,00 €</span></span>',
+                            details="",
+                            seller="<a id=sellerProfileTriggerId>Amazon</a>",
+                            buybox="<input id=add-to-cart-button>",
+                        ),
                     )
 
-                r.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
-                r.fetch_html_with_retry = fake_fetch
-                r.fetch_keepa_prices = lambda asins, kid: {}
-                r.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: None
+                r.create_italian_shipping_session = lambda *a, **kw: (DummySess(), True)
+                r.fetch_page = fake_fetch
+                r.fetch_keepa_ocr_price = lambda *a, **kw: (None, "no_price")
                 m.time.sleep = lambda sec: None
 
                 m.scan(cfg, db, data)
@@ -814,21 +830,24 @@ class MonitorTest(unittest.TestCase):
                 </div>
                 """
 
-                def fake_fetch(s, u, referer=None):
+                def fake_fetch(sess, u, referer=None, retries=3):
                     if "/s?" in u:
-                        return search_html
-                    return PAGE.format(
-                        title="Sony Playstation 5 PRO 2TB Digital, CUH-7021",
-                        geo="<div id=glow-ingress-block>Italia</div>",
-                        price='<span class="a-price"><span class=a-offscreen>1.849,99 €</span></span>',
-                        details="",
-                        seller='<div id="merchant-info">Venduto da Terzi</div>',
-                        buybox="<input id=add-to-cart-button>",
+                        return r.FetchResult(status="ok", html=search_html)
+                    return r.FetchResult(
+                        status="ok",
+                        html=PAGE.format(
+                            title="Sony Playstation 5 PRO 2TB Digital, CUH-7021",
+                            geo="<div id=glow-ingress-block>Italia</div>",
+                            price='<span class="a-price"><span class=a-offscreen>1.849,99 €</span></span>',
+                            details="",
+                            seller='<div id="merchant-info">Venduto da Terzi</div>',
+                            buybox="<input id=add-to-cart-button>",
+                        ),
                     )
 
-                r.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
-                r.fetch_html_with_retry = fake_fetch
-                r.fetch_keepa_prices = lambda asins, kid: {}
+                r.create_italian_shipping_session = lambda *a, **kw: (DummySess(), True)
+                r.fetch_page = fake_fetch
+                r.fetch_keepa_ocr_price = lambda *a, **kw: (None, "no_price")
                 m.time.sleep = lambda sec: None
 
                 m.scan(cfg, db, data)
@@ -838,51 +857,14 @@ class MonitorTest(unittest.TestCase):
                 self.assertEqual(data["discovered_asins"][0]["asin"], "B0DM8SFRJV")
                 self.assertEqual(data["discovered_asins"][0]["variant"], "pro")
 
-    def test_ocr_ceiling_independent_from_low_threshold(self):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            prod_path = os.path.join(tmpdir, "products.json")
-            data_path = os.path.join(tmpdir, "data.json")
-            m.PRODUCTS_FILE = prod_path
-            m.DATA_FILE = data_path
-
-            p = copy.deepcopy(PS5_PRODUCT)
-            p["soglie"] = {"base": [1, 1], "digital": [1, 1], "pro": [1, 1]}
-            p["asins_by_store"] = {"IT": ["B0DM8SFRJV"]}
-            cfg = {"settings": {"summary": False}, "products": [p]}
-            m.save_json(prod_path, cfg)
-
-            with self._new_db(tmpdir) as db:
-                db.set_last_discovery("ps5_IT", 9999999999.0)
-                data = {}
-                captured_bounds = []
-
-                def fake_ocr(asin, store, min_val=0.0, max_val=0.0):
-                    captured_bounds.append((min_val, max_val))
-                    return 1849.99
-
-                r.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
-                r.fetch_html_with_retry = lambda s, u, referer=None: PAGE.format(
-                    title="Sony Playstation 5 PRO 2TB Digital",
-                    geo="<div id=glow-ingress-block>Italia</div>",
-                    price="",
-                    details="",
-                    seller="",
-                    buybox="",
-                )
-                r.fetch_keepa_prices = lambda asins, kid: {}
-                r.fetch_keepa_chart_ocr = fake_ocr
-                m.time.sleep = lambda sec: None
-
-                m.scan(cfg, db, data)
-                self.assertEqual(captured_bounds, [(200.0, 5000.0)])
-                self.assertEqual(data["items"][0]["price"], 1849.99)
-                self.assertEqual(data["items"][0]["price_source"], "keepa_ocr")
-                self.assertFalse(data["items"][0]["alert"])
-
     def test_not_found_and_waf_detection(self):
-        r.fetch_html_with_retry = lambda s, u, referer=None: "NOT_FOUND"
-        res = m.check(None, "FR", copy.deepcopy(PRODUCT), "B0HCPTNRZJ")
-        self.assertEqual(res, "NOT_FOUND")
+        with patch.object(
+            r,
+            "fetch_page",
+            lambda sess, url, referer=None, retries=3: r.FetchResult(status="not_found"),
+        ):
+            esito = r.check_esito(DummySess(), "FR", copy.deepcopy(PRODUCT), "B0HCPTNRZJ", m.DEFAULT_STORES, {})
+            self.assertEqual(esito.kind, r.ESITO_NOT_FOUND)
         self.assertTrue(r.is_bot_blocked("<script src='https://xx.awswaf.com/challenge.js'></script>"))
 
     def test_generic_captcha_word_not_blocked_without_specific_marker(self):
@@ -900,7 +882,7 @@ class MonitorTest(unittest.TestCase):
             status_code = 200
             text = "<html><span id='productTitle'>Nintendo Switch 2</span>" + ("a" * 4500) + "</html>"
 
-        class DummySession:
+        class MockHttpSession:
             def __init__(self):
                 self.headers = {"User-Agent": "ChromeImpersonated/131"}
                 self.cookies = type("C", (), {"set": lambda *a, **k: None})()
@@ -912,39 +894,16 @@ class MonitorTest(unittest.TestCase):
             def post(self, url, data=None, headers=None, timeout=None):
                 return DummyResp()
 
-        with patch.object(r, "_new_http_session", return_value=DummySession()):
+        with patch.object(r, "_new_http_session", return_value=MockHttpSession()):
             sess, ok = r.create_italian_shipping_session("IT", "amazon.it")
             self.assertTrue(ok)
             self.assertEqual(len(captured_headers), 1)
             self.assertNotIn("Accept-Encoding", sess.headers)
             self.assertEqual(sess.headers["User-Agent"], "ChromeImpersonated/131")
-            html = r.fetch_html_with_retry(sess, "https://www.amazon.it/dp/B0HCPTNRZJ")
-            self.assertIsNotNone(html)
+            res = r.fetch_page(sess, "https://www.amazon.it/dp/B0HCPTNRZJ")
+            self.assertEqual(res.status, "ok")
+            self.assertIsNotNone(res.html)
             self.assertNotIn("User-Agent", captured_headers[-1])
-
-    def test_keepa_ocr_logs_warning_and_trips_breaker_on_403(self):
-        class DummyGraphResp:
-            def __init__(self, code):
-                self.status_code = code
-                self.content = b""
-
-        dummy_pil = type("PIL", (), {"Image": object()})()
-        dummy_tess = object()
-        with patch.dict(
-            sys.modules,
-            {"PIL": dummy_pil, "PIL.Image": dummy_pil.Image, "pytesseract": dummy_tess},
-        ):
-            with patch.object(r.requests, "get", return_value=DummyGraphResp(503)):
-                with self.assertLogs(r.logger, level="WARNING") as cm:
-                    val = r.fetch_keepa_chart_ocr("B0HCPTNRZJ", "IT")
-                    self.assertIsNone(val)
-                    self.assertTrue(any("503" in line for line in cm.output))
-
-            r.reset_keepa_ocr_breaker()
-            with patch.object(r.requests, "get", return_value=DummyGraphResp(403)) as mock_get:
-                self.assertIsNone(r.fetch_keepa_chart_ocr("B0HCPTNRZJ", "IT"))
-                self.assertIsNone(r.fetch_keepa_chart_ocr("B0HCPTNRZJ", "IT"))
-                self.assertEqual(mock_get.call_count, 1)
 
     def test_fallback_price_ignores_sponsored_and_checks_asin(self):
         sponsored_only = """
@@ -983,13 +942,27 @@ class MonitorTest(unittest.TestCase):
             m.save_json(prod_path, cfg)
 
             with self._new_db(tmpdir) as db:
-                db.set_last_discovery("switch_IT", 9999999999.0)
-                db.set_prev_price("switch_IT_B0HCPTNRZJ", 449.99)
-                data = {}
+                db.set_last_discovery("switch", "IT", 9999999999.0)
+                db.record_attempt("switch", "IT", "B0HCPTNRZJ", time.time() - 300, 449.99)
+                data = {
+                    "items": [
+                        {
+                            "product": "switch",
+                            "store": "IT",
+                            "asin": "B0HCPTNRZJ",
+                            "title": "Nintendo Switch 2",
+                            "price": 449.99,
+                            "price_status": "confirmed",
+                            "target": 450.0,
+                            "condition": "new",
+                            "seller_type": "amazon",
+                            "checked_at": "2099-01-01 00:00 UTC",
+                        }
+                    ]
+                }
 
-                r.create_italian_shipping_session = lambda store, domain, lang=None: (None, True)
-                r.fetch_keepa_prices = lambda asins, kid: {}
-                r.fetch_keepa_chart_ocr = lambda asin, store, min_val=0.0, max_val=0.0: 445.0
+                r.create_italian_shipping_session = lambda *a, **kw: (DummySess(), True)
+                r.fetch_keepa_ocr_price = lambda *a, **kw: (445.0, "ok")
                 m.time.sleep = lambda sec: None
 
                 no_offer_html = PAGE.format(
@@ -1000,25 +973,21 @@ class MonitorTest(unittest.TestCase):
                     seller="",
                     buybox="",
                 )
-                r.fetch_html_with_retry = lambda s, u, referer=None: no_offer_html
+                r.fetch_page = lambda sess, u, referer=None, retries=3: r.FetchResult(status="ok", html=no_offer_html)
 
-                # 1ª lettura vuota: anti-flap preserva prev_price=449.99
+                # 1ª lettura vuota: anti-flap preserva prezzo precedente
                 m.scan(cfg, db, data)
-                self.assertEqual(db.get_prev_price("switch_IT_B0HCPTNRZJ"), 449.99)
+                self.assertEqual(db.get_asin_stat("switch", "IT", "B0HCPTNRZJ")["no_price"], 1)
 
-                # 2ª lettura vuota consecutiva: conferma indisponibilità (prev_price=None) e pausa 6h
+                # 2ª lettura vuota consecutiva: conferma indisponibilità e pausa 6h
                 m.scan(cfg, db, data)
-                self.assertIsNone(db.get_prev_price("switch_IT_B0HCPTNRZJ"))
+                self.assertEqual(db.get_asin_stat("switch", "IT", "B0HCPTNRZJ")["no_price"], 2)
+                self.assertEqual(data["items"], [])
 
                 # Simula scadenza cooldown prima del rientro in stock
-                stat = db.get_all_asin_stats()["switch_IT_B0HCPTNRZJ"]
-                db.upsert_asin_stat(
-                    "switch_IT_B0HCPTNRZJ",
-                    stat["last_attempt"] - (plan.COOLDOWN_NO_PRICE_SEC + 10),
-                    stat["no_price"],
-                )
+                db.record_attempt("switch", "IT", "B0HCPTNRZJ", time.time() - (plan.COOLDOWN_NO_PRICE_SEC + 10), None)
 
-                r.fetch_html_with_retry = lambda s, u, referer=None: PAGE.format(
+                ok_html = PAGE.format(
                     title="Nintendo Switch 2",
                     geo="<div id=glow-ingress-block>Italia</div>",
                     price='<span class="a-price"><span class=a-offscreen>449,99 €</span></span>',
@@ -1026,8 +995,8 @@ class MonitorTest(unittest.TestCase):
                     seller="<a id=sellerProfileTriggerId>Amazon</a>",
                     buybox="<input id=add-to-cart-button>",
                 )
+                r.fetch_page = lambda sess, u, referer=None, retries=3: r.FetchResult(status="ok", html=ok_html)
                 m.scan(cfg, db, data)
-                self.assertEqual(db.get_prev_price("switch_IT_B0HCPTNRZJ"), 449.99)
                 self.assertTrue(data["items"][0]["was_unavailable"])
                 self.assertIsNone(data["items"][0]["prev_price"])
                 self.assertTrue(data["items"][0]["alert"])
