@@ -134,7 +134,6 @@ class MonitorTest(unittest.TestCase):
         self.assertTrue(res["alert"])
         self.assertNotIn("vat_excluded", res)
 
-        # Il prezzo esposto viene sempre letto tal quale senza maggiorazioni IVA
         res_foreign = self._run_check(
             geo="<div id=glow-ingress-block>Livrer en France</div>",
             price='<span class="a-price"><span class=a-offscreen>360,00 €</span></span>',
@@ -1033,21 +1032,43 @@ class MonitorTest(unittest.TestCase):
                 self.assertIsNone(data["items"][0]["prev_price"])
                 self.assertTrue(data["items"][0]["alert"])
 
-    def test_local_runner_detects_pending_scan_and_discover_commands(self):
+    def test_passive_runner_execute_cycle_handles_pending_commands_and_watchdog(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             prod_path = pathlib.Path(tmpdir) / "products.json"
-            with patch.object(runner, "PRODUCTS_PATH", prod_path), \
-                 patch.object(runner, "remote_products_changed", return_value=True), \
-                 patch.object(runner, "git_pull_latest", return_value=True):
+            data_path = pathlib.Path(tmpdir) / "data.json"
+            db_path = os.path.join(tmpdir, "tracker.db")
+            data_path.write_text("{}", encoding="utf-8")
 
-                prod_path.write_text(json.dumps({"settings": {}}), encoding="utf-8")
-                self.assertIsNone(runner.check_pending_command())
+            scan_calls = []
+            push_calls = []
 
-                prod_path.write_text(json.dumps({"settings": {"pending_scan": True}}), encoding="utf-8")
-                self.assertEqual(runner.check_pending_command(), "scan")
+            def fake_scan(cfg, db, data, force_discover_pid=None):
+                scan_calls.append(force_discover_pid)
+                return True
 
-                prod_path.write_text(json.dumps({"settings": {"pending_discover": "PS5"}}), encoding="utf-8")
-                self.assertEqual(runner.check_pending_command(), "ps5")
+            with patch.object(runner, "REPO_DIR", pathlib.Path(tmpdir)), \
+                 patch.object(runner, "PRODUCTS_PATH", prod_path), \
+                 patch.object(runner, "DATA_PATH", data_path), \
+                 patch.object(runner, "git_pull_latest", return_value=True), \
+                 patch.object(runner, "git_push_results", side_effect=lambda products_changed: push_calls.append(products_changed)), \
+                 patch.object(runner, "TrackerDB", lambda: TrackerDB(db_path)), \
+                 patch.object(m, "scan", side_effect=fake_scan):
+
+                # 1. Watchdog IP attivo senza comandi pendenti -> salta scansione
+                with TrackerDB(db_path) as db:
+                    db.set_meta("global_block_until", str(time.time() + 3600))
+                prod_path.write_text(json.dumps({"settings": {}, "products": []}), encoding="utf-8")
+                runner.execute_cycle()
+                self.assertEqual(scan_calls, [])
+
+                # 2. Comando Telegram pending_discover -> bypassa il Watchdog e passa force_discover_pid
+                prod_path.write_text(
+                    json.dumps({"settings": {"pending_discover": "PS5"}, "products": []}),
+                    encoding="utf-8",
+                )
+                runner.execute_cycle()
+                self.assertEqual(scan_calls, ["ps5"])
+                self.assertEqual(push_calls, [True])
 
     def test_docs_index_html_integrity_and_seller_name_wiring(self):
         index_path = pathlib.Path(__file__).parents[1] / "docs" / "index.html"
