@@ -1,1 +1,1153 @@
-{}
+{
+ "scan_id": 1798849072,
+ "updated_at": "2027-01-02 00:27 UTC",
+ "elapsed_s": 555,
+ "read": 23,
+ "pages": 32,
+ "active_products": 3,
+ "total_products": 3,
+ "summary_enabled": true,
+ "watchdog_active": false,
+ "discovered_asins": [
+  {
+   "product": "switch",
+   "product_name": "Nintendo Switch 2",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2",
+   "price": 474.0,
+   "variant": "base",
+   "bundle": false,
+   "seller_type": "third",
+   "seller_name": "SmartPlanetsrls",
+   "url": "https://www.amazon.it/dp/B0HCPTNRZJ"
+  },
+  {
+   "product": "switch",
+   "product_name": "Nintendo Switch 2",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HNPC5QQ3",
+   "title": "Nintendo Switch 2 Switch Sports Resort",
+   "price": 499.0,
+   "variant": "base",
+   "bundle": true,
+   "seller_type": "fba",
+   "seller_name": "SmartPlanetsrls",
+   "url": "https://www.amazon.it/dp/B0HNPC5QQ3"
+  },
+  {
+   "product": "switch",
+   "product_name": "Nintendo Switch 2",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HK2C5R1M",
+   "title": "Nintendo Switch 2 + Mario Kart World",
+   "price": 545.9,
+   "variant": "base",
+   "bundle": true,
+   "seller_type": "third",
+   "seller_name": "I.GM.DISTRIBUTION",
+   "url": "https://www.amazon.it/dp/B0HK2C5R1M"
+  },
+  {
+   "product": "ps5",
+   "product_name": "PlayStation 5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0FX33LHHD",
+   "title": "Playstation PS5 Digital 825 + GB Fortnite Flowering Chaos",
+   "price": 939.9,
+   "variant": "base",
+   "bundle": true,
+   "seller_type": "third",
+   "seller_name": "TECH INN SHOP",
+   "url": "https://www.amazon.it/dp/B0FX33LHHD"
+  },
+  {
+   "product": "ps5",
+   "product_name": "PlayStation 5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B08H93ZRK9",
+   "title": "Sony PlayStation 5",
+   "price": 1089.99,
+   "variant": "base",
+   "bundle": false,
+   "seller_type": "third",
+   "seller_name": "BC GmbH",
+   "url": "https://www.amazon.it/dp/B08H93ZRK9"
+  },
+  {
+   "product": "ps5",
+   "product_name": "PlayStation 5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0FX2VBNMF",
+   "title": "Playstation PS5 1 TB + Fortnite Flowering Chaos",
+   "price": 1299.99,
+   "variant": "base",
+   "bundle": true,
+   "seller_type": "third",
+   "seller_name": "BC GmbH",
+   "url": "https://www.amazon.it/dp/B0FX2VBNMF"
+  },
+  {
+   "product": "ps5",
+   "product_name": "PlayStation 5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0CNKDMHPD",
+   "title": "PlayStation 5 Standard Edition Slim (Nordic)",
+   "price": 1187.0,
+   "variant": "base",
+   "bundle": true,
+   "seller_type": "third",
+   "seller_name": "PASSIONE GAMER dal 1980",
+   "url": "https://www.amazon.it/dp/B0CNKDMHPD"
+  },
+  {
+   "product": "ricevitore-tivusat-humax",
+   "product_name": "Ricevitore Tivusat Humax",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B09996CZ7Q",
+   "title": "Humax – Ricevitore Satellitare HD con codifica S2 HD-3601S2 + scheda Tivùsat",
+   "price": 126.59,
+   "variant": "base",
+   "bundle": true,
+   "seller_type": "fba",
+   "seller_name": "Dagimarket",
+   "url": "https://www.amazon.it/dp/B09996CZ7Q"
+  },
+  {
+   "product": "ricevitore-tivusat-humax",
+   "product_name": "Ricevitore Tivusat Humax",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B08J7N93DL",
+   "title": "Ricevitore satellitare DVB-S2 Tivusat Humax Tivumax LT HD-3800S2 con scheda HD Tivusat inclusa",
+   "price": 153.83,
+   "variant": "base",
+   "bundle": false,
+   "seller_type": "unknown",
+   "seller_name": null,
+   "url": "https://www.amazon.it/dp/B08J7N93DL"
+  },
+  {
+   "product": "switch",
+   "product_name": "Nintendo Switch 2",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Console Switch 2 (batterie remplaçable par l'utilisateur)",
+   "price": 432.0,
+   "variant": "base",
+   "bundle": false,
+   "seller_type": "unknown",
+   "seller_name": null,
+   "url": "https://www.amazon.fr/dp/B0HCPTNRZJ"
+  },
+  {
+   "product": "switch",
+   "product_name": "Nintendo Switch 2",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0HKWS36BD",
+   "title": "Nintendo Switch 2 Console + Tomodachi Life : Une vie de rêve",
+   "price": 476.16,
+   "variant": "base",
+   "bundle": true,
+   "seller_type": "amazon",
+   "seller_name": "Amazon",
+   "url": "https://www.amazon.fr/dp/B0HKWS36BD"
+  },
+  {
+   "product": "switch",
+   "product_name": "Nintendo Switch 2",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0H4R2RNBY",
+   "title": "Nintendo Switch Sports Resort Nintendo Switch 2",
+   "price": null,
+   "variant": "base",
+   "bundle": true,
+   "seller_type": "third",
+   "seller_name": "Amazon Seconde main",
+   "url": "https://www.amazon.fr/dp/B0H4R2RNBY"
+  },
+  {
+   "product": "ps5",
+   "product_name": "PlayStation 5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0CQPMYTVM",
+   "title": "Playstation 5 Console: Disc Edition (SLIM) (EU) /PS5",
+   "price": 1089.99,
+   "variant": "base",
+   "bundle": true,
+   "seller_type": "third",
+   "seller_name": "BC GmbH",
+   "url": "https://www.amazon.fr/dp/B0CQPMYTVM"
+  },
+  {
+   "product": "ps5",
+   "product_name": "PlayStation 5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0DM8SFRJV",
+   "title": "Sony Playstation 5 PRO 2TB Digital, CUH-7021",
+   "price": 1799.99,
+   "variant": "base",
+   "bundle": false,
+   "seller_type": "third",
+   "seller_name": "BC GmbH",
+   "url": "https://www.amazon.fr/dp/B0DM8SFRJV"
+  },
+  {
+   "product": "ps5",
+   "product_name": "PlayStation 5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B08LM3KW18",
+   "title": "Console Sony PlayStation 5 Edition Digital",
+   "price": 969.99,
+   "variant": "base",
+   "bundle": true,
+   "seller_type": "unknown",
+   "seller_name": null,
+   "url": "https://www.amazon.fr/dp/B08LM3KW18"
+  },
+  {
+   "product": "ps5",
+   "product_name": "PlayStation 5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0CLT54ZNZ",
+   "title": "Playstation 5 Édition Standard, ancienne version",
+   "price": 1096.99,
+   "variant": "base",
+   "bundle": true,
+   "seller_type": "unknown",
+   "seller_name": null,
+   "url": "https://www.amazon.fr/dp/B0CLT54ZNZ"
+  },
+  {
+   "product": "switch",
+   "product_name": "Nintendo Switch 2",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2 (2026)",
+   "price": 469.0,
+   "variant": "base",
+   "bundle": false,
+   "seller_type": "amazon",
+   "seller_name": "Amazon",
+   "url": "https://www.amazon.de/dp/B0HCPTNRZJ"
+  },
+  {
+   "product": "switch",
+   "product_name": "Nintendo Switch 2",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0HHF882NL",
+   "title": "Nintendo Switch 2 (2026) + Pokémon Pokopia Switch 2",
+   "price": 538.99,
+   "variant": "base",
+   "bundle": true,
+   "seller_type": "amazon",
+   "seller_name": "Amazon",
+   "url": "https://www.amazon.de/dp/B0HHF882NL"
+  },
+  {
+   "product": "ps5",
+   "product_name": "PlayStation 5",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B08H98GVK8",
+   "title": "Playstation 5 Digital Konsole",
+   "price": 899.0,
+   "variant": "base",
+   "bundle": false,
+   "seller_type": "third",
+   "seller_name": "MaHaDu",
+   "url": "https://www.amazon.de/dp/B08H98GVK8"
+  }
+ ],
+ "store_status": {
+  "IT": "ok",
+  "FR": "ok",
+  "DE": "ok",
+  "ES": "ok"
+ },
+ "store_metrics": {
+  "IT": {
+   "status": "ok",
+   "geo_ok": true,
+   "pages": 15,
+   "read": 12,
+   "priced": 11,
+   "blocks": 0,
+   "paused_asins": 0,
+   "requests": 15,
+   "ok_200": 15,
+   "not_found": 0,
+   "http_403": 0,
+   "http_429": 0,
+   "http_503": 0,
+   "waf_blocks": 0,
+   "net_errors": 0,
+   "last_error": null
+  },
+  "FR": {
+   "status": "ok",
+   "geo_ok": true,
+   "pages": 10,
+   "read": 8,
+   "priced": 3,
+   "blocks": 0,
+   "paused_asins": 0,
+   "requests": 10,
+   "ok_200": 10,
+   "not_found": 0,
+   "http_403": 0,
+   "http_429": 0,
+   "http_503": 0,
+   "waf_blocks": 0,
+   "net_errors": 0,
+   "last_error": null
+  },
+  "DE": {
+   "status": "ok",
+   "geo_ok": false,
+   "pages": 5,
+   "read": 3,
+   "priced": 2,
+   "blocks": 0,
+   "paused_asins": 0,
+   "requests": 5,
+   "ok_200": 5,
+   "not_found": 0,
+   "http_403": 0,
+   "http_429": 0,
+   "http_503": 0,
+   "waf_blocks": 0,
+   "net_errors": 0,
+   "last_error": "GEO_DNSError"
+  },
+  "ES": {
+   "status": "ok",
+   "geo_ok": true,
+   "pages": 2,
+   "read": 0,
+   "priced": 0,
+   "blocks": 0,
+   "paused_asins": 0,
+   "requests": 2,
+   "ok_200": 2,
+   "not_found": 0,
+   "http_403": 0,
+   "http_429": 0,
+   "http_503": 0,
+   "waf_blocks": 0,
+   "net_errors": 0,
+   "last_error": null
+  }
+ },
+ "stores": {
+  "IT": {
+   "domain": "amazon.it",
+   "vat": 1.22,
+   "flag": "🇮🇹"
+  },
+  "FR": {
+   "domain": "amazon.fr",
+   "vat": 1.2,
+   "flag": "🇫🇷"
+  },
+  "DE": {
+   "domain": "amazon.de",
+   "vat": 1.19,
+   "flag": "🇩🇪"
+  },
+  "ES": {
+   "domain": "amazon.es",
+   "vat": 1.21,
+   "flag": "🇪🇸"
+  }
+ },
+ "items": [
+  {
+   "product": "ricevitore-tivusat-humax",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B09M76KMSH",
+   "title": "Humax HD-3801S2 TIVUMAX Ricevitore satellitare digitale TIVUSAT",
+   "price": 99.9,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 85,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "ELECTRONIC MEGASTORE",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B09M76KMSH",
+   "checked_at": "2027-01-02 00:18 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": false,
+   "history": [
+    {
+     "t": "2027-01-02 00:18 UTC",
+     "p": 99.9
+    }
+   ]
+  },
+  {
+   "product": "ricevitore-tivusat-humax",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B08HJ2HK8Y",
+   "title": "Humax – Ricevitore Satellitare HD con codifica S2 HD-3600S2 + scheda Tivùsat",
+   "price": 99.9,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 85,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "ELECTRONIC MEGASTORE",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B08HJ2HK8Y",
+   "checked_at": "2027-01-02 00:19 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": false,
+   "history": [
+    {
+     "t": "2027-01-02 00:19 UTC",
+     "p": 99.9
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2",
+   "price": 474.0,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "SmartPlanetsrls",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HCPTNRZJ",
+   "checked_at": "2027-01-02 00:20 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [
+    {
+     "t": "2027-01-02 00:20 UTC",
+     "p": 474.0
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HNPC5QQ3",
+   "title": "Nintendo Switch 2 Switch Sports Resort",
+   "price": 499.0,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "fba",
+   "seller_name": "SmartPlanetsrls",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
+   "checked_at": "2027-01-02 00:20 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [
+    {
+     "t": "2027-01-02 00:20 UTC",
+     "p": 499.0
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HK2C5R1M",
+   "title": "Nintendo Switch 2 + Mario Kart World",
+   "price": 545.9,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "I.GM.DISTRIBUTION",
+   "tags": {
+    "batteria": "n.d."
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HK2C5R1M",
+   "checked_at": "2027-01-02 00:20 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [
+    {
+     "t": "2027-01-02 00:20 UTC",
+     "p": 545.9
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0F2J4SYJ2",
+   "title": "Nintendo Console Switch 2",
+   "price": 479.0,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "Mondocasanew",
+   "tags": {
+    "batteria": "no"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0F2J4SYJ2",
+   "checked_at": "2027-01-02 00:20 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": false,
+   "history": [
+    {
+     "t": "2027-01-02 00:20 UTC",
+     "p": 479.0
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0FX33LHHD",
+   "title": "Playstation PS5 Digital 825 + GB Fortnite Flowering Chaos",
+   "price": 939.9,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 850,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "TECH INN SHOP",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0FX33LHHD",
+   "checked_at": "2027-01-02 00:21 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [
+    {
+     "t": "2027-01-02 00:21 UTC",
+     "p": 939.9
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B08H93ZRK9",
+   "title": "Sony PlayStation 5",
+   "price": 1089.99,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 800,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "BC GmbH",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B08H93ZRK9",
+   "checked_at": "2027-01-02 00:21 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [
+    {
+     "t": "2027-01-02 00:21 UTC",
+     "p": 1089.99
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0FX2VBNMF",
+   "title": "Playstation PS5 1 TB + Fortnite Flowering Chaos",
+   "price": 1299.99,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 850,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "BC GmbH",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0FX2VBNMF",
+   "checked_at": "2027-01-02 00:21 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [
+    {
+     "t": "2027-01-02 00:21 UTC",
+     "p": 1299.99
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0CNKDMHPD",
+   "title": "PlayStation 5 Standard Edition Slim (Nordic)",
+   "price": 1187.0,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 850,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "PASSIONE GAMER dal 1980",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0CNKDMHPD",
+   "checked_at": "2027-01-02 00:22 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [
+    {
+     "t": "2027-01-02 00:22 UTC",
+     "p": 1187.0
+    }
+   ]
+  },
+  {
+   "product": "ricevitore-tivusat-humax",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B09996CZ7Q",
+   "title": "Humax – Ricevitore Satellitare HD con codifica S2 HD-3601S2 + scheda Tivùsat",
+   "price": 126.59,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 85,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "fba",
+   "seller_name": "Dagimarket",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B09996CZ7Q",
+   "checked_at": "2027-01-02 00:22 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [
+    {
+     "t": "2027-01-02 00:22 UTC",
+     "p": 126.59
+    }
+   ]
+  },
+  {
+   "product": "ricevitore-tivusat-humax",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B08J7N93DL",
+   "title": "Ricevitore satellitare DVB-S2 Tivusat Humax Tivumax LT HD-3800S2 con scheda HD Tivusat inclusa",
+   "price": 153.83,
+   "price_status": "estimated",
+   "vat_excluded": false,
+   "target": 85,
+   "variant": "base",
+   "bundle": false,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "seller_name": null,
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B08J7N93DL",
+   "checked_at": "2027-01-02 00:22 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [],
+   "price_source": "keepa_ocr"
+  },
+  {
+   "product": "switch",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Console Switch 2 (batterie remplaçable par l'utilisateur)",
+   "price": 432.0,
+   "price_status": "estimated",
+   "vat_excluded": false,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "seller_name": null,
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0HCPTNRZJ",
+   "checked_at": "2027-01-02 00:23 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [],
+   "price_source": "keepa_ocr"
+  },
+  {
+   "product": "switch",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0HKWS36BD",
+   "title": "Nintendo Switch 2 Console + Tomodachi Life : Une vie de rêve",
+   "price": 476.16,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "seller_name": "Amazon",
+   "tags": {
+    "batteria": "n.d."
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0HKWS36BD",
+   "checked_at": "2027-01-02 00:23 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [
+    {
+     "t": "2027-01-02 00:23 UTC",
+     "p": 476.16
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0H4R2RNBY",
+   "title": "Nintendo Switch Sports Resort Nintendo Switch 2",
+   "price": null,
+   "price_status": "unavailable",
+   "vat_excluded": false,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "unknown",
+   "seller_type": "third",
+   "seller_name": "Amazon Seconde main",
+   "tags": {
+    "batteria": "n.d."
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0H4R2RNBY",
+   "checked_at": "2027-01-02 00:23 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": []
+  },
+  {
+   "product": "switch",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0F2J4SYJ2",
+   "title": "Nintendo - Switch 2",
+   "price": 536.9,
+   "price_status": "estimated",
+   "vat_excluded": false,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "seller_name": null,
+   "tags": {
+    "batteria": "no"
+   },
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0F2J4SYJ2",
+   "checked_at": "2027-01-02 00:24 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": false,
+   "history": [],
+   "price_source": "keepa_ocr"
+  },
+  {
+   "product": "ps5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0CQPMYTVM",
+   "title": "Playstation 5 Console: Disc Edition (SLIM) (EU) /PS5",
+   "price": 1089.99,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 850,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "BC GmbH",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0CQPMYTVM",
+   "checked_at": "2027-01-02 00:24 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [
+    {
+     "t": "2027-01-02 00:24 UTC",
+     "p": 1089.99
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0DM8SFRJV",
+   "title": "Sony Playstation 5 PRO 2TB Digital, CUH-7021",
+   "price": 1799.99,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 800,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "BC GmbH",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0DM8SFRJV",
+   "checked_at": "2027-01-02 00:24 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [
+    {
+     "t": "2027-01-02 00:24 UTC",
+     "p": 1799.99
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B08LM3KW18",
+   "title": "Console Sony PlayStation 5 Edition Digital",
+   "price": 969.99,
+   "price_status": "estimated",
+   "vat_excluded": false,
+   "target": 850,
+   "variant": "base",
+   "bundle": true,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "seller_name": null,
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B08LM3KW18",
+   "checked_at": "2027-01-02 00:24 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [],
+   "price_source": "keepa_ocr"
+  },
+  {
+   "product": "ps5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0CLT54ZNZ",
+   "title": "Playstation 5 Édition Standard, ancienne version",
+   "price": 1096.99,
+   "price_status": "estimated",
+   "vat_excluded": false,
+   "target": 850,
+   "variant": "base",
+   "bundle": true,
+   "condition": "unknown",
+   "seller_type": "unknown",
+   "seller_name": null,
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0CLT54ZNZ",
+   "checked_at": "2027-01-02 00:25 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [],
+   "price_source": "keepa_ocr"
+  },
+  {
+   "product": "switch",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2 (2026)",
+   "price": 469.0,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 450,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "amazon",
+   "seller_name": "Amazon",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B0HCPTNRZJ",
+   "checked_at": "2027-01-02 00:25 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [
+    {
+     "t": "2027-01-02 00:25 UTC",
+     "p": 469.0
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0HHF882NL",
+   "title": "Nintendo Switch 2 (2026) + Pokémon Pokopia Switch 2",
+   "price": 538.99,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "seller_name": "Amazon",
+   "tags": {
+    "batteria": "n.d."
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B0HHF882NL",
+   "checked_at": "2027-01-02 00:25 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [
+    {
+     "t": "2027-01-02 00:25 UTC",
+     "p": 538.99
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B08H98GVK8",
+   "title": "Playstation 5 Digital Konsole",
+   "price": 899.0,
+   "price_status": "estimated",
+   "vat_excluded": false,
+   "target": 800,
+   "variant": "base",
+   "bundle": false,
+   "condition": "unknown",
+   "seller_type": "third",
+   "seller_name": "MaHaDu",
+   "tags": {},
+   "verified": false,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B08H98GVK8",
+   "checked_at": "2027-01-02 00:26 UTC",
+   "stale": false,
+   "prev_price": null,
+   "was_unavailable": false,
+   "is_new_discovery": true,
+   "history": [],
+   "price_source": "keepa_ocr"
+  }
+ ],
+ "products": [
+  {
+   "id": "switch",
+   "name": "Nintendo Switch 2",
+   "paused": false,
+   "labels": {
+    "solo": "Solo console",
+    "bundle": "Bundle",
+    "rules": {
+     "batteria": {
+      "ok": "OSM verificata",
+      "probabile": "OSM probabile",
+      "no": "BEE esclusa",
+      "n.d.": "Non verificata"
+     }
+    }
+   },
+   "soglie": {
+    "base": [
+     450,
+     470
+    ]
+   },
+   "variants": [
+    "base"
+   ],
+   "rules": [
+    "batteria"
+   ]
+  },
+  {
+   "id": "ps5",
+   "name": "PlayStation 5",
+   "paused": false,
+   "labels": {
+    "solo": "Solo console",
+    "bundle": "Bundle"
+   },
+   "soglie": {
+    "base": [
+     800,
+     850
+    ]
+   },
+   "variants": [
+    "base"
+   ],
+   "rules": []
+  },
+  {
+   "id": "ricevitore-tivusat-humax",
+   "name": "Ricevitore Tivusat Humax",
+   "paused": false,
+   "labels": {},
+   "soglie": {
+    "base": [
+     85,
+     85
+    ]
+   },
+   "variants": [
+    "base"
+   ],
+   "rules": []
+  }
+ ]
+}

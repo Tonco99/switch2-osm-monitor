@@ -187,9 +187,20 @@
     }
    },
    "asins_by_store": {
-    "IT": [],
-    "FR": [],
-    "DE": [],
+    "IT": [
+     "B0HCPTNRZJ",
+     "B0HNPC5QQ3",
+     "B0HK2C5R1M"
+    ],
+    "FR": [
+     "B0HCPTNRZJ",
+     "B0HKWS36BD",
+     "B0H4R2RNBY"
+    ],
+    "DE": [
+     "B0HCPTNRZJ",
+     "B0HHF882NL"
+    ],
     "ES": []
    },
    "ignored_asins": [],
@@ -197,7 +208,14 @@
     "condizione": "nuovo"
    },
    "pinned_asins": [],
-   "asins": []
+   "asins": [
+    "B0HCPTNRZJ",
+    "B0HNPC5QQ3",
+    "B0HK2C5R1M",
+    "B0HKWS36BD",
+    "B0H4R2RNBY",
+    "B0HHF882NL"
+   ]
   },
   {
    "id": "ps5",
@@ -267,9 +285,21 @@
    },
    "regole": {},
    "asins_by_store": {
-    "IT": [],
-    "FR": [],
-    "DE": [],
+    "IT": [
+     "B0FX33LHHD",
+     "B08H93ZRK9",
+     "B0FX2VBNMF",
+     "B0CNKDMHPD"
+    ],
+    "FR": [
+     "B0CQPMYTVM",
+     "B0DM8SFRJV",
+     "B08LM3KW18",
+     "B0CLT54ZNZ"
+    ],
+    "DE": [
+     "B08H98GVK8"
+    ],
     "ES": []
    },
    "ignored_asins": [
@@ -287,7 +317,17 @@
     "condizione": "nuovo"
    },
    "pinned_asins": [],
-   "asins": []
+   "asins": [
+    "B0FX33LHHD",
+    "B08H93ZRK9",
+    "B0FX2VBNMF",
+    "B0CNKDMHPD",
+    "B0CQPMYTVM",
+    "B0DM8SFRJV",
+    "B08LM3KW18",
+    "B0CLT54ZNZ",
+    "B08H98GVK8"
+   ]
   },
   {
    "id": "ricevitore-tivusat-humax",
@@ -314,14 +354,24 @@
    "min_manual": true,
    "regole": {},
    "asins_by_store": {
-    "IT": []
+    "IT": [
+     "B09M76KMSH",
+     "B08HJ2HK8Y",
+     "B09996CZ7Q",
+     "B08J7N93DL"
+    ]
    },
    "pinned_asins": [
     "B09M76KMSH",
     "B08HJ2HK8Y"
    ],
    "ignored_asins": [],
-   "asins": []
+   "asins": [
+    "B09M76KMSH",
+    "B08HJ2HK8Y",
+    "B09996CZ7Q",
+    "B08J7N93DL"
+   ]
   }
  ]
 }
