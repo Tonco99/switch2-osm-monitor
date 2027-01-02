@@ -126,7 +126,7 @@ class MonitorTest(unittest.TestCase):
             store,
             prod or copy.deepcopy(PRODUCT),
             asin,
-            stores_map=m.DEFAULT_STORES,
+            stores_map=r.DEFAULT_STORES,
             defaults={"bundle_keywords": ["mario kart", "sports", "zelda"]},
         )
         self.assertEqual(esito.kind, r.ESITO_PRICED)
@@ -203,7 +203,7 @@ class MonitorTest(unittest.TestCase):
             "DE": [f"B0DE00000{i}" for i in range(6)],
             "ES": [f"B0ES00000{i}" for i in range(5)],
         }
-        norm = m.ensure_product_store_asins(p, m.DEFAULT_STORES, m.DEFAULT_SETTINGS)
+        norm = m.ensure_product_store_asins(p, r.DEFAULT_STORES, m.get_settings({}))
         self.assertEqual(len(norm["IT"]), 8)
         self.assertEqual(len(norm["FR"]), 4)
         self.assertEqual(len(norm["DE"]), 4)
@@ -221,7 +221,7 @@ class MonitorTest(unittest.TestCase):
             "DE": ["B0DE000001"],
             "ES": ["B0ES000001"],
         }
-        norm = m.ensure_product_store_asins(p, m.DEFAULT_STORES, m.DEFAULT_SETTINGS)
+        norm = m.ensure_product_store_asins(p, r.DEFAULT_STORES, m.get_settings({}))
         self.assertIn("B0ONLYIT01", norm["IT"])
         self.assertNotIn("B0ONLYIT01", norm["FR"])
         self.assertNotIn("B0ONLYIT01", norm["DE"])
@@ -365,7 +365,7 @@ class MonitorTest(unittest.TestCase):
                 "DE",
                 copy.deepcopy(PRODUCT),
                 "B0HCPTNRZJ",
-                m.DEFAULT_STORES,
+                r.DEFAULT_STORES,
                 {},
             )
         self.assertEqual(esito_err.kind, r.ESITO_NET_ERROR)
@@ -704,7 +704,7 @@ class MonitorTest(unittest.TestCase):
                     {"IT": {"domain": "amazon.it"}},
                     db,
                     {},
-                    m.DEFAULT_SETTINGS,
+                    m.get_settings({}),
                     now_ts=1000.0,
                 )
                 seq = [(j.product_id, j.asin) for j in res.jobs]
@@ -780,9 +780,9 @@ class MonitorTest(unittest.TestCase):
                 self.assertIn("B0PRO99999", it_asins)
 
     def test_or_synonyms_and_pro_variant_priority(self):
-        self.assertTrue(m.title_ok("Console PS5 Slim 1TB", PS5_PRODUCT))
-        self.assertTrue(m.title_ok("Sony PlayStation 5 Pro 2TB", PS5_PRODUCT))
-        var, bundle, target = m.match_variant_and_bundle(
+        self.assertTrue(r.title_ok("Console PS5 Slim 1TB", PS5_PRODUCT))
+        self.assertTrue(r.title_ok("Sony PlayStation 5 Pro 2TB", PS5_PRODUCT))
+        var, bundle, target = r.match_variant_and_bundle(
             PS5_PRODUCT, "Sony Playstation 5 PRO 2TB Digital, CUH-7021"
         )
         self.assertEqual(var, "pro")
@@ -790,17 +790,17 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(target, 850)
 
     def test_variant_matching_and_bundle_detection(self):
-        self.assertFalse(m.title_ok("PlayStation 5 Disc Drive", PS5_PRODUCT))
-        self.assertFalse(m.title_ok("Pacchetto Videogiochi PS5", PS5_PRODUCT))
+        self.assertFalse(r.title_ok("PlayStation 5 Disc Drive", PS5_PRODUCT))
+        self.assertFalse(r.title_ok("Pacchetto Videogiochi PS5", PS5_PRODUCT))
 
-        var_dig, bundle_dig, target_dig = m.match_variant_and_bundle(
+        var_dig, bundle_dig, target_dig = r.match_variant_and_bundle(
             PS5_PRODUCT, "PlayStation 5 Digital Edition Console"
         )
         self.assertEqual(var_dig, "digital")
         self.assertFalse(bundle_dig)
         self.assertEqual(target_dig, 450)
 
-        var_sw, bundle_sw, target_sw = m.match_variant_and_bundle(
+        var_sw, bundle_sw, target_sw = r.match_variant_and_bundle(
             PRODUCT,
             "Nintendo Switch 2 + Mario Kart World",
             bundle_keywords=["mario kart", "zelda"],
@@ -863,7 +863,7 @@ class MonitorTest(unittest.TestCase):
             "fetch_page",
             lambda sess, url, referer=None, retries=3: r.FetchResult(status="not_found"),
         ):
-            esito = r.check_esito(DummySess(), "FR", copy.deepcopy(PRODUCT), "B0HCPTNRZJ", m.DEFAULT_STORES, {})
+            esito = r.check_esito(DummySess(), "FR", copy.deepcopy(PRODUCT), "B0HCPTNRZJ", r.DEFAULT_STORES, {})
             self.assertEqual(esito.kind, r.ESITO_NOT_FOUND)
         self.assertTrue(r.is_bot_blocked("<script src='https://xx.awswaf.com/challenge.js'></script>"))
 
