@@ -1,9 +1,9 @@
 {
- "scan_id": 1798867617,
- "updated_at": "2027-01-02 05:48 UTC",
- "elapsed_s": 1270,
- "read": 46,
- "pages": 48,
+ "scan_id": 1798881543,
+ "updated_at": "2027-01-02 09:34 UTC",
+ "elapsed_s": 918,
+ "read": 34,
+ "pages": 36,
  "active_products": 3,
  "total_products": 3,
  "summary_enabled": true,
@@ -14,56 +14,28 @@
    "product_name": "Nintendo Switch 2",
    "store": "ES",
    "flag": "🇪🇸",
-   "asin": "B0HKWVM3MY",
-   "title": "Nintendo Switch 2 Console + Mario Kart World Switch 2",
+   "asin": "B0HKWYPTFK",
+   "title": "Nintendo Switch 2 Console + Pokemon Pokopia - Switch 2",
    "price": null,
    "variant": "base",
    "bundle": true,
    "seller_type": "unknown",
    "seller_name": null,
-   "url": "https://www.amazon.es/dp/B0HKWVM3MY"
+   "url": "https://www.amazon.es/dp/B0HKWYPTFK"
   },
   {
    "product": "switch",
    "product_name": "Nintendo Switch 2",
    "store": "ES",
    "flag": "🇪🇸",
-   "asin": "B0HVQ5QYVL",
-   "title": "Nintendo Switch 2 HW Edición Duskbloods",
-   "price": 529.0,
-   "variant": "base",
-   "bundle": true,
-   "seller_type": "amazon",
-   "seller_name": "Amazon",
-   "url": "https://www.amazon.es/dp/B0HVQ5QYVL"
-  },
-  {
-   "product": "switch",
-   "product_name": "Nintendo Switch 2",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0HKWQ2YRK",
-   "title": "Nintendo Switch 2 Console + Donkey Kong Bananza- Switch 2",
-   "price": null,
-   "variant": "base",
-   "bundle": true,
-   "seller_type": "unknown",
-   "seller_name": null,
-   "url": "https://www.amazon.es/dp/B0HKWQ2YRK"
-  },
-  {
-   "product": "switch",
-   "product_name": "Nintendo Switch 2",
-   "store": "FR",
-   "flag": "🇫🇷",
    "asin": "B0HCPTNRZJ",
-   "title": "Nintendo Console Switch 2 (batterie remplaçable par l'utilisateur)",
-   "price": 432.0,
+   "title": "Nintendo Switch 2",
+   "price": 469.0,
    "variant": "base",
    "bundle": false,
-   "seller_type": "unknown",
-   "seller_name": null,
-   "url": "https://www.amazon.fr/dp/B0HCPTNRZJ"
+   "seller_type": "third",
+   "seller_name": "Amazon Segunda mano",
+   "url": "https://www.amazon.es/dp/B0HCPTNRZJ"
   }
  ],
  "store_status": {
@@ -94,13 +66,13 @@
   "FR": {
    "status": "ok",
    "geo_ok": true,
-   "pages": 14,
-   "read": 13,
-   "priced": 9,
+   "pages": 7,
+   "read": 6,
+   "priced": 5,
    "blocks": 0,
    "paused_asins": 3,
-   "requests": 14,
-   "ok_200": 14,
+   "requests": 7,
+   "ok_200": 7,
    "not_found": 0,
    "http_403": 0,
    "http_429": 0,
@@ -112,13 +84,13 @@
   "DE": {
    "status": "ok",
    "geo_ok": true,
-   "pages": 7,
-   "read": 7,
+   "pages": 6,
+   "read": 6,
    "priced": 6,
    "blocks": 0,
    "paused_asins": 2,
-   "requests": 7,
-   "ok_200": 7,
+   "requests": 6,
+   "ok_200": 6,
    "not_found": 0,
    "http_403": 0,
    "http_429": 0,
@@ -130,13 +102,13 @@
   "ES": {
    "status": "ok",
    "geo_ok": true,
-   "pages": 12,
-   "read": 12,
+   "pages": 8,
+   "read": 8,
    "priced": 3,
    "blocks": 0,
-   "paused_asins": 6,
-   "requests": 12,
-   "ok_200": 12,
+   "paused_asins": 5,
+   "requests": 8,
+   "ok_200": 8,
    "not_found": 0,
    "http_403": 0,
    "http_429": 0,
@@ -171,32 +143,32 @@
  "items": [
   {
    "product": "ps5",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0CQPMYTVM",
-   "title": "SONY PS5 with Blu-Ray 1TB SSD D-Chassis Slim EU",
-   "price": 1079.99,
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0FX33LHHD",
+   "title": "Playstation PS5 Digital 825 + GB Fortnite Flowering Chaos",
+   "price": 939.9,
    "price_status": "confirmed",
    "vat_excluded": false,
-   "target": 800,
+   "target": 850,
    "variant": "base",
-   "bundle": false,
+   "bundle": true,
    "condition": "new",
    "seller_type": "third",
-   "seller_name": "BC GmbH",
+   "seller_name": "TECH INN SHOP",
    "tags": {},
    "verified": true,
    "alert": false,
-   "url": "https://www.amazon.es/dp/B0CQPMYTVM",
-   "checked_at": "2027-01-02 05:27 UTC",
+   "url": "https://www.amazon.it/dp/B0FX33LHHD",
+   "checked_at": "2027-01-02 09:19 UTC",
    "stale": false,
-   "prev_price": 1079.99,
+   "prev_price": 939.9,
    "was_unavailable": false,
    "is_new_discovery": false,
    "history": [
     {
-     "t": "2027-01-02 05:11 UTC",
-     "p": 1079.99
+     "t": "2027-01-02 00:43 UTC",
+     "p": 939.9
     }
    ]
   },
@@ -219,7 +191,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B09M76KMSH",
-   "checked_at": "2027-01-02 05:27 UTC",
+   "checked_at": "2027-01-02 09:19 UTC",
    "stale": false,
    "prev_price": 99.9,
    "was_unavailable": false,
@@ -244,7 +216,7 @@
    "variant": "base",
    "bundle": false,
    "condition": "new",
-   "seller_type": "third",
+   "seller_type": "fba",
    "seller_name": "I.GM.DISTRIBUTION",
    "tags": {
     "batteria": "ok"
@@ -252,7 +224,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HCPTNRZJ",
-   "checked_at": "2027-01-02 05:28 UTC",
+   "checked_at": "2027-01-02 09:20 UTC",
    "stale": false,
    "prev_price": 474.0,
    "was_unavailable": false,
@@ -266,11 +238,11 @@
   },
   {
    "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0FX33LHHD",
-   "title": "Playstation PS5 Digital 825 + GB Fortnite Flowering Chaos",
-   "price": 939.9,
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0CQPMYTVM",
+   "title": "Playstation 5 Console: Disc Edition (SLIM) (EU) /PS5",
+   "price": 1089.9,
    "price_status": "confirmed",
    "vat_excluded": false,
    "target": 850,
@@ -278,20 +250,24 @@
    "bundle": true,
    "condition": "new",
    "seller_type": "third",
-   "seller_name": "TECH INN SHOP",
+   "seller_name": "Boutique Étoilée",
    "tags": {},
    "verified": true,
    "alert": false,
-   "url": "https://www.amazon.it/dp/B0FX33LHHD",
-   "checked_at": "2027-01-02 05:28 UTC",
+   "url": "https://www.amazon.fr/dp/B0CQPMYTVM",
+   "checked_at": "2027-01-02 09:20 UTC",
    "stale": false,
-   "prev_price": 939.9,
+   "prev_price": 1089.99,
    "was_unavailable": false,
    "is_new_discovery": false,
    "history": [
     {
-     "t": "2027-01-02 00:43 UTC",
-     "p": 939.9
+     "t": "2027-01-02 00:46 UTC",
+     "p": 1089.99
+    },
+    {
+     "t": "2027-01-02 09:20 UTC",
+     "p": 1089.9
     }
    ]
   },
@@ -314,7 +290,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B08HJ2HK8Y",
-   "checked_at": "2027-01-02 05:28 UTC",
+   "checked_at": "2027-01-02 09:20 UTC",
    "stale": false,
    "prev_price": 99.9,
    "was_unavailable": false,
@@ -347,7 +323,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.fr/dp/B0HKWS36BD",
-   "checked_at": "2027-01-02 05:28 UTC",
+   "checked_at": "2027-01-02 09:20 UTC",
    "stale": false,
    "prev_price": 476.16,
    "was_unavailable": false,
@@ -361,32 +337,32 @@
   },
   {
    "product": "ps5",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0CQPMYTVM",
-   "title": "Playstation 5 Console: Disc Edition (SLIM) (EU) /PS5",
-   "price": 1089.99,
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B08H93ZRK9",
+   "title": "Playstation 5 Standard Konsole",
+   "price": 1064.8,
    "price_status": "confirmed",
    "vat_excluded": false,
-   "target": 850,
+   "target": 800,
    "variant": "base",
-   "bundle": true,
+   "bundle": false,
    "condition": "new",
    "seller_type": "third",
-   "seller_name": "BC GmbH",
+   "seller_name": "Mediastore21",
    "tags": {},
    "verified": true,
    "alert": false,
-   "url": "https://www.amazon.fr/dp/B0CQPMYTVM",
-   "checked_at": "2027-01-02 05:29 UTC",
+   "url": "https://www.amazon.de/dp/B08H93ZRK9",
+   "checked_at": "2027-01-02 09:21 UTC",
    "stale": false,
-   "prev_price": 1089.99,
+   "prev_price": 1064.8,
    "was_unavailable": false,
    "is_new_discovery": false,
    "history": [
     {
-     "t": "2027-01-02 00:46 UTC",
-     "p": 1089.99
+     "t": "2027-01-02 00:48 UTC",
+     "p": 1064.8
     }
    ]
   },
@@ -409,7 +385,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B09996CZ7Q",
-   "checked_at": "2027-01-02 05:29 UTC",
+   "checked_at": "2027-01-02 09:21 UTC",
    "stale": false,
    "prev_price": 126.59,
    "was_unavailable": false,
@@ -442,7 +418,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.de/dp/B0HCPTNRZJ",
-   "checked_at": "2027-01-02 05:29 UTC",
+   "checked_at": "2027-01-02 09:21 UTC",
    "stale": false,
    "prev_price": 469.0,
    "was_unavailable": false,
@@ -456,75 +432,11 @@
   },
   {
    "product": "ps5",
-   "store": "DE",
-   "flag": "🇩🇪",
-   "asin": "B08H93ZRK9",
-   "title": "Playstation 5 Standard Konsole",
-   "price": 1064.8,
-   "price_status": "confirmed",
-   "vat_excluded": false,
-   "target": 800,
-   "variant": "base",
-   "bundle": false,
-   "condition": "new",
-   "seller_type": "third",
-   "seller_name": "Mediastore21",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.de/dp/B08H93ZRK9",
-   "checked_at": "2027-01-02 05:30 UTC",
-   "stale": false,
-   "prev_price": 1064.8,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": [
-    {
-     "t": "2027-01-02 00:48 UTC",
-     "p": 1064.8
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0HNPC5QQ3",
-   "title": "Nintendo Switch 2 Switch Sports Resort",
-   "price": 499.0,
-   "price_status": "confirmed",
-   "vat_excluded": false,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "fba",
-   "seller_name": "SmartPlanetsrls",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
-   "checked_at": "2027-01-02 05:31 UTC",
-   "stale": false,
-   "prev_price": 499.0,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": [
-    {
-     "t": "2027-01-02 00:42 UTC",
-     "p": 499.0
-    }
-   ]
-  },
-  {
-   "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B08H93ZRK9",
-   "title": "Sony PlayStation 5",
-   "price": 1089.99,
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0CQPMYTVM",
+   "title": "SONY PS5 with Blu-Ray 1TB SSD D-Chassis Slim EU",
+   "price": 1079.99,
    "price_status": "confirmed",
    "vat_excluded": false,
    "target": 800,
@@ -536,144 +448,16 @@
    "tags": {},
    "verified": true,
    "alert": false,
-   "url": "https://www.amazon.it/dp/B08H93ZRK9",
-   "checked_at": "2027-01-02 05:31 UTC",
+   "url": "https://www.amazon.es/dp/B0CQPMYTVM",
+   "checked_at": "2027-01-02 09:22 UTC",
    "stale": false,
-   "prev_price": 1089.99,
+   "prev_price": 1079.99,
    "was_unavailable": false,
    "is_new_discovery": false,
    "history": [
     {
-     "t": "2027-01-02 00:43 UTC",
-     "p": 1089.99
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HNSLY5D4",
-   "title": "Nintendo Switch 2 (batterie remplaçable par l'utilisateur) + The Legend of Zelda: Ocarina of Time (Code jeu à télécharger)",
-   "price": 491.99,
-   "price_status": "confirmed",
-   "vat_excluded": false,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "seller_name": "Amazon",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HNSLY5D4",
-   "checked_at": "2027-01-02 05:31 UTC",
-   "stale": false,
-   "prev_price": 491.99,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": [
-    {
-     "t": "2027-01-02 00:51 UTC",
-     "p": 491.99
-    }
-   ]
-  },
-  {
-   "product": "ps5",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0DM8SFRJV",
-   "title": "Sony Playstation 5 PRO 2TB Digital, CUH-7021",
-   "price": 1799.99,
-   "price_status": "confirmed",
-   "vat_excluded": false,
-   "target": 800,
-   "variant": "base",
-   "bundle": false,
-   "condition": "new",
-   "seller_type": "third",
-   "seller_name": "BC GmbH",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0DM8SFRJV",
-   "checked_at": "2027-01-02 05:32 UTC",
-   "stale": false,
-   "prev_price": 1799.99,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": [
-    {
-     "t": "2027-01-02 00:46 UTC",
-     "p": 1799.99
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "DE",
-   "flag": "🇩🇪",
-   "asin": "B0HHF882NL",
-   "title": "Nintendo Switch 2 (2026) + Pokémon Pokopia Switch 2",
-   "price": 538.99,
-   "price_status": "confirmed",
-   "vat_excluded": false,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "seller_name": "Amazon",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.de/dp/B0HHF882NL",
-   "checked_at": "2027-01-02 05:32 UTC",
-   "stale": false,
-   "prev_price": 538.99,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": [
-    {
-     "t": "2027-01-02 00:47 UTC",
-     "p": 538.99
-    }
-   ]
-  },
-  {
-   "product": "ps5",
-   "store": "DE",
-   "flag": "🇩🇪",
-   "asin": "B0FRYBZR91",
-   "title": "Playstation 5 Pro 2 TB",
-   "price": 1769.99,
-   "price_status": "confirmed",
-   "vat_excluded": false,
-   "target": 800,
-   "variant": "base",
-   "bundle": false,
-   "condition": "new",
-   "seller_type": "third",
-   "seller_name": "BC GmbH",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.de/dp/B0FRYBZR91",
-   "checked_at": "2027-01-02 05:32 UTC",
-   "stale": false,
-   "prev_price": 1769.99,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": [
-    {
-     "t": "2027-01-02 00:48 UTC",
-     "p": 1769.99
+     "t": "2027-01-02 05:11 UTC",
+     "p": 1079.99
     }
    ]
   },
@@ -698,7 +482,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.es/dp/B0HGHFXB7T",
-   "checked_at": "2027-01-02 05:32 UTC",
+   "checked_at": "2027-01-02 09:22 UTC",
    "stale": false,
    "prev_price": 494.98,
    "was_unavailable": false,
@@ -707,6 +491,260 @@
     {
      "t": "2027-01-02 05:10 UTC",
      "p": 494.98
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B08H93ZRK9",
+   "title": "Sony PlayStation 5",
+   "price": 1089.99,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 800,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "BC GmbH",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B08H93ZRK9",
+   "checked_at": "2027-01-02 09:22 UTC",
+   "stale": false,
+   "prev_price": 1089.99,
+   "was_unavailable": false,
+   "is_new_discovery": false,
+   "history": [
+    {
+     "t": "2027-01-02 00:43 UTC",
+     "p": 1089.99
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HNPC5QQ3",
+   "title": "Nintendo Switch 2 Switch Sports Resort",
+   "price": 499.0,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "fba",
+   "seller_name": "SmartPlanetsrls",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HNPC5QQ3",
+   "checked_at": "2027-01-02 09:23 UTC",
+   "stale": false,
+   "prev_price": 499.0,
+   "was_unavailable": false,
+   "is_new_discovery": false,
+   "history": [
+    {
+     "t": "2027-01-02 00:42 UTC",
+     "p": 499.0
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0DM8SFRJV",
+   "title": "Sony Playstation 5 PRO 2TB Digital, CUH-7021",
+   "price": 1799.99,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 800,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "BC GmbH",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0DM8SFRJV",
+   "checked_at": "2027-01-02 09:23 UTC",
+   "stale": false,
+   "prev_price": 1799.99,
+   "was_unavailable": false,
+   "is_new_discovery": false,
+   "history": [
+    {
+     "t": "2027-01-02 00:46 UTC",
+     "p": 1799.99
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "FR",
+   "flag": "🇫🇷",
+   "asin": "B0HNSLY5D4",
+   "title": "Nintendo Switch 2 (batterie remplaçable par l'utilisateur) + The Legend of Zelda: Ocarina of Time (Code jeu à télécharger)",
+   "price": 491.99,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "seller_name": "Amazon",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.fr/dp/B0HNSLY5D4",
+   "checked_at": "2027-01-02 09:23 UTC",
+   "stale": false,
+   "prev_price": 491.99,
+   "was_unavailable": false,
+   "is_new_discovery": false,
+   "history": [
+    {
+     "t": "2027-01-02 00:51 UTC",
+     "p": 491.99
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0FRYBZR91",
+   "title": "Playstation 5 Pro 2 TB",
+   "price": 1769.99,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 800,
+   "variant": "base",
+   "bundle": false,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "BC GmbH",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B0FRYBZR91",
+   "checked_at": "2027-01-02 09:24 UTC",
+   "stale": false,
+   "prev_price": 1769.99,
+   "was_unavailable": false,
+   "is_new_discovery": false,
+   "history": [
+    {
+     "t": "2027-01-02 00:48 UTC",
+     "p": 1769.99
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0HHF882NL",
+   "title": "Nintendo Switch 2 (2026) + Pokémon Pokopia Switch 2",
+   "price": 538.99,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "seller_name": "Amazon",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B0HHF882NL",
+   "checked_at": "2027-01-02 09:24 UTC",
+   "stale": false,
+   "prev_price": 538.99,
+   "was_unavailable": false,
+   "is_new_discovery": false,
+   "history": [
+    {
+     "t": "2027-01-02 00:47 UTC",
+     "p": 538.99
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0FX2VBNMF",
+   "title": "Playstation PS5 1 TB + Fortnite Flowering Chaos",
+   "price": 1299.99,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 850,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "BC GmbH",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0FX2VBNMF",
+   "checked_at": "2027-01-02 09:24 UTC",
+   "stale": false,
+   "prev_price": 1299.99,
+   "was_unavailable": false,
+   "is_new_discovery": false,
+   "history": [
+    {
+     "t": "2027-01-02 00:44 UTC",
+     "p": 1299.99
+    }
+   ]
+  },
+  {
+   "product": "ps5",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0CNKDMHPD",
+   "title": "PlayStation 5 Standard Edition Slim (Nordic)",
+   "price": 1187.0,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 850,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "third",
+   "seller_name": "PASSIONE GAMER dal 1980",
+   "tags": {},
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0CNKDMHPD",
+   "checked_at": "2027-01-02 09:25 UTC",
+   "stale": false,
+   "prev_price": 1187.0,
+   "was_unavailable": false,
+   "is_new_discovery": false,
+   "history": [
+    {
+     "t": "2027-01-02 00:44 UTC",
+     "p": 1187.0
     }
    ]
   },
@@ -731,7 +769,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HK2C5R1M",
-   "checked_at": "2027-01-02 05:33 UTC",
+   "checked_at": "2027-01-02 09:25 UTC",
    "stale": false,
    "prev_price": 545.9,
    "was_unavailable": false,
@@ -740,134 +778,6 @@
     {
      "t": "2027-01-02 00:43 UTC",
      "p": 545.9
-    }
-   ]
-  },
-  {
-   "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0FX2VBNMF",
-   "title": "Playstation PS5 1 TB + Fortnite Flowering Chaos",
-   "price": 1299.99,
-   "price_status": "confirmed",
-   "vat_excluded": false,
-   "target": 850,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "third",
-   "seller_name": "BC GmbH",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0FX2VBNMF",
-   "checked_at": "2027-01-02 05:33 UTC",
-   "stale": false,
-   "prev_price": 1299.99,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": [
-    {
-     "t": "2027-01-02 00:44 UTC",
-     "p": 1299.99
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "DE",
-   "flag": "🇩🇪",
-   "asin": "B0HKSWT76L",
-   "title": "Nintendo Switch 2 (2026) + Mario Kart World",
-   "price": 548.99,
-   "price_status": "confirmed",
-   "vat_excluded": false,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "seller_name": "Amazon",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.de/dp/B0HKSWT76L",
-   "checked_at": "2027-01-02 05:34 UTC",
-   "stale": false,
-   "prev_price": 548.99,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": [
-    {
-     "t": "2027-01-02 00:53 UTC",
-     "p": 548.99
-    }
-   ]
-  },
-  {
-   "product": "ps5",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0CNKDMHPD",
-   "title": "PlayStation 5 Standard Edition Slim (Nordic)",
-   "price": 1187.0,
-   "price_status": "confirmed",
-   "vat_excluded": false,
-   "target": 850,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "third",
-   "seller_name": "PASSIONE GAMER dal 1980",
-   "tags": {},
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0CNKDMHPD",
-   "checked_at": "2027-01-02 05:35 UTC",
-   "stale": false,
-   "prev_price": 1187.0,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": [
-    {
-     "t": "2027-01-02 00:44 UTC",
-     "p": 1187.0
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "IT",
-   "flag": "🇮🇹",
-   "asin": "B0HKZK1HF5",
-   "title": "Nintendo Switch 2 + Pokémon Pokopia Switch 2 - Ed. Italiana - Versione su scheda",
-   "price": 539.8,
-   "price_status": "confirmed",
-   "vat_excluded": false,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "seller_name": "Amazon",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.it/dp/B0HKZK1HF5",
-   "checked_at": "2027-01-02 05:35 UTC",
-   "stale": false,
-   "prev_price": 539.8,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": [
-    {
-     "t": "2027-01-02 00:49 UTC",
-     "p": 539.8
     }
    ]
   },
@@ -890,7 +800,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B08H97NYGP",
-   "checked_at": "2027-01-02 05:35 UTC",
+   "checked_at": "2027-01-02 09:25 UTC",
    "stale": false,
    "prev_price": 1089.99,
    "was_unavailable": false,
@@ -923,7 +833,7 @@
    "verified": true,
    "alert": true,
    "url": "https://www.amazon.fr/dp/B0HNSPVHZZ",
-   "checked_at": "2027-01-02 05:35 UTC",
+   "checked_at": "2027-01-02 09:25 UTC",
    "stale": false,
    "prev_price": 460.7,
    "was_unavailable": false,
@@ -932,6 +842,105 @@
     {
      "t": "2027-01-02 05:13 UTC",
      "p": 460.7
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "DE",
+   "flag": "🇩🇪",
+   "asin": "B0HKSWT76L",
+   "title": "Nintendo Switch 2 (2026) + Mario Kart World",
+   "price": 548.99,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "seller_name": "Amazon",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.de/dp/B0HKSWT76L",
+   "checked_at": "2027-01-02 09:26 UTC",
+   "stale": false,
+   "prev_price": 548.99,
+   "was_unavailable": false,
+   "is_new_discovery": false,
+   "history": [
+    {
+     "t": "2027-01-02 00:53 UTC",
+     "p": 548.99
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "ES",
+   "flag": "🇪🇸",
+   "asin": "B0HVQ5QYVL",
+   "title": "Nintendo Switch 2 HW Edición Duskbloods",
+   "price": 529.0,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "seller_name": "Amazon",
+   "tags": {
+    "batteria": "probabile"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.es/dp/B0HVQ5QYVL",
+   "checked_at": "2027-01-02 09:26 UTC",
+   "stale": false,
+   "prev_price": 529.0,
+   "was_unavailable": false,
+   "is_new_discovery": false,
+   "history": [
+    {
+     "t": "2027-01-02 05:37 UTC",
+     "p": 529.0
+    }
+   ]
+  },
+  {
+   "product": "switch",
+   "store": "IT",
+   "flag": "🇮🇹",
+   "asin": "B0HKZK1HF5",
+   "title": "Nintendo Switch 2 + Pokémon Pokopia Switch 2 - Ed. Italiana - Versione su scheda",
+   "price": 539.8,
+   "price_status": "confirmed",
+   "vat_excluded": false,
+   "target": 470,
+   "variant": "base",
+   "bundle": true,
+   "condition": "new",
+   "seller_type": "amazon",
+   "seller_name": "Amazon",
+   "tags": {
+    "batteria": "ok"
+   },
+   "verified": true,
+   "alert": false,
+   "url": "https://www.amazon.it/dp/B0HKZK1HF5",
+   "checked_at": "2027-01-02 09:26 UTC",
+   "stale": false,
+   "prev_price": 539.8,
+   "was_unavailable": false,
+   "is_new_discovery": false,
+   "history": [
+    {
+     "t": "2027-01-02 00:49 UTC",
+     "p": 539.8
     }
    ]
   },
@@ -956,7 +965,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.de/dp/B0H5RLSHZ4",
-   "checked_at": "2027-01-02 05:36 UTC",
+   "checked_at": "2027-01-02 09:27 UTC",
    "stale": false,
    "prev_price": 549.9,
    "was_unavailable": false,
@@ -989,7 +998,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HN295JR9",
-   "checked_at": "2027-01-02 05:36 UTC",
+   "checked_at": "2027-01-02 09:27 UTC",
    "stale": false,
    "prev_price": 513.89,
    "was_unavailable": false,
@@ -1022,7 +1031,7 @@
    "verified": true,
    "alert": false,
    "url": "https://www.amazon.it/dp/B0HKZGTQTH",
-   "checked_at": "2027-01-02 05:36 UTC",
+   "checked_at": "2027-01-02 09:28 UTC",
    "stale": false,
    "prev_price": 549.89,
    "was_unavailable": false,
@@ -1038,8 +1047,8 @@
    "product": "switch",
    "store": "ES",
    "flag": "🇪🇸",
-   "asin": "B0HKWVM3MY",
-   "title": "Nintendo Switch 2 Console + Mario Kart World Switch 2",
+   "asin": "B0HKWYPTFK",
+   "title": "Nintendo Switch 2 Console + Pokemon Pokopia - Switch 2",
    "price": null,
    "price_status": "unavailable",
    "vat_excluded": false,
@@ -1054,8 +1063,8 @@
    },
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.es/dp/B0HKWVM3MY",
-   "checked_at": "2027-01-02 05:37 UTC",
+   "url": "https://www.amazon.es/dp/B0HKWYPTFK",
+   "checked_at": "2027-01-02 09:28 UTC",
    "stale": false,
    "prev_price": null,
    "was_unavailable": false,
@@ -1066,62 +1075,30 @@
    "product": "switch",
    "store": "ES",
    "flag": "🇪🇸",
-   "asin": "B0HVQ5QYVL",
-   "title": "Nintendo Switch 2 HW Edición Duskbloods",
-   "price": 529.0,
-   "price_status": "confirmed",
+   "asin": "B0HCPTNRZJ",
+   "title": "Nintendo Switch 2",
+   "price": 469.0,
+   "price_status": "estimated",
    "vat_excluded": false,
-   "target": 470,
+   "target": 450,
    "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "seller_name": "Amazon",
-   "tags": {
-    "batteria": "n.d."
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.es/dp/B0HVQ5QYVL",
-   "checked_at": "2027-01-02 05:37 UTC",
-   "stale": false,
-   "prev_price": null,
-   "was_unavailable": false,
-   "is_new_discovery": true,
-   "history": [
-    {
-     "t": "2027-01-02 05:37 UTC",
-     "p": 529.0
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "ES",
-   "flag": "🇪🇸",
-   "asin": "B0HKWQ2YRK",
-   "title": "Nintendo Switch 2 Console + Donkey Kong Bananza- Switch 2",
-   "price": null,
-   "price_status": "unavailable",
-   "vat_excluded": false,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
+   "bundle": false,
    "condition": "unknown",
-   "seller_type": "unknown",
-   "seller_name": null,
+   "seller_type": "third",
+   "seller_name": "Amazon Segunda mano",
    "tags": {
-    "batteria": "n.d."
+    "batteria": "probabile"
    },
    "verified": false,
    "alert": false,
-   "url": "https://www.amazon.es/dp/B0HKWQ2YRK",
-   "checked_at": "2027-01-02 05:37 UTC",
+   "url": "https://www.amazon.es/dp/B0HCPTNRZJ",
+   "checked_at": "2027-01-02 09:28 UTC",
    "stale": false,
    "prev_price": null,
    "was_unavailable": false,
    "is_new_discovery": true,
-   "history": []
+   "history": [],
+   "price_source": "keepa_ocr"
   },
   {
    "product": "switch",
@@ -1144,225 +1121,7 @@
    "verified": false,
    "alert": false,
    "url": "https://www.amazon.es/dp/B0HN2D1G9M",
-   "checked_at": "2027-01-02 05:37 UTC",
-   "stale": false,
-   "prev_price": null,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": []
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HCPTNRZJ",
-   "title": "Nintendo Console Switch 2 (batterie remplaçable par l'utilisateur)",
-   "price": 432.0,
-   "price_status": "estimated",
-   "vat_excluded": false,
-   "target": 450,
-   "variant": "base",
-   "bundle": false,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "seller_name": null,
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HCPTNRZJ",
-   "checked_at": "2027-01-02 05:38 UTC",
-   "stale": false,
-   "prev_price": null,
-   "was_unavailable": false,
-   "is_new_discovery": true,
-   "history": [],
-   "price_source": "keepa_ocr"
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HKWPTDZT",
-   "title": "Nintendo Switch 2 (batterie remplaçable par l'utilisateur) + Manette Pro Switch 2",
-   "price": 504.99,
-   "price_status": "confirmed",
-   "vat_excluded": false,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "seller_name": "Amazon",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HKWPTDZT",
-   "checked_at": "2027-01-02 05:38 UTC",
-   "stale": false,
-   "prev_price": null,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": [
-    {
-     "t": "2027-01-02 05:38 UTC",
-     "p": 504.99
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HKWTR3W4",
-   "title": "Nintendo Switch 2 (batterie remplaçable par l'utilisateur) + Pochette de transport et protection d’écran",
-   "price": 451.9,
-   "price_status": "confirmed",
-   "vat_excluded": false,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "seller_name": "Amazon",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": true,
-   "alert": true,
-   "url": "https://www.amazon.fr/dp/B0HKWTR3W4",
-   "checked_at": "2027-01-02 05:38 UTC",
-   "stale": false,
-   "prev_price": null,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": [
-    {
-     "t": "2027-01-02 05:38 UTC",
-     "p": 451.9
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HK2C5R1M",
-   "title": "Nintendo Pack console Switch 2 + le jeu Mario Kart World",
-   "price": 606.9,
-   "price_status": "confirmed",
-   "vat_excluded": false,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "third",
-   "seller_name": "Wakkap",
-   "tags": {
-    "batteria": "probabile"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HK2C5R1M",
-   "checked_at": "2027-01-02 05:38 UTC",
-   "stale": false,
-   "prev_price": null,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": [
-    {
-     "t": "2027-01-02 05:38 UTC",
-     "p": 606.9
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HNPC5QQ3",
-   "title": "Nintendo Switch 2 Console + le jeu Switch Sports Resort (batterie remplaçable par l'utilisateur)",
-   "price": 479.99,
-   "price_status": "estimated",
-   "vat_excluded": false,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "third",
-   "seller_name": "Amazon Seconde main",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HNPC5QQ3",
-   "checked_at": "2027-01-02 05:39 UTC",
-   "stale": false,
-   "prev_price": null,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": [],
-   "price_source": "keepa_ocr"
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HKWSG8FB",
-   "title": "Nintendo Switch 2 (batterie remplaçable par l'utilisateur) + Paire de Joy-Con 2 (bleu clair et rouge clair)",
-   "price": 501.99,
-   "price_status": "confirmed",
-   "vat_excluded": false,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "new",
-   "seller_type": "amazon",
-   "seller_name": "Amazon",
-   "tags": {
-    "batteria": "ok"
-   },
-   "verified": true,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HKWSG8FB",
-   "checked_at": "2027-01-02 05:39 UTC",
-   "stale": false,
-   "prev_price": null,
-   "was_unavailable": false,
-   "is_new_discovery": false,
-   "history": [
-    {
-     "t": "2027-01-02 05:39 UTC",
-     "p": 501.99
-    }
-   ]
-  },
-  {
-   "product": "switch",
-   "store": "FR",
-   "flag": "🇫🇷",
-   "asin": "B0HN28Q5FL",
-   "title": "Nintendo Switch 2 Console + EA Sports FC 27 Standard Edition",
-   "price": null,
-   "price_status": "unavailable",
-   "vat_excluded": false,
-   "target": 470,
-   "variant": "base",
-   "bundle": true,
-   "condition": "unknown",
-   "seller_type": "unknown",
-   "seller_name": null,
-   "tags": {
-    "batteria": "n.d."
-   },
-   "verified": false,
-   "alert": false,
-   "url": "https://www.amazon.fr/dp/B0HN28Q5FL",
-   "checked_at": "2027-01-02 05:39 UTC",
+   "checked_at": "2027-01-02 09:29 UTC",
    "stale": false,
    "prev_price": null,
    "was_unavailable": false,
