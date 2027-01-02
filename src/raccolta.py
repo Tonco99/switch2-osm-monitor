@@ -4,13 +4,11 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from io import BytesIO
 import logging
-import os
 import random
 import re
 import time
-from typing import Callable
 import unicodedata
-from urllib.parse import quote, quote_plus, urlsplit
+from urllib.parse import quote_plus
 from bs4 import BeautifulSoup
 import requests
 
@@ -40,8 +38,6 @@ ESITO_NOT_FOUND = "not_found"
 ESITO_FILTERED = "filtered"
 ESITO_BLOCKED = "blocked"
 ESITO_NET_ERROR = "net_error"
-
-PROXY_ENABLED = True
 
 DEFAULT_STORES = {
     "IT": {
@@ -74,12 +70,7 @@ DEFAULT_STORES = {
     },
 }
 
-DEFAULT_STORE_LANGS = {
-    "IT": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
-    "FR": "fr-FR,fr;q=0.9,it;q=0.8,en;q=0.7",
-    "DE": "de-DE,de;q=0.9,it;q=0.8,en;q=0.7",
-    "ES": "es-ES,es;q=0.9,it;q=0.8,en;q=0.7",
-}
+DEFAULT_STORE_LANGS = {k: v["lang"] for k, v in DEFAULT_STORES.items()}
 
 DEFAULT_EXCLUDE_WORDS = [
     "solo custodia",
@@ -135,68 +126,6 @@ NOT_FOUND_MARKERS = (
     "désolé ! nous ne pouvons pas trouver cette page",
     "entschuldigung! wir konnten diese seite nicht finden",
     "lo sentimos, no podemos encontrar esta página",
-)
-
-ITALY_MARKERS = ("italia", "italy", "italien", "italie", "20100", "milano")
-NON_ITALY_MARKERS = (
-    "united states",
-    "deliver to usa",
-    "deliver to u.s.",
-    "stati uniti",
-    "états-unis",
-    "vereinigte staaten",
-    "estados unidos",
-)
-
-VAT_CONTAINER_SELECTORS = (
-    "#corePriceDisplay_desktop_feature_div",
-    "#corePrice_feature_div",
-    "#apex_desktop",
-    "#buybox",
-    "#taxInclusiveMessage",
-    "#vatMessage_feature_div",
-)
-
-VAT_INCLUDED_SELECTORS = (
-    "#corePriceDisplay_desktop_feature_div",
-    "#corePrice_feature_div",
-    "#taxInclusiveMessage",
-    "#vatMessage_feature_div",
-)
-
-VAT_EXCLUDED_MARKERS = (
-    "iva esclusa",
-    "esclusa iva",
-    "escl. iva",
-    "excl. vat",
-    "excluding vat",
-    "vat excluded",
-    "hors tva",
-    "prix ht",
-    "zzgl. mwst",
-    "ohne mwst",
-    "sin iva",
-)
-
-VAT_INCLUDED_MARKERS = (
-    "includono l'iva",
-    "includono l’iva",
-    "iva inclusa",
-    "iva incl.",
-    "comprensivi di iva",
-    "include vat",
-    "including vat",
-    "vat included",
-    "incluent la tva",
-    "tva incluse",
-    "tva comprise",
-    "prix ttc",
-    "inkl. mwst",
-    "inklusive mwst",
-    "inkl. ust",
-    "inklusive ust",
-    "incluyen el iva",
-    "iva incluido",
 )
 
 USED_MARKERS = (
@@ -289,8 +218,6 @@ class FetchResult:
     status: str  # "ok" | "not_found" | "blocked" | "net_error"
     html: str | None = None
     reason: str | None = None
-    proxy_calls: int = 0
-    via_proxy: bool = False
 
 
 @dataclass(frozen=True)
@@ -299,8 +226,6 @@ class EsitoCheck:
     reason: str | None = None
     item: dict | None = None
     variant_asins: list[str] = field(default_factory=list)
-    proxy_calls: int = 0
-    diagnostics: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -308,18 +233,6 @@ class EsitoSearch:
     kind: str  # "ok" | "not_found" | "blocked" | "net_error"
     asins: list[str]
     reason: str | None = None
-    proxy_calls: int = 0
-
-
-def set_proxy_enabled(enabled: bool) -> bool:
-    """Abilita o disabilita a runtime l'uso di AMAZON_PROXY_URL (0 chiamate proxy se False)."""
-    global PROXY_ENABLED
-    PROXY_ENABLED = bool(enabled)
-    return PROXY_ENABLED
-
-
-def is_proxy_configured() -> bool:
-    return bool(PROXY_ENABLED and os.environ.get("AMAZON_PROXY_URL", "").strip().strip("\"'"))
 
 
 def canonical_url(domain_or_store: str, asin: str) -> str:
@@ -341,10 +254,7 @@ def product_filters(p: dict) -> dict:
 def new_telemetry() -> dict:
     return {
         "geo_ok": False,
-        "home_status": None,
-        "geo_status": None,
         "requests": 0,
-        "proxy_requests": 0,
         "ok_200": 0,
         "not_found": 0,
         "http_403": 0,
@@ -369,6 +279,25 @@ def _new_http_session():
     return requests.Session()
 
 
+def export_session_cookies(sess) -> dict[str, str]:
+    out: dict[str, str] = {}
+    try:
+        jar = getattr(sess, "cookies", None)
+        if jar is None:
+            return out
+        if hasattr(jar, "items"):
+            for k, v in jar.items():
+                if k and v is not None:
+                    out[str(k)] = str(v)
+        else:
+            for c in jar:
+                if getattr(c, "name", None) and getattr(c, "value", None) is not None:
+                    out[str(c.name)] = str(c.value)
+    except Exception:
+        pass
+    return out
+
+
 def is_bot_blocked(html: str) -> bool:
     if not html:
         return True
@@ -378,121 +307,61 @@ def is_bot_blocked(html: str) -> bool:
     return len(html) < 4000 and "#producttitle" not in low and "s-search-result" not in low
 
 
-def _apply_proxy_url(url: str, use_proxy: bool = True) -> str:
-    """Instrada tramite proxy solo se abilitato, esplicitamente richiesto e su /dp/ o /s di amazon.it."""
-    if not use_proxy or not PROXY_ENABLED:
-        return url
-    proxy = os.environ.get("AMAZON_PROXY_URL", "").strip().strip("\"'")
-    if not proxy:
-        return url
-    parts = urlsplit(url)
-    if parts.hostname not in ("amazon.it", "www.amazon.it"):
-        return url
-    if not (parts.path.startswith("/dp/") or parts.path == "/s"):
-        return url
-    if "{url}" in proxy:
-        return proxy.replace("{url}", quote(url, safe=""))
-    return f"{proxy.rstrip('/')}/{url}"
-
-
 def fetch_page(
     sess,
     url: str,
     referer: str | None = None,
     retries: int = 3,
-    use_proxy: bool = False,
-    on_proxy_attempt: Callable[[], bool] | None = None,
 ) -> FetchResult:
-    """Scarica una pagina Amazon distinguendo 404, blocchi anti-bot, errori di rete e budget proxy atomico."""
+    """Scarica una pagina Amazon distinguendo 404, blocchi anti-bot ed errori di rete."""
     client = sess or _new_http_session()
     tele = getattr(sess, "telemetry", None) if sess is not None else None
     if not isinstance(tele, dict):
         tele = None
-    target_url = _apply_proxy_url(url, use_proxy=use_proxy)
-    via_proxy = target_url != url
-    max_attempts = min(retries, 2) if via_proxy else retries
-    timeout = 45 if via_proxy else 22
     last_status = ESITO_NET_ERROR
     last_reason = "unknown"
-    proxy_calls = 0
 
-    for attempt in range(max_attempts):
-        if via_proxy:
-            if on_proxy_attempt is not None and not on_proxy_attempt():
-                return FetchResult(
-                    status=ESITO_BLOCKED,
-                    reason="proxy_budget_exceeded",
-                    proxy_calls=proxy_calls,
-                    via_proxy=False,
-                )
-            proxy_calls += 1
+    for attempt in range(retries):
         if tele is not None:
             tele["requests"] = tele.get("requests", 0) + 1
-            if via_proxy:
-                tele["proxy_requests"] = tele.get("proxy_requests", 0) + 1
             if attempt > 0:
                 tele["retries"] = tele.get("retries", 0) + 1
-        headers = {}
-        if referer:
-            headers["Referer"] = referer
+        headers = {"Referer": referer} if referer else None
         try:
-            resp = client.get(target_url, headers=headers or None, timeout=timeout)
+            resp = client.get(url, headers=headers, timeout=22)
         except Exception as exc:
             err_name = type(exc).__name__
             if tele is not None:
                 tele["net_errors"] = tele.get("net_errors", 0) + 1
                 tele["last_error"] = err_name
-            last_status = ESITO_NET_ERROR
-            last_reason = err_name
-            if attempt < max_attempts - 1:
+            last_status, last_reason = ESITO_NET_ERROR, err_name
+            if attempt < retries - 1:
                 time.sleep(random.uniform(1.5, 3.0))
                 continue
-            return FetchResult(
-                status=ESITO_NET_ERROR,
-                reason=err_name,
-                proxy_calls=proxy_calls,
-                via_proxy=via_proxy,
-            )
+            return FetchResult(status=ESITO_NET_ERROR, reason=err_name)
 
         if resp.status_code == 404:
             if tele is not None:
                 tele["not_found"] = tele.get("not_found", 0) + 1
-            return FetchResult(
-                status=ESITO_NOT_FOUND,
-                reason="http_404",
-                proxy_calls=proxy_calls,
-                via_proxy=via_proxy,
-            )
+            return FetchResult(status=ESITO_NOT_FOUND, reason="http_404")
 
         text = resp.text or ""
         low = text.lower()
         if any(m in low for m in NOT_FOUND_MARKERS) and "producttitle" not in low:
             if tele is not None:
                 tele["not_found"] = tele.get("not_found", 0) + 1
-            return FetchResult(
-                status=ESITO_NOT_FOUND,
-                reason="not_found_marker",
-                proxy_calls=proxy_calls,
-                via_proxy=via_proxy,
-            )
+            return FetchResult(status=ESITO_NOT_FOUND, reason="not_found_marker")
 
         if resp.status_code in (403, 429, 503):
             reason = f"http_{resp.status_code}"
             if tele is not None:
-                key = f"http_{resp.status_code}"
-                tele[key] = tele.get(key, 0) + 1
+                tele[reason] = tele.get(reason, 0) + 1
                 tele["last_error"] = f"HTTP_{resp.status_code}"
-            last_status = ESITO_BLOCKED
-            last_reason = reason
-            if not via_proxy and attempt < max_attempts - 1:
-                time.sleep(random.uniform(2.0, 4.5) * (attempt + 1))
+            last_status, last_reason = ESITO_BLOCKED, reason
+            if attempt < retries - 1:
+                time.sleep(random.uniform(2.5, 5.0) * (attempt + 1))
                 continue
-            return FetchResult(
-                status=ESITO_BLOCKED,
-                reason=reason,
-                proxy_calls=proxy_calls,
-                via_proxy=via_proxy,
-            )
+            return FetchResult(status=ESITO_BLOCKED, reason=reason)
 
         if is_bot_blocked(text):
             has_marker = any(m in low for m in BOT_MARKERS)
@@ -500,66 +369,38 @@ def fetch_page(
             if tele is not None:
                 tele["waf_blocks"] = tele.get("waf_blocks", 0) + 1
                 tele["last_error"] = "WAF_BLOCK" if has_marker else "SHORT_HTML"
-            last_status = ESITO_BLOCKED
-            last_reason = reason
-            if not via_proxy and attempt < max_attempts - 1:
-                time.sleep(random.uniform(2.0, 4.5) * (attempt + 1))
+            last_status, last_reason = ESITO_BLOCKED, reason
+            if attempt < retries - 1:
+                time.sleep(random.uniform(2.5, 5.0) * (attempt + 1))
                 continue
-            return FetchResult(
-                status=ESITO_BLOCKED,
-                reason=reason,
-                proxy_calls=proxy_calls,
-                via_proxy=via_proxy,
-            )
+            return FetchResult(status=ESITO_BLOCKED, reason=reason)
 
         if resp.status_code == 200:
             if tele is not None:
                 tele["ok_200"] = tele.get("ok_200", 0) + 1
-            return FetchResult(
-                status="ok",
-                html=text,
-                proxy_calls=proxy_calls,
-                via_proxy=via_proxy,
-            )
+            return FetchResult(status="ok", html=text)
 
-        reason = f"http_{resp.status_code}"
+        last_status, last_reason = ESITO_NET_ERROR, f"http_{resp.status_code}"
         if tele is not None:
             tele["last_error"] = f"HTTP_{resp.status_code}"
-        last_status = ESITO_NET_ERROR
-        last_reason = reason
 
-    return FetchResult(
-        status=last_status,
-        reason=last_reason,
-        proxy_calls=proxy_calls,
-        via_proxy=via_proxy,
-    )
-
-
-def fetch_html_with_retry(
-    sess,
-    url: str,
-    referer: str | None = None,
-    retries: int = 3,
-    use_proxy: bool = False,
-) -> str | None:
-    res = fetch_page(sess, url, referer=referer, retries=retries, use_proxy=use_proxy)
-    if res.status == "ok":
-        return res.html
-    if res.status == ESITO_NOT_FOUND:
-        return "NOT_FOUND"
-    return None
+    return FetchResult(status=last_status, reason=last_reason)
 
 
 def create_italian_shipping_session(
-    store: str, domain: str, lang: str | None = None
+    store: str,
+    domain: str,
+    lang: str | None = None,
+    cached_cookies: dict[str, str] | None = None,
 ) -> tuple[object, bool]:
+    """Crea la sessione HTTP riutilizzando i cookie salvati o impostando consegna in Italia."""
     sess = _new_http_session()
     tele = new_telemetry()
     try:
         sess.telemetry = tele
     except Exception:
         pass
+
     st = store.upper()
     accept_lang = lang or DEFAULT_STORE_LANGS.get(st, "it-IT,it;q=0.9,en;q=0.8")
     sess.headers.update(
@@ -575,6 +416,13 @@ def create_italian_shipping_session(
 
     tld_suffix = domain.split(".")[-1]
     cookie_domain = f".{domain}"
+    if cached_cookies:
+        for k, v in cached_cookies.items():
+            sess.cookies.set(k, v, domain=cookie_domain)
+        if "session-id" in cached_cookies:
+            tele["geo_ok"] = True
+            return sess, True
+
     sess.cookies.set("i18n-prefs", "EUR", domain=cookie_domain)
     sess.cookies.set(
         f"lc-acb{tld_suffix}",
@@ -586,7 +434,6 @@ def create_italian_shipping_session(
     ok = False
     try:
         r_home = sess.get(f"{base_url}/", timeout=18)
-        tele["home_status"] = getattr(r_home, "status_code", None)
         csrf_match = re.search(
             r'anti-csrftoken-a2z["\']?\s*(?:value=|content=|:)\s*["\']([^"\']+)["\']',
             r_home.text or "",
@@ -601,8 +448,8 @@ def create_italian_shipping_session(
         if csrf_match:
             ajax_headers["anti-csrftoken-a2z"] = csrf_match.group(1)
 
-        if st == "IT":
-            payload = {
+        payload = (
+            {
                 "locationType": "LOCATION_INPUT",
                 "zipCode": "20100",
                 "storeContext": "generic",
@@ -610,8 +457,8 @@ def create_italian_shipping_session(
                 "pageType": "Gateway",
                 "actionSource": "glow",
             }
-        else:
-            payload = {
+            if st == "IT"
+            else {
                 "locationType": "COUNTRY",
                 "district": "IT",
                 "countryCode": "IT",
@@ -620,62 +467,22 @@ def create_italian_shipping_session(
                 "pageType": "Gateway",
                 "actionSource": "glow",
             }
+        )
         r_geo = sess.post(
             f"{base_url}/gp/delivery/ajax/address-change.html",
             data=payload,
             headers=ajax_headers,
             timeout=15,
         )
-        geo_code = getattr(r_geo, "status_code", None)
-        tele["geo_status"] = geo_code
         geo_body = (getattr(r_geo, "text", None) or "").lower()
         rejected = '"isvalidaddress":false' in geo_body.replace(" ", "") or "invalidzipcode" in geo_body
-        ok = geo_code == 200 and not rejected
+        ok = getattr(r_geo, "status_code", None) == 200 and not rejected
     except Exception as exc:
         ok = False
         tele["last_error"] = f"GEO_{type(exc).__name__}"
 
     tele["geo_ok"] = ok
     return sess, ok
-
-
-def extract_delivery_geo_text(soup: BeautifulSoup) -> str:
-    primary = soup.select("#glow-ingress-block, #contextualIngressPtLabel_deliveryShortLine")
-    blocks = primary or soup.select("#deliveryBlockMessage, #mir-layout-DELIVERY_BLOCK")
-    if not blocks:
-        return ""
-    return " ".join(b.get_text(" ", strip=True) for b in blocks).strip()
-
-
-def is_italian_delivery(soup: BeautifulSoup) -> bool:
-    txt = extract_delivery_geo_text(soup).lower()
-    if not txt:
-        return False
-    if any(m in txt for m in NON_ITALY_MARKERS):
-        return False
-    return any(m in txt for m in ITALY_MARKERS)
-
-
-def has_explicit_vat_excluded(soup: BeautifulSoup) -> bool:
-    nodes = soup.select(", ".join(VAT_CONTAINER_SELECTORS))
-    txt = " ".join(n.get_text(" ", strip=True).lower() for n in nodes)
-    return any(m in txt for m in VAT_EXCLUDED_MARKERS)
-
-
-def has_explicit_vat_included(soup: BeautifulSoup) -> bool:
-    nodes = soup.select(", ".join(VAT_INCLUDED_SELECTORS))
-    txt = " ".join(n.get_text(" ", strip=True).lower() for n in nodes)
-    return any(m in txt for m in VAT_INCLUDED_MARKERS)
-
-
-def is_us_vat_excluded(html: str) -> bool:
-    if not html:
-        return False
-    low = html.lower()
-    return bool(
-        re.search(r'"countrycode"\s*:\s*"us"', low)
-        or re.search(r'"marketplaceid"\s*:\s*"atvpdkikx0der"', low)
-    )
 
 
 def _parse_num(raw: str) -> float | None:
@@ -688,17 +495,6 @@ def _parse_num(raw: str) -> float | None:
     whole = re.sub(r"[.,]", "", m.group(1))
     val = float(f"{whole}.{m.group(2)}")
     return val if val > 0 else None
-
-
-def parse_price_text(text: str) -> float | None:
-    if not text:
-        return None
-    digits = re.sub(r"[^\d,.]", "", text)
-    m = re.fullmatch(r"(\d{1,3}(?:[.,]\d{3})*|\d+)[.,](\d{2})", digits)
-    if not m:
-        return None
-    whole = re.sub(r"[.,]", "", m.group(1))
-    return float(f"{whole}.{m.group(2)}")
 
 
 def extract_fallback_price(
@@ -756,7 +552,6 @@ def extract_fallback_price(
                     return val
             except ValueError:
                 continue
-
     return None
 
 
@@ -788,7 +583,7 @@ def price_of(soup: BeautifulSoup, html: str = "", asin: str | None = None) -> fl
                     continue
                 if el.find_parent(class_="basisPrice") or el.find_parent(class_="a-text-price"):
                     continue
-                val = parse_price_text(el.get_text())
+                val = _parse_num(el.get_text())
                 if val is not None:
                     return val
     fb = extract_fallback_price(soup, html, expected_asin=asin) if html else None
@@ -797,63 +592,13 @@ def price_of(soup: BeautifulSoup, html: str = "", asin: str | None = None) -> fl
     return extract_buying_choices_price(soup)
 
 
-def is_foreign_delivery(soup: BeautifulSoup, html: str = "") -> bool:
-    txt = extract_delivery_geo_text(soup).lower()
-    return any(m in txt for m in NON_ITALY_MARKERS)
-
-
-def _looks_like_gross_retail_price(price: float) -> bool:
-    cents = round((price % 1) * 100)
-    return cents in (0, 99, 95, 90)
-
-
-def _evaluate_vat(
-    soup: BeautifulSoup,
-    html: str,
-    price: float | None,
-    store_vat: float = 1.22,
-    domestic: bool = False,
-    store: str = "",
-) -> tuple[float | None, str, float | None, str]:
-    """Determina prezzo lordo, stato, prezzo netto e segnale diagnostico IVA in base alla consegna."""
-    if price is None:
-        return None, "unavailable", None, "none"
-    if has_explicit_vat_excluded(soup):
-        return round(price * store_vat, 2), "confirmed", price, "explicit_excluded"
-    foreign_geo = is_foreign_delivery(soup, html) or is_us_vat_excluded(html)
-    if has_explicit_vat_included(soup):
-        if foreign_geo and store.upper() == "ES" and not _looks_like_gross_retail_price(price):
-            return round(price * store_vat, 2), "confirmed", price, "foreign_or_us_geo"
-        return price, "confirmed", None, "explicit_included"
-    if foreign_geo:
-        return round(price * store_vat, 2), "confirmed", price, "foreign_or_us_geo"
-    if domestic or is_italian_delivery(soup):
-        return price, "confirmed", None, "domestic_or_it_geo"
-    return round(price * store_vat, 2), "confirmed", price, "unverified_geo_net"
-
-
-def price_with_status(
-    soup: BeautifulSoup,
-    html: str,
-    price: float | None,
-    store_vat: float = 1.22,
-    domestic: bool = False,
-    is_amazon: bool = False,
-):
-    """Restituisce (prezzo lordo, stato, netto) senza euristiche basate sul venditore."""
-    gross, status, net, _ = _evaluate_vat(
-        soup, html, price, store_vat=store_vat, domestic=domestic
-    )
-    return gross, status, net
-
-
 def extract_twister_asins(
     html: str,
     current_asin: str | None = None,
     soup: BeautifulSoup | None = None,
     max_variants: int = 12,
 ) -> list[str]:
-    """Estrae a costo zero gli ASIN delle varianti (twister) dal JSON interno della pagina /dp/."""
+    """Estrae a costo zero gli ASIN delle varianti dal JSON interno e dai nodi #twister."""
     if not html:
         return []
     cur = current_asin.upper() if current_asin else ""
@@ -908,17 +653,11 @@ def extract_product_details(soup: BeautifulSoup) -> str:
         "#productOverview_feature_div",
         "#aplus",
     )
-    parts = []
-    for sel in selectors:
-        for el in soup.select(sel):
-            txt = el.get_text(" ", strip=True)
-            if txt:
-                parts.append(txt)
-    return " ".join(parts)
+    parts = [el.get_text(" ", strip=True) for sel in selectors for el in soup.select(sel)]
+    return " ".join(p for p in parts if p)
 
 
 def _extract_dedicated_seller_name(soup: BeautifulSoup) -> str:
-    """Estrae il nome del venditore dai selettori dedicati prima di qualsiasi fallback testo libero."""
     for sel in (
         "#sellerProfileTriggerId",
         "[offer-display-feature-name='desktop-merchant-info'] .offer-display-feature-text-message",
@@ -954,11 +693,14 @@ def _extract_dedicated_seller_name(soup: BeautifulSoup) -> str:
             re.I,
         )
         if m:
-            candidate = m.group(1).strip()
-            candidate = re.split(r"\s+(?:e spedito da|and fulfilled by|et expédié par|und versandt durch|y enviado por)\b", candidate, maxsplit=1, flags=re.I)[0].strip()
+            candidate = re.split(
+                r"\s+(?:e spedito da|and fulfilled by|et expédié par|und versandt durch|y enviado por)\b",
+                m.group(1).strip(),
+                maxsplit=1,
+                flags=re.I,
+            )[0].strip()
             if candidate:
                 return candidate
-
     return ""
 
 
@@ -979,21 +721,12 @@ def detect_condition(soup: BeautifulSoup, title: str = "", seller_name: str = ""
     return "unknown"
 
 
-def detect_amazon_seller(soup: BeautifulSoup, html: str = "") -> tuple[bool, str, str]:
+def detect_amazon_seller(soup: BeautifulSoup) -> tuple[bool, str]:
     seller_name = _extract_dedicated_seller_name(soup)
-    fulfiller_name = ""
-
-    f_el = soup.select_one("#fulfillerInfoFeature_feature_div")
-    if f_el:
-        fulfiller_name = " ".join(f_el.get_text(" ", strip=True).split())
-
-    # Precedenza assoluta al nodo venditore dedicato quando presente
     if seller_name:
-        norm_seller = " ".join(seller_name.lower().split())
-        is_amazon = norm_seller in AMAZON_SELLER_ALLOWLIST
-        return is_amazon, seller_name, fulfiller_name
+        is_amazon = " ".join(seller_name.lower().split()) in AMAZON_SELLER_ALLOWLIST
+        return is_amazon, seller_name
 
-    # Fallback su testo libero solo se manca del tutto il nome del venditore
     fallback_nodes = soup.select("#merchant-info, #merchantInfoFeature_feature_div, #tabular-buybox")
     combined = " ".join(n.get_text(" ", strip=True) for n in fallback_nodes).lower()
     if not any(m in combined for m in USED_MARKERS):
@@ -1001,9 +734,8 @@ def detect_amazon_seller(soup: BeautifulSoup, html: str = "") -> tuple[bool, str
         if m_amz:
             matched_name = " ".join(m_amz.group(1).split())
             if matched_name.lower() in AMAZON_SELLER_ALLOWLIST:
-                return True, matched_name, fulfiller_name
-
-    return False, "", fulfiller_name
+                return True, matched_name
+    return False, ""
 
 
 def classify_seller(soup: BeautifulSoup, amazon: bool, seller: str = "") -> str:
@@ -1025,23 +757,16 @@ def classify_seller(soup: BeautifulSoup, amazon: bool, seller: str = "") -> str:
 
 
 def _fold(text: str) -> str:
-    """Minuscolo senza accenti (tivùsat == tivusat)."""
     norm = unicodedata.normalize("NFKD", text.lower())
     return "".join(ch for ch in norm if not unicodedata.combining(ch))
 
 
 def clean_query(query: str) -> str:
-    """Per la ricerca Amazon tiene solo la prima alternativa di "a|b"."""
     return re.sub(r"\s*\|\s*[^\s|]+", "", query).strip()
 
 
 def _kw_in_text(kw: str, low_text: str) -> bool:
     return bool(re.search(rf"(?<!\w){re.escape(_fold(kw))}(?!\w)", _fold(low_text)))
-
-
-def _has_used_marker(text: str) -> bool:
-    low = text.lower()
-    return any(m in low for m in USED_MARKERS)
 
 
 def title_ok(title: str, p: dict, default_excludes: list[str] | None = None) -> bool:
@@ -1121,62 +846,18 @@ def match_variant_and_bundle(
     return matched_variant, bundle, target
 
 
-def _obtain_page(
-    sess,
-    url: str,
-    referer: str | None = None,
-    use_proxy: bool = False,
-    on_proxy_attempt: Callable[[], bool] | None = None,
-) -> FetchResult:
-    """Usa fetch_page, rispettando eventuali monkeypatch su fetch_html_with_retry nei test."""
-    if fetch_html_with_retry is not _ORIG_FETCH_HTML:
-        try:
-            raw = fetch_html_with_retry(sess, url, referer=referer, use_proxy=use_proxy)
-        except TypeError:
-            raw = fetch_html_with_retry(sess, url, referer=referer)
-        if raw == "NOT_FOUND":
-            return FetchResult(status=ESITO_NOT_FOUND, reason="not_found")
-        if not raw:
-            return FetchResult(status=ESITO_BLOCKED, reason="blocked_or_empty")
-        via_proxy = _apply_proxy_url(url, use_proxy=use_proxy) != url
-        return FetchResult(status="ok", html=raw, via_proxy=via_proxy)
-    return fetch_page(
-        sess,
-        url,
-        referer=referer,
-        use_proxy=use_proxy,
-        on_proxy_attempt=on_proxy_attempt,
-    )
-
-
-_ORIG_FETCH_HTML = fetch_html_with_retry
-
-
 def search_esito(
     sess,
     domain: str,
     p: dict,
     query: str | None = None,
     default_excludes: list[str] | None = None,
-    use_proxy: bool = False,
-    on_proxy_attempt: Callable[[], bool] | None = None,
 ) -> EsitoSearch:
     q = clean_query(query or p["name"])
     search_url = f"https://www.{domain}/s?k={quote_plus(q)}"
-    fetched = _obtain_page(
-        sess,
-        search_url,
-        referer=f"https://www.{domain}/",
-        use_proxy=use_proxy,
-        on_proxy_attempt=on_proxy_attempt,
-    )
+    fetched = fetch_page(sess, search_url, referer=f"https://www.{domain}/")
     if fetched.status != "ok" or not fetched.html:
-        return EsitoSearch(
-            kind=fetched.status,
-            asins=[],
-            reason=fetched.reason,
-            proxy_calls=fetched.proxy_calls,
-        )
+        return EsitoSearch(kind=fetched.status, asins=[], reason=fetched.reason)
 
     f = product_filters(p)
     only_new = f.get("condizione", "nuovo") == "nuovo"
@@ -1186,6 +867,7 @@ def search_esito(
         "[data-component-type='s-search-result']"
     )
     rejected: list[str] = []
+
     for el in cards:
         asin = (el.get("data-asin") or "").upper()
         if not asin or asin in ignored:
@@ -1193,21 +875,25 @@ def search_esito(
         parts = [h.get_text(" ", strip=True) for h in el.select("h2")]
         parts += [img.get("alt", "") for img in el.select("img.s-image")]
         title = " ".join(x for x in parts if x)
-        card_blob = el.get_text(" ", strip=True)
-        if only_new and (_has_used_marker(title) or _has_used_marker(card_blob)):
+        card_blob = el.get_text(" ", strip=True).lower()
+        if only_new and (
+            any(m in title.lower() for m in USED_MARKERS)
+            or any(m in card_blob for m in USED_MARKERS)
+        ):
             rejected.append(f"[usato/ricond.] {title[:80]}")
             continue
         if not title_ok(title, p, default_excludes):
             rejected.append(title[:90])
             continue
         cost = el.select_one(".a-price:not(.a-text-price) .a-offscreen")
-        val = parse_price_text(cost.get_text()) if cost else None
+        val = _parse_num(cost.get_text()) if cost else None
         if val is None or val >= p.get("min", 0):
             found.append(asin)
-    print(f"Ricerca {domain} '{q}': {len(cards)} risultati, {len(found)} accettati")
-    for title in rejected[:5]:
-        print(f"  scartato dal filtro titolo: {title}")
-    return EsitoSearch(kind="ok", asins=found, proxy_calls=fetched.proxy_calls)
+
+    logger.info("Ricerca %s '%s': %d risultati, %d accettati", domain, q, len(cards), len(found))
+    for rej in rejected[:5]:
+        logger.debug("  scartato dal filtro titolo: %s", rej)
+    return EsitoSearch(kind="ok", asins=found)
 
 
 def check_esito(
@@ -1218,8 +904,6 @@ def check_esito(
     stores_map: dict | None = None,
     defaults: dict | None = None,
     referer: str | None = None,
-    use_proxy: bool = False,
-    on_proxy_attempt: Callable[[], bool] | None = None,
 ) -> EsitoCheck:
     asin = asin.upper()
     if asin in {a.upper() for a in (p.get("ignored_asins") or []) if a}:
@@ -1228,51 +912,33 @@ def check_esito(
     smap = stores_map or DEFAULT_STORES
     sinfo = smap[store]
     domain = sinfo["domain"]
-    vat_mult = float(sinfo.get("vat", 1.22))
     flag = sinfo.get("flag", "")
     defs = defaults or {}
     default_excludes = defs.get("exclude_title_words")
     bundle_keywords = defs.get("bundle_keywords")
 
     url = canonical_url(domain, asin)
-    fetched = _obtain_page(
-        sess,
-        url,
-        referer=referer,
-        use_proxy=use_proxy,
-        on_proxy_attempt=on_proxy_attempt,
-    )
+    fetched = fetch_page(sess, url, referer=referer)
     if fetched.status != "ok" or not fetched.html:
-        return EsitoCheck(
-            kind=fetched.status,
-            reason=fetched.reason,
-            proxy_calls=fetched.proxy_calls,
-        )
+        return EsitoCheck(kind=fetched.status, reason=fetched.reason)
 
     html = fetched.html
     soup = BeautifulSoup(html, "html.parser")
     t = soup.select_one("#productTitle")
     if not t:
-        return EsitoCheck(
-            kind=ESITO_BLOCKED,
-            reason="missing_product_title",
-            proxy_calls=fetched.proxy_calls,
-        )
+        return EsitoCheck(kind=ESITO_BLOCKED, reason="missing_product_title")
 
     title = t.get_text(strip=True)
     pinned = asin in {a.upper() for a in (p.get("pinned_asins") or []) if a}
     if not pinned and not title_ok(title, p, default_excludes):
-        return EsitoCheck(
-            kind=ESITO_FILTERED,
-            reason="title_mismatch",
-            proxy_calls=fetched.proxy_calls,
-        )
+        return EsitoCheck(kind=ESITO_FILTERED, reason="title_mismatch")
 
     variant_asins = extract_twister_asins(html, current_asin=asin, soup=soup)
     details = extract_product_details(soup)
-    raw_price = price_of(soup, html, asin=asin)
-    amazon, seller_name, _ = detect_amazon_seller(soup, html)
-    if raw_price is None:
+    price = price_of(soup, html, asin=asin)
+    amazon, seller_name = detect_amazon_seller(soup)
+
+    if price is None:
         condition = "unknown"
         seller_type = classify_seller(soup, amazon, seller_name) if seller_name else "unknown"
         amazon = False
@@ -1280,52 +946,17 @@ def check_esito(
         condition = detect_condition(soup, title, seller_name=seller_name)
         seller_type = classify_seller(soup, amazon, seller_name)
 
-    used_proxy = bool(fetched.via_proxy or (use_proxy and _apply_proxy_url(url, use_proxy=True) != url))
-    domestic = store.upper() == "IT" and used_proxy
-    price, price_status, net_price, vat_signal = _evaluate_vat(
-        soup, html, raw_price, vat_mult, domestic=domestic, store=store
-    )
-    vat_excluded = net_price is not None
-    geo_text = extract_delivery_geo_text(soup)
-
-    diagnostics = {
-        "raw_price": raw_price,
-        "geo_text": geo_text,
-        "vat_signal": vat_signal,
-        "seller_name": seller_name or None,
-        "used_proxy": used_proxy,
-    }
-    logger.info(
-        "Check %s[%s] %s: raw=%s final=%s vat=%s geo=%r seller=%r (%s) proxy=%s",
-        p["id"],
-        store,
-        asin,
-        raw_price,
-        price,
-        vat_signal,
-        geo_text,
-        seller_name or None,
-        seller_type,
-        used_proxy,
-    )
-
     if price is not None and price < p.get("min", 0):
         if not pinned:
             return EsitoCheck(
-                kind=ESITO_FILTERED,
-                reason="below_min",
-                variant_asins=variant_asins,
-                proxy_calls=fetched.proxy_calls,
-                diagnostics=diagnostics,
+                kind=ESITO_FILTERED, reason="below_min", variant_asins=variant_asins
             )
         price = None
-        price_status = "unavailable"
-        net_price = None
-        vat_excluded = False
         condition = "unknown"
         seller_type = "unknown"
         amazon = False
 
+    price_status = "confirmed" if price is not None else "unavailable"
     tags, rules_ok = evaluate_rules(p, details, asin)
     variant, bundle, target = match_variant_and_bundle(p, title, bundle_keywords)
     f = product_filters(p)
@@ -1341,7 +972,6 @@ def check_esito(
     ok = (
         cond_ok
         and price is not None
-        and price_status == "confirmed"
         and target > 0
         and price <= target
         and rules_ok
@@ -1358,9 +988,7 @@ def check_esito(
         "title": title[:140],
         "price": price,
         "price_status": price_status,
-        "net_price": net_price,
-        "vat_excluded": vat_excluded,
-        "vat_rate": round((vat_mult - 1) * 100),
+        "vat_excluded": False,
         "target": target,
         "variant": variant,
         "bundle": bundle,
@@ -1370,7 +998,6 @@ def check_esito(
         "tags": tags,
         "verified": verified,
         "alert": ok,
-        "diagnostics": diagnostics,
         "url": url,
         "checked_at": datetime.now(timezone.utc).strftime(FMT),
         "stale": False,
@@ -1378,25 +1005,13 @@ def check_esito(
 
     if price is None:
         return EsitoCheck(
-            kind=ESITO_NO_OFFER,
-            reason="no_buybox",
-            item=item,
-            variant_asins=variant_asins,
-            proxy_calls=fetched.proxy_calls,
-            diagnostics=diagnostics,
+            kind=ESITO_NO_OFFER, reason="no_buybox", item=item, variant_asins=variant_asins
         )
-    return EsitoCheck(
-        kind=ESITO_PRICED,
-        reason="ok",
-        item=item,
-        variant_asins=variant_asins,
-        proxy_calls=fetched.proxy_calls,
-        diagnostics=diagnostics,
-    )
+    return EsitoCheck(kind=ESITO_PRICED, reason="ok", item=item, variant_asins=variant_asins)
 
 
 def preprocess_keepa_image(image_bytes: bytes):
-    """Pre-processa il grafico PNG Keepa (grayscale, autocontrast, upscale 3x, binarizzazione) per OCR."""
+    """Pre-processa il grafico PNG Keepa (grayscale, autocontrast, upscale 3x, binarizzazione)."""
     if Image is None or ImageOps is None:
         return None
     with Image.open(BytesIO(image_bytes)) as raw_img:
@@ -1405,18 +1020,7 @@ def preprocess_keepa_image(image_bytes: bytes):
     w, h = img.size
     resampling = getattr(getattr(Image, "Resampling", Image), "LANCZOS", 1)
     img = img.resize((max(1, w * 3), max(1, h * 3)), resampling)
-    img = img.point(lambda px: 255 if px > 180 else 0)
-    return img
-
-
-def _extract_ocr_prices(img) -> list[float]:
-    text = pytesseract.image_to_string(img, config="--psm 6")
-    prices: list[float] = []
-    for m in re.finditer(r"(?:€\s*)?(\d{1,3}(?:[.,]\d{3})*[.,]\d{2})(?:\s*€)?", text):
-        val = _parse_num(m.group(1))
-        if val is not None and 1.0 <= val <= 10000.0:
-            prices.append(val)
-    return prices
+    return img.point(lambda px: 255 if px > 180 else 0)
 
 
 def fetch_keepa_ocr_price(
@@ -1425,7 +1029,7 @@ def fetch_keepa_ocr_price(
     asin: str,
     stores_map: dict | None = None,
 ) -> tuple[float | None, str]:
-    """Scarica il grafico pubblico Keepa e legge l'ultimo prezzo con Tesseract dopo pre-processing."""
+    """Scarica il grafico Keepa in RAM e legge l'ultimo prezzo con Tesseract OCR."""
     if Image is None or pytesseract is None:
         return None, "ocr_unavailable"
     smap = stores_map or DEFAULT_STORES
@@ -1445,7 +1049,7 @@ def fetch_keepa_ocr_price(
         return None, f"net_error_{type(exc).__name__}"
 
     code = getattr(resp, "status_code", 0)
-    if code in (429, 503):
+    if code in (403, 429, 503):
         return None, f"http_{code}_rate_limit"
     if code != 200 or not getattr(resp, "content", None):
         return None, f"http_{code}"
@@ -1458,12 +1062,17 @@ def fetch_keepa_ocr_price(
         w, h = processed.size
         regions = []
         if w >= 60 and h >= 60:
-            regions.append(processed.crop((int(w * 0.72), 0, w, h)))
+            regions.append(processed.crop((int(w * 0.72), 0, w, int(h * 0.85))))
             regions.append(processed.crop((int(w * 0.15), int(h * 0.75), w, h)))
         regions.append(processed)
 
         for region in regions:
-            prices = _extract_ocr_prices(region)
+            text = pytesseract.image_to_string(region, config="--psm 6")
+            prices = []
+            for m in re.finditer(r"(?:€\s*)?(\d{1,3}(?:[.,]\d{3})*[.,]\d{2})(?:\s*€)?", text):
+                val = _parse_num(m.group(1))
+                if val is not None and 1.0 <= val <= 10000.0:
+                    prices.append(val)
             if prices:
                 return prices[-1], "ok"
     except Exception as exc:

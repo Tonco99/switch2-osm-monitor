@@ -1,11 +1,10 @@
 const MAX_UPDATE_AGE_SEC = 180;
-const FULL_SCAN_COOLDOWN_MS = 225 * 60 * 1000;
 const MAX_ASINS_IT = 8;
 const MAX_ASINS_OTHER = 4;
-const PROXY_MONTHLY_LIMIT = 1000;
 const GH_TIMEOUT_MS = 15000;
 const DEFAULT_BRANCH = "self-hosted";
 const RECENT_UPDATES = new Map();
+const RECENT_SCANS = new Map();
 
 const BASE_FILTERS = {
   venditore: ["amazon", "fba", "tutti"],
@@ -38,10 +37,9 @@ const BOT_COMMANDS_MENU = [
   { command: "lista", description: "Catalogo e soglie attive" },
   { command: "info", description: "Dettagli e ASIN di un prodotto (ID)" },
   { command: "offerte", description: "Offerte sotto soglia" },
-  { command: "stato", description: "Stato scansioni, proxy e store" },
+  { command: "stato", description: "Stato scansioni, runner e store" },
   { command: "scansiona", description: "Avvia subito una scansione" },
   { command: "scopri", description: "Cerca nuovi ASIN (ID)" },
-  { command: "proxy", description: "Attiva o spegne il proxy IT (on/off)" },
   { command: "aggiungi", description: "Aggiungi prodotto (Nome | soglia | bundle)" },
   { command: "soglia", description: "Imposta soglie (ID [var] solo [bundle])" },
   { command: "segui", description: "Fissa e segui ASIN (ID ASIN [STORE])" },
@@ -53,10 +51,6 @@ const BOT_COMMANDS_MENU = [
 
 function ghBranch(env) {
   return String(env?.GITHUB_BRANCH || DEFAULT_BRANCH).trim() || DEFAULT_BRANCH;
-}
-
-function isSelfHosted(env) {
-  return ghBranch(env) !== "main";
 }
 
 function escHtml(s) {
@@ -190,6 +184,23 @@ async function timingSafeEqualStr(a, b) {
   return crypto.subtle.timingSafeEqual(ha, hb);
 }
 
+async function verifyGitHubSignature(rawBody, signatureHeader, secret) {
+  if (!rawBody || !signatureHeader || !secret) return false;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(rawBody));
+  const hex = [...new Uint8Array(sigBuf)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return timingSafeEqualStr(`sha256=${hex}`, signatureHeader);
+}
+
 function authorizedChats(env) {
   return new Set(
     String(env.TELEGRAM_CHAT_ID || "")
@@ -199,32 +210,32 @@ function authorizedChats(env) {
   );
 }
 
-async function isDuplicateUpdate(updateId) {
-  if (!updateId) return false;
-  const idKey = String(updateId);
+async function isDuplicateKey(memMap, cacheNamespace, rawId, ttlSec = 300) {
+  if (!rawId) return false;
+  const idKey = String(rawId);
   const now = Date.now();
-  for (const [k, exp] of RECENT_UPDATES.entries()) {
-    if (exp <= now) RECENT_UPDATES.delete(k);
+  for (const [k, exp] of memMap.entries()) {
+    if (exp <= now) memMap.delete(k);
   }
-  if (RECENT_UPDATES.has(idKey)) return true;
-  RECENT_UPDATES.set(idKey, now + 300000);
-  if (RECENT_UPDATES.size > 500) {
-    const oldestKey = RECENT_UPDATES.keys().next().value;
-    if (oldestKey) RECENT_UPDATES.delete(oldestKey);
+  if (memMap.has(idKey)) return true;
+  memMap.set(idKey, now + ttlSec * 1000);
+  if (memMap.size > 500) {
+    const oldestKey = memMap.keys().next().value;
+    if (oldestKey) memMap.delete(oldestKey);
   }
 
   if (typeof caches === "undefined") return false;
   try {
     const cache = caches.default;
-    const key = new Request(`https://dedup.internal/tg-update/${idKey}`);
-    const hit = await cache.match(key);
+    const req = new Request(`https://dedup.internal/${cacheNamespace}/${idKey}`);
+    const hit = await cache.match(req);
     if (hit) return true;
     await cache.put(
-      key,
-      new Response("1", { headers: { "Cache-Control": "max-age=300" } })
+      req,
+      new Response("1", { headers: { "Cache-Control": `max-age=${ttlSec}` } })
     );
   } catch {
-    // Fallback su RECENT_UPDATES già registrato sopra
+    // Fallback su memMap già registrato sopra
   }
   return false;
 }
@@ -314,72 +325,23 @@ async function ghPutJson(env, path, obj, sha, message) {
   if (!res.ok) throw new Error(`GitHub PUT ${path}: ${res.status}`);
 }
 
-async function mutateJsonWithRetry(env, path, mutatorFn, commitMsg, createDefault = null, maxRetries = 3) {
+async function mutateProductsWithRetry(env, mutatorFn, commitMsg, maxRetries = 3) {
   for (let attempt = 0; attempt < maxRetries; attempt++) {
-    const { json: current, sha } = await ghGetJson(env, path);
-    const obj = current ?? (createDefault ? createDefault() : null);
-    if (!obj) return { ok: false, obj: null };
-    const res = mutatorFn(obj);
-    if (!res.ok) return { ...res, obj };
+    const { json: current, sha } = await ghGetJson(env, "data/products.json");
+    if (!current) {
+      throw new Error(`Impossibile leggere data/products.json su branch ${ghBranch(env)}`);
+    }
+    const res = mutatorFn(current);
+    if (!res.ok) return { ...res, cfg: current };
     try {
-      await ghPutJson(env, path, obj, sha, commitMsg);
-      return { ...res, obj };
+      await ghPutJson(env, "data/products.json", current, sha, commitMsg);
+      return { ...res, cfg: current };
     } catch (err) {
       if (err.status === 409 && attempt < maxRetries - 1) continue;
       throw err;
     }
   }
-  throw new Error(`Conflitto persistente su ${path} (409)`);
-}
-
-async function mutateProductsWithRetry(env, mutatorFn, commitMsg, maxRetries = 3) {
-  const res = await mutateJsonWithRetry(env, "data/products.json", mutatorFn, commitMsg, null, maxRetries);
-  if (!res.obj) throw new Error(`Impossibile leggere data/products.json su branch ${ghBranch(env)}`);
-  return { ...res, cfg: res.obj };
-}
-
-async function ghDispatch(env, payload) {
-  if (isSelfHosted(env)) {
-    // Su branch self-hosted il runner locale legge pending_scan / pending_discover da products.json
-    return;
-  }
-  const res = await ghFetch(
-    `https://api.github.com/repos/${env.GITHUB_REPO}/dispatches`,
-    {
-      method: "POST",
-      headers: ghHeaders(env),
-      body: JSON.stringify({
-        event_type: "telegram_command",
-        client_payload: payload,
-      }),
-    }
-  );
-  if (!res.ok) throw new Error(`GitHub dispatch: ${res.status}`);
-}
-
-async function ghLatestRunStatus(env) {
-  if (isSelfHosted(env)) {
-    return `🖥️ Server locale (${ghBranch(env)})`;
-  }
-  try {
-    const res = await ghFetch(
-      `https://api.github.com/repos/${env.GITHUB_REPO}/actions/runs?per_page=1`,
-      { headers: ghHeaders(env), cache: "no-store" }
-    );
-    if (!res.ok) return null;
-    const body = await res.json();
-    const run = body.workflow_runs?.[0];
-    if (!run) return null;
-    if (run.status === "in_progress" || run.status === "queued") {
-      return `⏳ Scansione in corso (${run.status})`;
-    }
-    if (run.conclusion === "failure") {
-      return "⚠️ Ultima run fallita";
-    }
-    return "🟢 Runner pronto";
-  } catch {
-    return null;
-  }
+  throw new Error("Conflitto persistente su data/products.json (409)");
 }
 
 /**
@@ -457,6 +419,12 @@ async function sendReply(env, chatId, text, replyMarkup = null, silent = false) 
   }
 }
 
+async function broadcastToAllChats(env, text, replyMarkup = null, silent = false) {
+  for (const chatId of authorizedChats(env)) {
+    await sendReply(env, chatId, text, replyMarkup, silent);
+  }
+}
+
 async function editOrSendReply(env, chatId, messageId, text, replyMarkup = null) {
   const chunks = splitHtmlBlocks(text);
   if (messageId && chunks.length === 1) {
@@ -520,19 +488,14 @@ function infoKeyboard(p) {
 /**
  * @param {Record<string, any>} env
  * @param {boolean} summaryOn
- * @param {boolean} proxyOn
  */
-function statusKeyboard(env, summaryOn, proxyOn) {
+function statusKeyboard(env, summaryOn) {
   const toggleRecap = summaryOn
     ? { text: "🔔 Recap: ON", callback_data: "inline:/riepilogo off" }
     : { text: "🔕 Silenzia recap", callback_data: "inline:/riepilogo on" };
-  const toggleProxy = proxyOn
-    ? { text: "🌐 Proxy: ON", callback_data: "inline:/proxy off" }
-    : { text: "🚫 Proxy: OFF", callback_data: "inline:/proxy on" };
   /** @type {Array<Array<{ text: string, callback_data?: string, url?: string }>>} */
   const rows = [
-    [toggleRecap, toggleProxy],
-    [{ text: "🔄 Scansiona ora", callback_data: "cmd:/scansiona" }],
+    [toggleRecap, { text: "🔄 Scansiona ora", callback_data: "cmd:/scansiona" }],
   ];
   const dashUrl = String(env.DASHBOARD_URL || "").trim();
   if (dashUrl) {
@@ -563,11 +526,10 @@ function formatHelpHtml() {
     "• /lista — Catalogo e soglie attive\n" +
     "• /info <code>ID</code> — Dettagli, filtri e ASIN\n" +
     "• /offerte — Offerte confermate sotto soglia\n" +
-    "• /stato — Stato scansioni, proxy e store\n\n" +
+    "• /stato — Stato scansioni, runner e store\n\n" +
     "<b>Azioni e Catalogo</b>\n" +
     "• /scansiona — Avvia subito una scansione\n" +
     "• /scopri <code>ID</code> — Cerca nuovi ASIN\n" +
-    "• /proxy <code>on|off</code> — Attiva o spegne il proxy IT\n" +
     "• /aggiungi <code>Nome | soglia | bundle</code>\n" +
     "• /soglia <code>ID [var] solo [bundle]</code>\n" +
     "• /segui <code>ID ASIN [STORE]</code> · /sfissa <code>ID ASIN</code> · /ignora <code>ID ASIN</code>\n" +
@@ -753,9 +715,11 @@ function formatOfferHtml(x, prod) {
         ? ` <s>${targetStr}</s> (<b>-${diff.toFixed(2)} €</b> · -${pct.toFixed(1)}%)`
         : ` (soglia ${targetStr})`;
   }
-  if (x.vat_excluded && x.price_status === "confirmed") {
-    priceLine += `\nIVA calcolata +${Number(x.vat_rate) || 22}% sul netto Amazon`;
+  if (typeof x.prev_price === "number" && Math.abs(x.prev_price - x.price) >= 0.01) {
+    const deltaPrev = x.price - x.prev_price;
+    priceLine += ` · prec. <code>${x.prev_price.toFixed(2)} €</code> (${deltaPrev > 0 ? "+" : ""}${deltaPrev.toFixed(2)} €)`;
   }
+
   const condMap = { new: "Nuovo", used: "Usato", unknown: "n.d." };
   const condLbl = condMap[x.condition] || "n.d.";
   const sellerLbl = formatSellerDisplay(x);
@@ -771,10 +735,6 @@ function formatOfferHtml(x, prod) {
   if (x.asin) {
     metaLines.push(`ASIN: <code>${escHtml(String(x.asin).toUpperCase())}</code>`);
   }
-  const keepaAmz = x.keepa?.amazon;
-  if (typeof keepaAmz === "number") {
-    metaLines.push(`Keepa Amazon: <code>${keepaAmz.toFixed(2)} €</code>`);
-  }
 
   return (
     `${head} · ${flag} ${escHtml(domain)}\n` +
@@ -782,6 +742,65 @@ function formatOfferHtml(x, prod) {
     `${priceLine}\n` +
     `<blockquote>${metaLines.join("\n")}</blockquote>`
   );
+}
+
+function formatDiscoveredAsinHtml(d) {
+  const flag = d.flag || STORE_FLAGS[d.store] || "";
+  const storeCode = String(d.store || "").toLowerCase();
+  const priceStr = typeof d.price === "number" ? `${d.price.toFixed(2)} €` : "Non disponibile";
+  const prodName = escHtml(d.product_name || d.product || "");
+  const meta = [
+    `Prodotto: <b>${prodName}</b> · Variante: <b>${escHtml(d.variant || "base")}</b>`,
+    `Prezzo rilevato: <b>${priceStr}</b> · Venditore: <b>${escHtml(formatSellerDisplay(d))}</b>`,
+    `ASIN: <code>${escHtml(String(d.asin || "").toUpperCase())}</code>`,
+  ];
+  return (
+    `🆕 <b>Nuovo ASIN tracciato</b> · ${flag} Amazon.${escHtml(storeCode)}\n` +
+    `<b>${escHtml(d.title || "")}</b>\n` +
+    `<blockquote>${meta.join("\n")}</blockquote>`
+  );
+}
+
+function formatScanRecapHtml(data, cfg) {
+  const timeMatch = String(data?.updated_at || "").match(/(\d{2}:\d{2})\s*UTC/);
+  const timeStr = timeMatch ? `${timeMatch[1]} UTC` : escHtml(data?.updated_at || "");
+  const elapsedTxt = data?.elapsed_s ? ` (${Number(data.elapsed_s)}s)` : "";
+  const stLine = formatStoreBadges(data?.store_status, cfg?.stores, data?.store_metrics);
+
+  if (data?.watchdog_active) {
+    const lines = [
+      `⚠️ <b>Watchdog IP · Recap scansione</b> · ${timeStr}${elapsedTxt}`,
+      "• Stato: anti-bot Amazon attivo su tutti gli store (pausa cautelativa 6h)",
+    ];
+    if (stLine) lines.push(`• Store: ${stLine}`);
+    return lines.join("\n");
+  }
+
+  const activeDeals = (data?.items || []).filter(
+    (x) => x.alert && x.price_status === "confirmed" && !x.stale
+  );
+  const prodById = Object.fromEntries((cfg?.products || []).map((p) => [p.id, p]));
+  const lines = [
+    `📊 <b>Recap scansione</b> · ${timeStr}${elapsedTxt}`,
+    `• Copertura: <code>${data?.read ?? 0}/${data?.pages ?? 0}</code> pagine · <code>${data?.active_products ?? 0}/${data?.total_products ?? 0}</code> prodotti`,
+    `• Offerte confermate: <b>${activeDeals.length}</b>`,
+  ];
+  activeDeals.slice(0, 6).forEach((x, idx) => {
+    const pname = prodById[x.product]?.name || x.product;
+    const diff = Number(x.price) - Number(x.target);
+    lines.push(
+      `  ${idx + 1}. ${x.flag || STORE_FLAGS[x.store] || ""} ${escHtml(pname)} — <b>${Number(x.price).toFixed(2)} €</b> (${diff >= 0 ? "+" : ""}${diff.toFixed(2)} €)`
+    );
+  });
+  if (stLine) lines.push(`• Store: ${stLine}`);
+  const discs = Array.isArray(data?.discovered_asins) ? data.discovered_asins : [];
+  if (discs.length) {
+    const notes = discs
+      .slice(0, 4)
+      .map((d) => `${d.product}[${d.store}]: +${d.asin}`);
+    lines.push(`• Nuovi ASIN: ${notes.map((n) => `<code>${escHtml(n)}</code>`).join(", ")}`);
+  }
+  return lines.join("\n");
 }
 
 function slugifyId(name, existingIds) {
@@ -806,7 +825,7 @@ function extractAddKeywords(name) {
   return [...new Set(chosen)].slice(0, 4);
 }
 
-function applyEdgeConfigCommand(cmd, args, argStr, cfg, selfHostedMode = false) {
+function applyEdgeConfigCommand(cmd, args, argStr, cfg) {
   const products = (cfg.products = cfg.products || []);
   cfg.settings = cfg.settings || {};
   const maxProducts = Number(cfg.settings?.max_products ?? 0);
@@ -821,29 +840,11 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg, selfHostedMode = false) 
     return { ok: true, summary: cfg.settings.summary, reply: `Riepilogo automatico: <b>${val}</b>` };
   }
 
-  if (cmd === "/proxy") {
-    const val = (args[0] || "").toLowerCase();
-    if (!["on", "off"].includes(val)) {
-      return { ok: false, reply: "Uso: <code>/proxy on|off</code>" };
-    }
-    cfg.settings.proxy_enabled = val === "on";
-    return {
-      ok: true,
-      proxyEnabled: cfg.settings.proxy_enabled,
-      reply:
-        val === "on"
-          ? "🌐 Proxy italiano: <b>ATTIVO</b> (routing ibrido entro budget mensile)"
-          : "🚫 Proxy italiano: <b>SPENTO</b> (0 chiamate proxy garantite, solo connessione diretta)",
-    };
-  }
-
   if (cmd === "/scansiona") {
     cfg.settings.pending_scan = true;
     return {
       ok: true,
-      reply: selfHostedMode
-        ? "⏳ Scansione Amazon accodata per il server locale (avvio entro 30s)..."
-        : "⏳ Scansione Amazon avviata su GitHub Actions...",
+      reply: "⏳ Scansione Amazon accodata per il server locale (avvio entro 15s)...",
     };
   }
 
@@ -888,7 +889,6 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg, selfHostedMode = false) 
     cfg.settings.pending_discover = pid;
     return {
       ok: true,
-      dispatchDiscover: pid,
       reply:
         `✅ Aggiunto <b>${escHtml(pid)}</b>: ${escHtml(name.slice(0, 80))} (<code>${solo} / ${bundle} €</code>)\n` +
         `🔎 Ricerca nuovi ASIN accodata...`,
@@ -1139,45 +1139,37 @@ function applyEdgeConfigCommand(cmd, args, argStr, cfg, selfHostedMode = false) 
   return { ok: false, reply: null };
 }
 
-function getMonthlyProxyCount(state) {
-  const curMonth = new Date().toISOString().slice(0, 7);
-  const usage = state?.proxy_usage;
-  if (usage && typeof usage === "object" && usage.month === curMonth) {
-    return Number(usage.count || 0);
-  }
-  return 0;
-}
-
-function buildStatusView(env, cfg, data, state, runnerLine) {
+function buildStatusView(env, cfg, data) {
   const products = cfg?.products || [];
   const summaryOn = cfg?.settings?.summary ?? true;
-  const proxyOn = cfg?.settings?.proxy_enabled ?? false;
-  const proxyCount = getMonthlyProxyCount(state);
-  const proxyLabel = proxyOn
-    ? `🟢 ON (<code>${proxyCount}/${PROXY_MONTHLY_LIMIT}</code> questo mese)`
-    : `🔴 OFF (<code>${proxyCount}/${PROXY_MONTHLY_LIMIT}</code> questo mese)`;
   const upd = escHtml(data?.updated_at || "mai eseguita");
   const ageTxt = formatScanAge(data?.updated_at);
-  const deals = (data?.items || []).filter((x) => x.alert && x.price_status === "confirmed").length;
+  const deals = (data?.items || []).filter(
+    (x) => x.alert && x.price_status === "confirmed" && !x.stale
+  ).length;
   const activeCount = products.filter((p) => !p.paused).length;
   const totalItAsins = products.reduce((acc, p) => acc + getStoreAsins(p, "IT").length, 0);
   const totalAsins = products.reduce((acc, p) => acc + (p.asins || []).length, 0);
   const hasPending = Boolean(cfg?.settings?.pending_scan || cfg?.settings?.pending_discover);
-  const effectiveRunner = hasPending ? "🔄 Scansione in coda" : runnerLine;
-  const runnerRow = effectiveRunner ? `\n• Runner: ${escHtml(effectiveRunner)}` : "";
+  let runnerStatus = `🖥️ Server locale (${ghBranch(env)})`;
+  if (hasPending) {
+    runnerStatus = "🔄 Scansione in coda";
+  } else if (data?.watchdog_active) {
+    runnerStatus = "⚠️ Watchdog IP attivo (pausa 6h)";
+  }
   const storeBadges = formatStoreBadges(data?.store_status, cfg?.stores, data?.store_metrics);
   const storeRow = storeBadges ? `\n• Store: ${storeBadges}` : "";
   const text =
     `📊 <b>Stato PriceTracker</b>\n` +
-    `• Ultima scansione: <b>${ageTxt}</b> (<code>${upd}</code>)${runnerRow}\n` +
-    `• Proxy IT: ${proxyLabel}\n` +
+    `• Ultima scansione: <b>${ageTxt}</b> (<code>${upd}</code>)\n` +
+    `• Runner: ${escHtml(runnerStatus)}\n` +
     `• Pagine lette: <code>${data?.read ?? 0}/${data?.pages ?? 0}</code>\n` +
     `• Prodotti attivi: <code>${activeCount}/${products.length}</code> (${totalItAsins} IT / ${totalAsins} totali)\n` +
     `• Offerte confermate: <b>${deals}</b>${storeRow}`;
-  return { text, keyboard: statusKeyboard(env, summaryOn, proxyOn) };
+  return { text, keyboard: statusKeyboard(env, summaryOn) };
 }
 
-async function handleCommand(env, chatId, text, updateId, inlineMessageId = null) {
+async function handleCommand(env, chatId, text, inlineMessageId = null) {
   const spaceIdx = text.indexOf(" ");
   const rawCmd = spaceIdx === -1 ? text : text.slice(0, spaceIdx);
   const argStr = spaceIdx === -1 ? "" : text.slice(spaceIdx + 1).trim();
@@ -1201,7 +1193,6 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
   const readCommands = new Set(["/lista", "/info", "/offerte", "/stato", "/aiuto", "/help"]);
   const edgeWriteCommands = new Set([
     "/riepilogo",
-    "/proxy",
     "/scansiona",
     "/scopri",
     "/aggiungi",
@@ -1250,20 +1241,18 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
       return;
     }
 
-    const [{ json: data }, { json: state }, runnerLine] = await Promise.all([
-      ghGetJson(env, "docs/data.json"),
-      cmd === "/stato" ? ghGetJson(env, "data/bot_state.json") : Promise.resolve({ json: null }),
-      cmd === "/stato" ? ghLatestRunStatus(env) : Promise.resolve(null),
-    ]);
+    const { json: data } = await ghGetJson(env, "docs/data.json");
 
     if (cmd === "/stato") {
-      const view = buildStatusView(env, cfg, data, state, runnerLine);
+      const view = buildStatusView(env, cfg, data);
       await editOrSendReply(env, chatId, inlineMessageId, view.text, view.keyboard);
       return;
     }
     if (cmd === "/offerte") {
       const prodById = Object.fromEntries(products.map((p) => [p.id, p]));
-      const alerts = (data?.items || []).filter((x) => x.alert && x.price_status === "confirmed");
+      const alerts = (data?.items || []).filter(
+        (x) => x.alert && x.price_status === "confirmed" && !x.stale
+      );
       if (!alerts.length) {
         await sendReply(env, chatId, "Nessuna offerta sotto soglia nell'ultima ricerca.", listKeyboard(products));
         return;
@@ -1278,20 +1267,16 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
   if (edgeWriteCommands.has(cmd)) {
     const res = await mutateProductsWithRetry(
       env,
-      (cfg) => applyEdgeConfigCommand(cmd, args, argStr, cfg, isSelfHosted(env)),
+      (cfg) => applyEdgeConfigCommand(cmd, args, argStr, cfg),
       `Aggiorna configurazione (${cmd})`
     );
     if (!res.ok) {
       await sendReply(env, chatId, res.reply || "Comando non valido. Usa <code>/aiuto</code>.");
       return;
     }
-    if (inlineMessageId && (cmd === "/riepilogo" || cmd === "/proxy")) {
-      const [{ json: data }, { json: state }, runnerLine] = await Promise.all([
-        ghGetJson(env, "docs/data.json"),
-        ghGetJson(env, "data/bot_state.json"),
-        ghLatestRunStatus(env),
-      ]);
-      const view = buildStatusView(env, res.cfg, data, state, runnerLine);
+    if (inlineMessageId && cmd === "/riepilogo") {
+      const { json: data } = await ghGetJson(env, "docs/data.json");
+      const view = buildStatusView(env, res.cfg, data);
       await editOrSendReply(env, chatId, inlineMessageId, view.text, view.keyboard);
       return;
     }
@@ -1307,28 +1292,6 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
     }
     const isSilent = cmd === "/scansiona" || cmd === "/scopri";
     await sendReply(env, chatId, res.reply, null, isSilent);
-    if (cmd === "/scansiona") {
-      await ghDispatch(env, {
-        action: "scan",
-        pid: "",
-        source: "telegram",
-        update_id: String(updateId || ""),
-      });
-    } else if (cmd === "/scopri" && res.pid) {
-      await ghDispatch(env, {
-        action: "discover",
-        pid: res.pid,
-        source: "telegram",
-        update_id: String(updateId || ""),
-      });
-    } else if (res.dispatchDiscover) {
-      await ghDispatch(env, {
-        action: "discover",
-        pid: res.dispatchDiscover,
-        source: "telegram",
-        update_id: String(updateId || ""),
-      });
-    }
     return;
   }
 
@@ -1339,77 +1302,118 @@ async function handleCommand(env, chatId, text, updateId, inlineMessageId = null
   );
 }
 
-async function runScheduledScan(env) {
-  if (isSelfHosted(env)) {
-    // Su branch self-hosted le scansioni periodiche sono gestite direttamente da local_runner.py
+async function handleGitHubPush(env, payload) {
+  const expectedRef = `refs/heads/${ghBranch(env)}`;
+  if (payload?.ref !== expectedRef) {
     return;
   }
-  if (!env.GITHUB_REPO || !env.GITHUB_TOKEN) return;
 
-  try {
-    const runsRes = await ghFetch(
-      `https://api.github.com/repos/${env.GITHUB_REPO}/actions/runs?per_page=5`,
-      { headers: ghHeaders(env), cache: "no-store" }
-    );
-    if (runsRes.ok) {
-      const runsData = await runsRes.json();
-      const runs = Array.isArray(runsData.workflow_runs) ? runsData.workflow_runs : [];
-      const hasActive = runs.some(
-        (r) => r.status === "in_progress" || r.status === "queued"
-      );
-      if (hasActive) return;
-
-      const latest = runs[0];
-      const lastFailed = latest && latest.conclusion === "failure";
-      if (!lastFailed) {
-        const branch = encodeURIComponent(ghBranch(env));
-        const docRes = await ghFetch(
-          `https://api.github.com/repos/${env.GITHUB_REPO}/contents/docs/data.json?ref=${branch}`,
-          {
-            headers: {
-              ...ghHeaders(env),
-              Accept: "application/vnd.github.raw+json",
-            },
-            cache: "no-store",
-          }
-        );
-        if (docRes.ok) {
-          const doc = await docRes.json();
-          const rawTs = String(doc?.updated_at || doc?.generated_at || "").trim();
-          const isoTs = rawTs.replace(" UTC", "Z").replace(" ", "T");
-          const ts = Date.parse(isoTs);
-          if (Number.isFinite(ts) && Date.now() - ts < FULL_SCAN_COOLDOWN_MS) {
-            return;
-          }
-        }
-      }
-    }
-  } catch (err) {
-    console.error("PriceTracker scheduled precheck error:", err?.message || err);
+  const commits = Array.isArray(payload?.commits) ? payload.commits : [];
+  const touchedDataJson = commits.some(
+    (c) =>
+      (Array.isArray(c?.added) && c.added.includes("docs/data.json")) ||
+      (Array.isArray(c?.modified) && c.modified.includes("docs/data.json"))
+  );
+  if (commits.length > 0 && !touchedDataJson) {
+    return;
   }
 
-  await ghDispatch(env, {
-    action: "cron",
-    pid: "",
-    source: "cron",
-    update_id: `cron-${Math.floor(Date.now() / 60000)}`,
+  const [{ json: data }, { json: cfg }] = await Promise.all([
+    ghGetJson(env, "docs/data.json"),
+    ghGetJson(env, "data/products.json"),
+  ]);
+  if (!data || !data.scan_id) {
+    return;
+  }
+
+  if (await isDuplicateKey(RECENT_SCANS, "gh-scan", data.scan_id, 86400)) {
+    return;
+  }
+
+  const products = cfg?.products || [];
+  const prodById = Object.fromEntries(products.map((p) => [p.id, p]));
+
+  // 1. Nuovi ASIN scoperti automaticamente
+  const discovered = Array.isArray(data.discovered_asins) ? data.discovered_asins : [];
+  for (const d of discovered.slice(0, 6)) {
+    await broadcastToAllChats(
+      env,
+      formatDiscoveredAsinHtml(d),
+      offerKeyboard(d),
+      true
+    );
+  }
+
+  // 2. Offerte confermate sotto soglia (solo novità, rientro in stock o cali >= 5.0 €)
+  const freshAlerts = (data.items || []).filter((x) => {
+    if (x.stale || !x.alert || x.price_status !== "confirmed" || typeof x.price !== "number") {
+      return false;
+    }
+    if (x.was_unavailable || typeof x.prev_price !== "number") {
+      return true;
+    }
+    if (x.prev_price > Number(x.target || 0)) {
+      return true;
+    }
+    return x.prev_price - x.price >= 5.0;
   });
+
+  for (const x of freshAlerts.slice(0, 6)) {
+    await broadcastToAllChats(
+      env,
+      formatOfferHtml(x, prodById[x.product]),
+      offerKeyboard(x),
+      false
+    );
+  }
+
+  // 3. Recap scansione silenzioso (o avviso Watchdog IP)
+  if (data.summary_enabled !== false || data.watchdog_active) {
+    await broadcastToAllChats(
+      env,
+      formatScanRecapHtml(data, cfg),
+      listKeyboard(products),
+      true
+    );
+  }
 }
 
 export default {
-  async scheduled(_event, env, ctx) {
-    const task = runScheduledScan(env);
-    if (ctx && typeof ctx.waitUntil === "function") {
-      ctx.waitUntil(task);
-    } else {
-      await task;
-    }
-  },
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method !== "POST") {
       return new Response("OK", { status: 200 });
     }
 
+    // Ramo 1: Webhook GitHub push (notifiche post-scansione)
+    const ghEvent = request.headers.get("X-GitHub-Event");
+    if (ghEvent) {
+      const rawBody = await request.text();
+      const ghSecret = env.GITHUB_WEBHOOK_SECRET || env.WEBHOOK_SECRET;
+      const sigHeader = request.headers.get("X-Hub-Signature-256");
+      if (!(await verifyGitHubSignature(rawBody, sigHeader, ghSecret))) {
+        return new Response("Unauthorized", { status: 401 });
+      }
+      if (ghEvent !== "push") {
+        return new Response("Ignored event", { status: 200 });
+      }
+      let payload;
+      try {
+        payload = JSON.parse(rawBody);
+      } catch {
+        return new Response("Bad Request", { status: 400 });
+      }
+      const task = handleGitHubPush(env, payload).catch((err) => {
+        console.error("GitHub push handler error:", err?.message || err);
+      });
+      if (ctx && typeof ctx.waitUntil === "function") {
+        ctx.waitUntil(task);
+      } else {
+        await task;
+      }
+      return new Response("Accepted", { status: 202 });
+    }
+
+    // Ramo 2: Webhook Telegram (comandi interattivi)
     const secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
     if (!(await timingSafeEqualStr(secret, env.WEBHOOK_SECRET))) {
       return new Response("Unauthorized", { status: 401 });
@@ -1422,7 +1426,7 @@ export default {
       return new Response("Bad Request", { status: 400 });
     }
 
-    if (await isDuplicateUpdate(update.update_id)) {
+    if (await isDuplicateKey(RECENT_UPDATES, "tg-update", update.update_id, 300)) {
       return new Response("Duplicate", { status: 200 });
     }
 
@@ -1440,7 +1444,7 @@ export default {
       await tgCall(env, "answerCallbackQuery", { callback_query_id: cb.id });
       const cmdStr = isInline ? data.slice(7) : data.slice(4);
       try {
-        await handleCommand(env, chatId, cmdStr, update.update_id, isInline ? msgId : null);
+        await handleCommand(env, chatId, cmdStr, isInline ? msgId : null);
       } catch (err) {
         await sendReply(env, chatId, `⚠️ Errore esecuzione comando: <code>${escHtml(err.message)}</code>`);
       }
@@ -1462,7 +1466,7 @@ export default {
     }
 
     try {
-      await handleCommand(env, chatId, text, update.update_id);
+      await handleCommand(env, chatId, text);
     } catch (err) {
       await sendReply(env, chatId, `⚠️ Errore bridge GitHub: <code>${escHtml(err.message)}</code>`);
     }
