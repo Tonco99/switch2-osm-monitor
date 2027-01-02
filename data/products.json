@@ -7,8 +7,7 @@
   "max_pages_per_run": 60,
   "dead_scan_limit": 15,
   "proxy_enabled": false,
-  "summary": true,
-  "pending_scan": true
+  "summary": true
  },
  "stores": {
   "IT": {
@@ -211,8 +210,8 @@
     "ES": [
      "B0HGHFXB7T",
      "B0HVQ5QYVL",
-     "B0HKWVM3MY",
-     "B0HKWQ2YRK"
+     "B0HKWYPTFK",
+     "B0HCPTNRZJ"
     ]
    },
    "ignored_asins": [],
@@ -236,8 +235,7 @@
     "B0H5RLSHZ4",
     "B0HGHFXB7T",
     "B0HVQ5QYVL",
-    "B0HKWVM3MY",
-    "B0HKWQ2YRK"
+    "B0HKWYPTFK"
    ]
   },
   {
